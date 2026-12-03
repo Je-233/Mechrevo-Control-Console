@@ -1,0 +1,4 @@
+# Preserve recovered bytes, including hash-verified resources, on checkout.
+* -text
+*.dll binary
+*.bin binary

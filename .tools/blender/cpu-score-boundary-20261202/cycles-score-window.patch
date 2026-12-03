@@ -1,0 +1,14 @@
+--- a/intern/cycles/integrator/render_scheduler.cpp
++++ b/intern/cycles/integrator/render_scheduler.cpp
+@@ -732,7 +732,11 @@
+   result += "\n  Total: " + to_string(total_time) + "\n";
+ 
+   result += string_printf(
+       "\nRendered %d samples in %f seconds\n", num_rendered_samples, render_wall_time);
++  result += string_printf("PT_SCORE_WINDOW_V1 samples=%d start_s=%.17g end_s=%.17g\n",
++                          num_rendered_samples,
++                          state_.start_render_time,
++                          state_.end_render_time);
+ 
+   /* When adaptive sampling is used the average time becomes meaningless, because different samples
+    * will likely render different number of pixels. */

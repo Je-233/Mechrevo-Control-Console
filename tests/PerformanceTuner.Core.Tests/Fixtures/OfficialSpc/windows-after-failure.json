@@ -1,0 +1,29 @@
+{
+  "frame": {
+    "hwnd": 101,
+    "hex": "65",
+    "className": "ApplicationFrameWindow",
+    "processId": 1001,
+    "exists": true,
+    "visible": true,
+    "minimized": true,
+    "parent": null,
+    "root": 101,
+    "dwmCloaked": 0,
+    "dwmStatus": 0
+  },
+  "boundChild": {
+    "hwnd": 202,
+    "hex": "CA",
+    "className": "Windows.UI.Core.CoreWindow",
+    "processId": 1002,
+    "exists": true,
+    "visible": true,
+    "minimized": false,
+    "parent": null,
+    "root": 202,
+    "dwmCloaked": 2,
+    "dwmStatus": 0
+  },
+  "firstCoreNowUnderBoundFrame": null
+}

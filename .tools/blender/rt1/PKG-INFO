@@ -1,0 +1,6 @@
+Metadata-Version: 2.4
+Name: blender-benchmark-script
+Version: 3.1.2
+Summary: The Blender Benchmark Script
+Author-email: Sem Mulder <sem@mulderke.net>
+Requires-Python: ==3.12.*

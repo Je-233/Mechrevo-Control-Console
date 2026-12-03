@@ -1,0 +1,25 @@
+[project]
+name = "blender-benchmark-script"
+version = "3.1.2"
+description = "The Blender Benchmark Script"
+authors = [
+    {name = "Sem Mulder", email = "sem@mulderke.net"},
+]
+requires-python = "== 3.12.*"
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["vendor", "."]
+namespaces = false
+include = [".*", "vendor*"]
+
+[tool.black]
+line-length = 100
+skip_string_normalization = true
+exclude = 'vendor/|.venv'
