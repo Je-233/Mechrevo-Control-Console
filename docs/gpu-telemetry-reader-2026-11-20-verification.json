@@ -1,0 +1,141 @@
+{
+  "date": "2026-11-20",
+  "status": "gpu_reader_offline_verified_cpu_declared_mapping_confirmed_full_measurement_incomplete",
+  "tests": {
+    "baseline": 264,
+    "newCases": 13,
+    "passed": 277,
+    "total": 277,
+    "redTest": "NvmlReadsRealUnitsAndCallInterval",
+    "redFailure": "Expected Success; actual Unavailable",
+    "log": ".tools/build-environment/logs/gpu-telemetry-all-tests.log"
+  },
+  "builds": {
+    "Tests": {
+      "exitCode": 0,
+      "warnings": 0,
+      "errors": 0,
+      "log": ".tools/build-environment/logs/gpu-telemetry-tests-build.log"
+    },
+    "AppDev": {
+      "exitCode": 0,
+      "warnings": 0,
+      "errors": 0,
+      "log": ".tools/build-environment/logs/gpu-telemetry-app-dev-build.log"
+    }
+  },
+  "review": {
+    "status": "independent_static_review_no_findings",
+    "areas": [
+      "fixed_dll_and_pci",
+      "native_abi",
+      "units_and_time_semantics",
+      "lifecycle_cleanup",
+      "test_registration_and_no_automatic_load"
+    ],
+    "limitations": [
+      "no_csharp_native_execution",
+      "no_window_freshness_or_calibration",
+      "no_full_cpu_gpu_measurement_integration"
+    ]
+  },
+  "realExecution": {
+    "nativeDllLoad": false,
+    "gpu": false,
+    "cpu": false,
+    "gcu": false,
+    "ec": false,
+    "processMemory": false,
+    "gui": false,
+    "workload": false
+  },
+  "wiring": {
+    "defaultHardware": "Unavailable",
+    "benchmarkRunner": "Unavailable",
+    "recoveryMonitor": "Unavailable",
+    "store": null,
+    "automaticNvmlOpen": false
+  },
+  "changedFiles": {
+    "src/PerformanceTuner.App/NvmlGpuTelemetryReader.cs": "6C8681432BB9F607F90EEBD731D1461EBDD53655CE075EC5ABA4995F5CE4A589",
+    "tests/PerformanceTuner.Core.Tests/NvmlGpuTelemetryTests.cs": "5576E86E6EC513DE19EF27357A3F0FA4C575435C59E2EEAEE8ADF34E9770F2ED",
+    "tests/PerformanceTuner.Core.Tests/Program.cs": "9774E6241D0BD1C3F4A937F51B3FABE412E70CBCE0D4694BCC07FD30540B0873",
+    "tests/PerformanceTuner.Core.Tests/PerformanceTuner.Core.Tests.csproj": "B69B1CA1066381B67977DA536C438E46BD592716157663554126C487177D954C"
+  },
+  "preservedFiles": {
+    ".tools/main-measurement-2026-11-20/nvml-power-result.json": "6C1DDB453EB360B2B9E251968F3F9E33470F8EBA040D13969C8FA1ED37E05AD1",
+    ".tools/main-measurement-2026-11-20/nvml_power_probe.py": "342D27778E2174D4C0772D0FDD80B895D1639312DB7B3570253C2BF1EFC6C50C",
+    ".tools/official-read-investigation/gcu-offset-access-2026-11-19/probe-result.json": "4DBD886ED3A03EAB2804BB6F50961D7C73BD109DC29740E7EC2B75F9FF8B74F5",
+    ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe-result.json": "5DE5524C87E80426F092834C0E0D4AC80819C3BEE7730C837CDAF3009EC86B79",
+    "src/PerformanceTuner.Core/OfficialOffsetContracts.cs": "2F1887A28E2A2B956618EB13523DC6152CBACE55EA7FAE9995AEB3A37EA22464",
+    "src/PerformanceTuner.Core/OffsetSyncCoordinator.cs": "67570CC14BF9FCD86A08766FE8167F33A0D2810978EB53BB0B0F735364F8B58B",
+    "src/PerformanceTuner.App/MainViewModel.cs": "F0BB5A44C287DB2644D094EFAE59CB3812B551179D5655ACE8112D9ABFE47585",
+    "src/PerformanceTuner.App/DevModeSwitchClient.cs": "52EE8E1CA8100B8E3339766E716062EA7F6D3FE8E44AA8D378DEDAF68BD258BC"
+  },
+  "git": {
+    "committed": false,
+    "pushed": false,
+    "newWorktree": false
+  },
+  "remaining": [
+    "sampling_window_and_calibration",
+    "cpu_telemetry",
+    "verified_cpu_gpu_control_and_recovery",
+    "builtin_workloads",
+    "independent_recovery_monitor",
+    "trusted_store_wiring"
+  ],
+  "intelFollowup": {
+    "report": "docs/main-measurement-intel-followup-2026-11-20.md",
+    "evidence": ".tools/main-measurement-2026-11-20/intel-monitoring-followup.json",
+    "evidenceSha256": "663F95F57ADA3CE177DCF0F8DE0413A3D9089CE7B938C84E8DB949529FF1177A",
+    "staticReadOnly": true,
+    "independentRerunMatched": true,
+    "independentRawBodiesMatched": 36,
+    "independentRawIlBytesMatched": 750,
+    "unitsAndIdMappingVerified": false,
+    "furtherTargetedMapping": "completed"
+  },
+  "intelMapping": {
+    "report": "docs/main-measurement-intel-mapping-2026-11-20.md",
+    "evidence": ".tools/main-measurement-2026-11-20/intel-monitoring-mapping.json",
+    "evidenceSha256": "FC374C98C51122F957CA95EF52C054C7963543902013AB4AD1254DF7D274BC4C",
+    "inputSha256": "FD5BAD91B8ECA581E85C9B47355EC1E1255BBC1266457921CAD2C4BA7019FBA8",
+    "resourceName": "IntelOverclockingSDK.Metadata.MonitorMetadata.xml",
+    "resourceSha256": "A563BC4FC7A42A5ACB61C35DAACB28C9AD5814138228CB1B843BDADEE212DE83",
+    "declaredRecords": [
+      {
+        "id": "CpuCoreFrequency0",
+        "numericId": 41,
+        "unit": "GHz"
+      },
+      {
+        "id": "PackageEnergy",
+        "numericId": 1000,
+        "unit": "W"
+      },
+      {
+        "id": "CpuDieTemperature",
+        "numericId": 2701131778,
+        "unit": "°C"
+      }
+    ],
+    "independentRerunMatched": true,
+    "independentBodiesMatched": 21,
+    "independentIlBytesMatched": 1028,
+    "resourceBytesAndThreeRecordsMatched": true,
+    "runtimeReadingsVerified": false,
+    "serverSideEffectsVerified": false,
+    "freshnessVerified": false,
+    "remainingGetterBody": "0x0600027A declaration only"
+  },
+  "evidenceFiles": {
+    "docs/gpu-telemetry-reader-2026-11-20.md": "7C712D01C0064EAB33AE65F77283ECC9850ECE0673BE2D6B54F9982B6116EE51",
+    ".tools/main-measurement-2026-11-20/intel-monitoring-followup.ps1": "E83AF49D122781C9A55E70E4BC261645809BBFE82F6C4756F4E56FFCBE1CA93D",
+    ".tools/main-measurement-2026-11-20/intel-monitoring-followup.json": "663F95F57ADA3CE177DCF0F8DE0413A3D9089CE7B938C84E8DB949529FF1177A",
+    "docs/main-measurement-intel-followup-2026-11-20.md": "C5FDFAABE8B720A55C31B1168CBEA386EF662A23C8FCA395116AACF8E49B1C25",
+    ".tools/main-measurement-2026-11-20/intel-monitoring-mapping.ps1": "322E2DB9D072A32DE39058CC60E4DC2BAF17D426FA8B6D46E7515690516BF2A1",
+    ".tools/main-measurement-2026-11-20/intel-monitoring-mapping.json": "FC374C98C51122F957CA95EF52C054C7963543902013AB4AD1254DF7D274BC4C",
+    "docs/main-measurement-intel-mapping-2026-11-20.md": "A6B50E503546FD9538C7702321AE1FFE585246BDC661CFED7783144188C8C79B"
+  }
+}

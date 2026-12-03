@@ -1,0 +1,335 @@
+<style>
+  #ws-performance-preview {
+    --ws-window: light-dark(#f3f3f3, #202020);
+    --ws-surface: light-dark(#ffffff, #2b2b2b);
+    --ws-field: light-dark(#fafafa, #242424);
+    --ws-text: light-dark(#1b1b1b, #f2f2f2);
+    --ws-secondary: light-dark(#606060, #c0c0c0);
+    --ws-disabled: light-dark(#707070, #a7a7a7);
+    --ws-line: light-dark(#e5e5e5, #3a3a3a);
+    --ws-control-line: light-dark(#d5d5d5, #505050);
+    --ws-accent: light-dark(#0067c0, #9bd2ff);
+    --ws-selection: light-dark(#e4edf7, #303d49);
+    --ws-soft-blue: light-dark(#edf5fd, #263544);
+    --ws-grid: light-dark(#eeeeee, #363636);
+    --ws-shadow: light-dark(#00000005, #00000012);
+    width: 100%; min-width: 0;
+    background: var(--ws-window); color: var(--ws-text);
+    font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    font-size: 14px; line-height: 1.5; text-align: start; overflow-wrap: anywhere;
+  }
+  #ws-performance-preview *, #ws-performance-preview *::before, #ws-performance-preview *::after { box-sizing: border-box; }
+  #ws-performance-preview [hidden] { display: none; }
+  #ws-performance-preview h1, #ws-performance-preview h2, #ws-performance-preview h3,
+  #ws-performance-preview p, #ws-performance-preview ul, #ws-performance-preview dl, #ws-performance-preview dd { margin: 0; }
+  #ws-performance-preview .ws-shell {
+    display: grid; grid-template-columns: 196px minmax(0, 1fr); gap: 28px;
+    padding: 32px 32px 28px 20px; align-items: start;
+  }
+  #ws-performance-preview .ws-sidebar { min-width: 0; padding-top: 8px; }
+  #ws-performance-preview .ws-brand { padding: 0 12px 28px; font-size: 16px; font-weight: 600; letter-spacing: .02em; }
+  #ws-performance-preview .ws-nav-list { list-style: none; padding: 0; }
+  #ws-performance-preview .ws-nav-item {
+    position: relative; display: flex; gap: 12px; align-items: center; padding: 12px 16px;
+    border-radius: 5px; background: var(--ws-selection); font-weight: 600;
+  }
+  #ws-performance-preview .ws-nav-item::before {
+    content: ""; position: absolute; inset-inline-start: 0; width: 3px; height: 18px;
+    border-radius: 3px; background: var(--ws-accent);
+  }
+  #ws-performance-preview .ws-icon {
+    display: inline-flex; align-items: center; justify-content: center;
+    flex: 0 0 22px; width: 22px; min-height: 22px; color: var(--ws-secondary);
+  }
+  #ws-performance-preview .ws-icon svg { width: 20px; height: 20px; }
+  #ws-performance-preview .ws-main { display: grid; gap: 24px; min-width: 0; }
+  #ws-performance-preview .ws-page-header { padding-inline-end: 96px; }
+  #ws-performance-preview h1 { font-size: 32px; line-height: 1.25; font-weight: 600; }
+  #ws-performance-preview .ws-subtitle { margin-top: 8px; color: var(--ws-secondary); }
+  #ws-performance-preview .ws-preview-label {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 6px 10px;
+    border-radius: 5px; background: var(--ws-soft-blue); color: var(--ws-accent); font-size: 13px; font-weight: 600;
+  }
+  #ws-performance-preview .ws-section { display: grid; gap: 8px; min-width: 0; }
+  #ws-performance-preview .ws-section-heading {
+    display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline;
+    justify-content: space-between; padding: 0 2px 2px;
+  }
+  #ws-performance-preview h2 { font-size: 15px; font-weight: 600; }
+  #ws-performance-preview h3 { font-size: 14px; font-weight: 600; }
+  #ws-performance-preview .ws-secondary { color: var(--ws-secondary); font-size: 12px; }
+  #ws-performance-preview .ws-card {
+    min-width: 0; border: 1px solid var(--ws-line); border-radius: 8px;
+    background: var(--ws-surface); box-shadow: 0 1px 2px var(--ws-shadow);
+  }
+  #ws-performance-preview .ws-setting-row {
+    display: grid; grid-template-columns: 24px minmax(0, 1fr) minmax(164px, 220px);
+    gap: 18px; align-items: center; padding: 18px 20px;
+  }
+  #ws-performance-preview .ws-setting-label { display: block; font-weight: 500; }
+  #ws-performance-preview .ws-setting-help { margin-top: 4px; color: var(--ws-secondary); font-size: 12px; }
+  #ws-performance-preview .ws-field-wrap { position: relative; min-width: 0; }
+  #ws-performance-preview .ws-input, #ws-performance-preview .ws-select {
+    display: block; width: 100%; max-width: 100%; min-width: 0; padding: 9px 12px;
+    border: 1px solid var(--ws-control-line); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--ws-field); color: var(--ws-text); font: inherit; line-height: 1.4;
+  }
+  #ws-performance-preview .ws-select { background: var(--ws-surface); }
+  #ws-performance-preview .ws-input:disabled { color: var(--ws-disabled); opacity: 1; }
+  #ws-performance-preview .ws-input::placeholder { color: var(--ws-disabled); opacity: 1; }
+  #ws-performance-preview .ws-field-wrap .ws-input { padding-inline-end: 54px; }
+  #ws-performance-preview .ws-unit {
+    position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--ws-disabled); font-size: 12px; pointer-events: none;
+  }
+  #ws-performance-preview .ws-mode-note { padding: 2px 2px 0; }
+  #ws-performance-preview .ws-action-card { padding: 20px; display: grid; gap: 16px; }
+  #ws-performance-preview .ws-card-heading { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #ws-performance-preview .ws-state-label {
+    margin-inline-start: auto; border-radius: 4px; padding: 3px 8px;
+    background: var(--ws-field); color: var(--ws-secondary); font-size: 12px;
+  }
+  #ws-performance-preview .ws-status-list { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  #ws-performance-preview .ws-status-list > div { display: flex; flex-wrap: wrap; gap: 8px; }
+  #ws-performance-preview .ws-status-list dt { color: var(--ws-secondary); }
+  #ws-performance-preview .ws-status-list dd { font-weight: 500; }
+  #ws-performance-preview .ws-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  #ws-performance-preview .ws-button {
+    min-width: 0; max-width: 100%; padding: 8px 16px; border: 1px solid var(--ws-line);
+    border-radius: 5px; background: var(--ws-field); color: var(--ws-disabled);
+    font: inherit; line-height: 1.5; text-align: center; white-space: normal; opacity: 1;
+  }
+  #ws-performance-preview .ws-button-primary { background: var(--ws-selection); color: var(--ws-disabled); border-color: var(--ws-selection); }
+  #ws-performance-preview .ws-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #ws-performance-preview .ws-chart-card { padding: 18px 20px 12px; min-width: 0; }
+  #ws-performance-preview .ws-chart-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  #ws-performance-preview .ws-chart-heading .ws-secondary { margin-inline-start: auto; }
+  #ws-performance-preview .ws-chart-empty {
+    display: grid; justify-items: center; gap: 8px; padding: 40px 8px; margin-top: 12px; text-align: center;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent 35px, var(--ws-grid) 35px, var(--ws-grid) 36px);
+  }
+  #ws-performance-preview .ws-empty-message { padding: 4px 8px; background: var(--ws-surface); color: var(--ws-secondary); }
+  #ws-performance-preview .ws-chart-caption { padding-top: 8px; border-top: 1px solid var(--ws-line); }
+  #ws-performance-preview .ws-disclosure summary { padding: 18px 20px; font-weight: 500; list-style-position: inside; }
+  #ws-performance-preview .ws-disclosure summary .ws-secondary { margin-inline-start: 8px; font-weight: 400; }
+  #ws-performance-preview .ws-disclosure[open] summary { border-bottom: 1px solid var(--ws-line); }
+  #ws-performance-preview .ws-detail-content { display: grid; gap: 18px; padding: 18px 20px 20px; min-width: 0; }
+  #ws-performance-preview .ws-history { display: grid; gap: 6px; }
+  #ws-performance-preview .ws-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+  #ws-performance-preview .ws-table caption { text-align: start; font-weight: 500; padding-bottom: 10px; }
+  #ws-performance-preview .ws-table th { font-weight: 500; text-align: start; color: var(--ws-secondary); }
+  #ws-performance-preview .ws-table th, #ws-performance-preview .ws-table td { padding: 10px 6px; border-bottom: 1px solid var(--ws-line); overflow-wrap: anywhere; }
+  #ws-performance-preview .ws-table td { padding-top: 22px; padding-bottom: 22px; text-align: center; color: var(--ws-secondary); }
+  #ws-performance-preview .ws-lifetime { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 18px 20px; }
+  #ws-performance-preview .ws-lifetime-copy { flex: 1 1 200px; }
+  #ws-performance-preview .ws-lifetime .ws-actions { flex: 0 1 auto; }
+  @media (max-width: 800px) {
+    #ws-performance-preview .ws-shell { grid-template-columns: 144px minmax(0, 1fr); gap: 20px; padding: 24px 20px 24px 16px; }
+    #ws-performance-preview .ws-brand { padding-inline: 10px; font-size: 14px; }
+    #ws-performance-preview .ws-setting-row { grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 16px; }
+    #ws-performance-preview .ws-setting-row > .ws-field-wrap, #ws-performance-preview .ws-setting-row > .ws-select { grid-column: 2; }
+    #ws-performance-preview .ws-charts { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 560px) {
+    #ws-performance-preview .ws-shell { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 18px 16px 24px; }
+    #ws-performance-preview .ws-sidebar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0; padding-inline-end: 90px; }
+    #ws-performance-preview .ws-brand { padding: 0; font-size: 14px; }
+    #ws-performance-preview .ws-sidebar nav { flex: 0 1 auto; }
+    #ws-performance-preview .ws-nav-item { padding: 10px 12px; gap: 8px; }
+    #ws-performance-preview .ws-page-header { padding-inline-end: 0; }
+    #ws-performance-preview h1 { font-size: 28px; }
+    #ws-performance-preview .ws-main { gap: 22px; }
+    #ws-performance-preview .ws-action-card, #ws-performance-preview .ws-chart-card,
+    #ws-performance-preview .ws-detail-content, #ws-performance-preview .ws-lifetime { padding: 16px; }
+    #ws-performance-preview .ws-disclosure summary { padding: 16px; }
+    #ws-performance-preview .ws-disclosure summary .ws-secondary { display: block; margin: 4px 0 0 18px; }
+    #ws-performance-preview .ws-input, #ws-performance-preview .ws-select { font-size: 16px; }
+    #ws-performance-preview .ws-actions { width: 100%; }
+    #ws-performance-preview .ws-actions .ws-button { flex: 1 1 120px; }
+  }
+  @media (pointer: coarse) {
+    #ws-performance-preview .ws-select, #ws-performance-preview .ws-input, #ws-performance-preview .ws-button { min-height: 44px; font-size: 16px; }
+    #ws-performance-preview .ws-disclosure summary { min-height: 44px; }
+  }
+</style>
+
+<section id="ws-performance-preview" lang="zh-CN" aria-label="性能设置界面布局预览">
+  <div class="ws-shell">
+    <aside class="ws-sidebar" aria-label="性能模块导航">
+      <p class="ws-brand">性能测算</p>
+      <nav aria-label="页面导航">
+        <ul class="ws-nav-list">
+          <li class="ws-nav-item" aria-current="page">
+            <span class="ws-icon"><i data-lucide="gauge" aria-hidden="true"></i></span>
+            <span>性能</span>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <div class="ws-main">
+      <header class="ws-page-header">
+        <h1>性能</h1>
+        <p class="ws-subtitle">按模式规划扫描，查看测算结果。</p>
+        <p class="ws-preview-label">界面预览 · 未连接硬件</p>
+      </header>
+
+      <section class="ws-section" aria-labelledby="ws-mode-heading">
+        <div class="ws-section-heading">
+          <h2 id="ws-mode-heading">模式</h2>
+          <span class="ws-secondary">实际活动模式：未知</span>
+        </div>
+        <div class="ws-card ws-setting-row">
+          <span class="ws-icon"><i data-lucide="sliders-horizontal" aria-hidden="true"></i></span>
+          <div>
+            <label class="ws-setting-label" for="ws-mode-select">查看模式</label>
+            <p id="ws-mode-help" class="ws-setting-help">仅切换本页内容，不切换硬件模式。</p>
+          </div>
+          <select id="ws-mode-select" class="ws-select cursor-interaction" aria-describedby="ws-mode-help">
+            <option value="office" selected>办公</option>
+            <option value="gaming">游戏</option>
+            <option value="turbo">狂飙</option>
+          </select>
+        </div>
+        <p class="ws-mode-note ws-secondary">办公、游戏、狂飙的扫描草案、官方偏移与报告分别管理，不跨模式混用。</p>
+      </section>
+
+      <section class="ws-section" aria-labelledby="ws-scan-heading">
+        <div class="ws-section-heading">
+          <h2 id="ws-scan-heading">扫描参数</h2>
+          <span class="ws-secondary"><span data-ws-mode>办公</span> · 独立草案</span>
+        </div>
+        <div class="ws-card ws-setting-row">
+          <span class="ws-icon"><i data-lucide="cpu" aria-hidden="true"></i></span>
+          <div>
+            <label class="ws-setting-label" for="ws-cpu-draft">CPU 逐档功耗草案</label>
+            <p id="ws-cpu-help" class="ws-setting-help">待规划扫描档位；设置限制不代表实测功耗。</p>
+          </div>
+          <div class="ws-field-wrap">
+            <input id="ws-cpu-draft" class="ws-input" type="text" placeholder="尚未填写" disabled aria-describedby="ws-cpu-help ws-cpu-unit">
+            <span id="ws-cpu-unit" class="ws-unit">W</span>
+          </div>
+        </div>
+        <div class="ws-card ws-setting-row">
+          <span class="ws-icon"><i data-lucide="circuit-board" aria-hidden="true"></i></span>
+          <div>
+            <label class="ws-setting-label" for="ws-gpu-draft">GPU 锁频草案</label>
+            <p id="ws-gpu-help" class="ws-setting-help">待规划目标频率；未核实控制范围。</p>
+          </div>
+          <div class="ws-field-wrap">
+            <input id="ws-gpu-draft" class="ws-input" type="text" placeholder="尚未填写" disabled aria-describedby="ws-gpu-help ws-gpu-unit">
+            <span id="ws-gpu-unit" class="ws-unit">MHz</span>
+          </div>
+        </div>
+        <div class="ws-card ws-setting-row">
+          <span class="ws-icon"><i data-lucide="waypoints" aria-hidden="true"></i></span>
+          <div>
+            <label class="ws-setting-label" for="ws-core-offset">GPU 核心偏移</label>
+            <p id="ws-offset-help" class="ws-setting-help">官方该模式的偏移尚未读取；此处不编辑、不同步。</p>
+          </div>
+          <div class="ws-field-wrap">
+            <input id="ws-core-offset" class="ws-input" type="text" value="未读取" disabled aria-describedby="ws-offset-help ws-offset-unit">
+            <span id="ws-offset-unit" class="ws-unit">MHz</span>
+          </div>
+        </div>
+        <p id="ws-view-status" class="ws-mode-note ws-secondary" aria-live="polite" aria-atomic="true">当前查看：办公 · 仅本地预览，未读取或保存官方设置。</p>
+      </section>
+
+      <section class="ws-section" aria-labelledby="ws-run-heading">
+        <div class="ws-section-heading"><h2 id="ws-run-heading">测算与推荐</h2></div>
+        <div class="ws-card ws-action-card">
+          <div class="ws-card-heading">
+            <span class="ws-icon"><i data-lucide="shield-check" aria-hidden="true"></i></span>
+            <h3>真实操作暂不可用</h3>
+            <span class="ws-state-label">未连接</span>
+          </div>
+          <p id="ws-run-help" class="ws-setting-help">控制、读回与恢复路径尚未确认，不能开始测算或应用推荐。</p>
+          <dl class="ws-status-list">
+            <div><dt>可信来源</dt><dd>未知</dd></div>
+            <div><dt>恢复状态</dt><dd>未知</dd></div>
+            <div><dt>当前推荐</dt><dd>不可用</dd></div>
+          </dl>
+          <div class="ws-actions" role="group" aria-label="禁用的测算与推荐操作" aria-describedby="ws-run-help">
+            <button type="button" class="ws-button ws-button-primary" disabled>开始测算</button>
+            <button type="button" class="ws-button" disabled>停止测算</button>
+            <button type="button" class="ws-button" disabled>应用该模式推荐</button>
+            <button type="button" class="ws-button" disabled>撤销该模式推荐</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="ws-section" aria-labelledby="ws-results-heading">
+        <div class="ws-section-heading">
+          <h2 id="ws-results-heading">测算结果</h2>
+          <span class="ws-secondary"><span data-ws-mode>办公</span> · 暂无报告</span>
+        </div>
+        <div class="ws-charts">
+          <section class="ws-card ws-chart-card" aria-labelledby="ws-cpu-chart-heading">
+            <div class="ws-chart-heading">
+              <h3 id="ws-cpu-chart-heading">CPU</h3>
+              <span class="ws-secondary">得分 / 实测功耗</span>
+            </div>
+            <div class="ws-chart-empty" role="img" aria-label="CPU 图表空态：无实测数据、无曲线或推荐点">
+              <p class="ws-empty-message">暂无有效测算数据</p>
+            </div>
+            <p class="ws-chart-caption ws-secondary">横轴：实测平均功耗（W） · 纵轴：得分</p>
+          </section>
+          <section class="ws-card ws-chart-card" aria-labelledby="ws-gpu-chart-heading">
+            <div class="ws-chart-heading">
+              <h3 id="ws-gpu-chart-heading">GPU</h3>
+              <span class="ws-secondary">得分 / 实测功耗</span>
+            </div>
+            <div class="ws-chart-empty" role="img" aria-label="GPU 图表空态：无实测数据、无曲线或推荐点">
+              <p class="ws-empty-message">暂无有效测算数据</p>
+            </div>
+            <p class="ws-chart-caption ws-secondary">横轴：实测平均功耗（W） · 纵轴：得分</p>
+          </section>
+        </div>
+        <details class="ws-card ws-disclosure">
+          <summary class="cursor-interaction">历史与逐档明细 <span class="ws-secondary">暂无可查看的报告</span></summary>
+          <div class="ws-detail-content">
+            <div class="ws-history">
+              <h3><span data-ws-mode>办公</span>模式 · 历史报告</h3>
+              <p class="ws-setting-help">可信来源未知，未加载历史文件。历史记录不代表当前生效。</p>
+            </div>
+            <table class="ws-table">
+              <caption>逐档记录 · 扫描 / 复测 / 组合验证</caption>
+              <thead><tr><th scope="col">分项与阶段</th><th scope="col">限制 / 目标</th><th scope="col">实测 / 得分</th><th scope="col">有效性</th></tr></thead>
+              <tbody><tr><td colspan="4">尚无逐档记录，不展示模拟成绩。</td></tr></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section class="ws-card ws-lifetime" aria-labelledby="ws-lifetime-heading">
+        <div class="ws-lifetime-copy">
+          <h2 id="ws-lifetime-heading">后台与退出</h2>
+          <p id="ws-lifetime-help" class="ws-setting-help">仅展示禁用入口；不会后台驻留或退出宿主。</p>
+        </div>
+        <div class="ws-actions" role="group" aria-label="禁用的后台与退出操作" aria-describedby="ws-lifetime-help">
+          <button type="button" class="ws-button" disabled>后台运行</button>
+          <button type="button" class="ws-button" disabled>完全退出</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+  (() => {
+    const root = document.getElementById("ws-performance-preview");
+    if (!root) return;
+    const picker = root.querySelector("#ws-mode-select");
+    const status = root.querySelector("#ws-view-status");
+    if (!picker || !status) return;
+    const modes = { office: "办公", gaming: "游戏", turbo: "狂飙" };
+    const renderMode = () => {
+      if (!Object.hasOwn(modes, picker.value)) picker.value = "office";
+      const name = modes[picker.value];
+      root.querySelectorAll("[data-ws-mode]").forEach((label) => { label.textContent = name; });
+      status.textContent = `当前查看：${name} · 仅本地预览，未读取或保存官方设置。`;
+    };
+    renderMode();
+    picker.addEventListener("change", renderMode);
+  })();
+</script>

@@ -1,0 +1,138 @@
+{
+  "Date": "2026-11-19",
+  "Task": 5,
+  "Status": "ImplementedAndOfflineVerified_GuiLaunchedUiAccessDenied_ManualAcceptancePending",
+  "TestsBuild": {
+    "ExitCode": 0,
+    "Warnings": 0,
+    "Errors": 0
+  },
+  "AppBuild": {
+    "ExitCode": 0,
+    "Warnings": 0,
+    "Errors": 0
+  },
+  "OfflineTests": {
+    "ExitCode": 0,
+    "Passed": 223,
+    "Total": 223,
+    "AddedSinceTask4": 9
+  },
+  "RedGreenCases": [
+    "SwitchDuringQueuedInvalidCommitDiscardsDraft",
+    "UnknownModeLocksApplicationWithoutBlockingExit"
+  ],
+  "AdditionalStopCase": "StoppingDuringSavePreservesUnknownOutcome",
+  "GuiRun": true,
+  "OfficialAppOrHardwareRun": false,
+  "Task6Enabled": false,
+  "NetworkUsed": false,
+  "CommittedOrPushed": false,
+  "Production": "UnavailableOfficialOffsetSession + UnavailableHardwareSession + UnavailableBenchmarkRunner + UnavailableRecoveryMonitor + null store",
+  "Review": "UI implementation and independent static review returned; parent checked source, applied fixes, and verified builds/tests. Window focus, accessibility and dialog behavior await GUI acceptance.",
+  "Limits": [
+    "Offline tests do not prove GUI event order or real official synchronization.",
+    "Ordinary Tab/Shift+Tab away commits; direct non-Tab focus transfer to another mode/background/exit cancels.",
+    "Unknown-mode observation alone does not block exit; existing recovery, persistence and cleanup blocks remain conservative.",
+    "No whole-host zero-outside-workspace-write audit is claimed.",
+    "GUI was launched and its window enumerated; Computer Use access was denied twice, so all GUI interactions remain pending manual acceptance."
+  ],
+  "RootHistorySuffixSHA256": {
+    "README": "9FD288AD6F9B01436440FD2BB1D0FEF209A4DA15A6C2BC8FBA627293B05B591A",
+    "AGENTS": "1FAD49D99688784B7B61379003506D2E81845E722F96978EF713BAA0675E53A4"
+  },
+  "Artifacts": [
+    {
+      "Path": "src/PerformanceTuner.Core/PresentationState.cs",
+      "SHA256": "417A40B0E6793E798F14149122D1FAD59E4A66B44179ABE7B93F18CF964F2720"
+    },
+    {
+      "Path": "src/PerformanceTuner.Core/ModeApplicationCoordinator.cs",
+      "SHA256": "18F20857573D2D7BCC8845DCF8B2C4E3B1EF4B481E78A80CE0282DE5BFE10A9E"
+    },
+    {
+      "Path": "src/PerformanceTuner.App/MainViewModel.cs",
+      "SHA256": "9144FE0C0E239272E55D107206773314C4E9ED03683E3E94C2E0E7C0E35041C6"
+    },
+    {
+      "Path": "src/PerformanceTuner.App/MainWindow.xaml",
+      "SHA256": "9A1C50388FAAB42D111AF2A09BBEA243C4E534D9FE5DE404FEAE84A95732B54A"
+    },
+    {
+      "Path": "src/PerformanceTuner.App/MainWindow.xaml.cs",
+      "SHA256": "E5820765EAD169ACBF5B7372E9B1E1A2907282C836E35F556717083794C9B30D"
+    },
+    {
+      "Path": "src/PerformanceTuner.App/ModeCardPresentation.cs",
+      "SHA256": "73960BD70F1414F54586095E906AFF418E491A8D4496CE8F7437F82F4CAB5893"
+    },
+    {
+      "Path": "tests/PerformanceTuner.Core.Tests/PresentationStateTests.cs",
+      "SHA256": "F4C47C133FD38F515DE42F88F553151CB7458BA668F68CED26033ADB7CFF1C53"
+    },
+    {
+      "Path": "docs/official-offset-ui-task5-2026-11-19.md",
+      "SHA256": "4C3DEC7FA110DA3830DE8C58C68A0F2044ED11850DC4C8B62794262BB4D140CF"
+    },
+    {
+      "Path": "docs/superpowers/plans/2026-11-16-official-core-offset-sync-plan.md",
+      "SHA256": "22EE6AA7CCC2A4A6A100F0A37540C2CFE3EBB46289D3C626E9DA4BF718033125"
+    },
+    {
+      "Path": "README.md",
+      "SHA256": "3BFBD58A7EDC0A0DEAD2135D394C61F6899FCBAE648E9EC4C521B082876805F9"
+    },
+    {
+      "Path": "AGENTS.md",
+      "SHA256": "080B3074CEBF7CB9CC14DC860E399E9B3BC521BE85E9B4347F803F8225B9096F"
+    },
+    {
+      "Path": ".tools/build-environment/logs/Tests-build-task5-final.log",
+      "SHA256": "D87ED1A87E72FFE71B12276595D2DCA47C8D68021EF02E2507F4C7795B454538"
+    },
+    {
+      "Path": ".tools/build-environment/logs/App-build-task5-final.log",
+      "SHA256": "B4200DBC8BD6F9BA2B52731562BFE4396E74A385C74455F8DEFE9B8A8BCF399C"
+    },
+    {
+      "Path": ".tools/build-environment/logs/Tests-offline-task5-final.log",
+      "SHA256": "C275D1B58F1C2F85857DB4CADA6EDBD903D5FFFCE1C051305162A2C2A655EE28"
+    },
+    {
+      "Path": ".tools/build-environment/logs/Tests-offline-SwitchDuringQueuedInvalidCommitDiscardsDraft-task5-red.log",
+      "SHA256": "39B8980311632B28E6578DDDC3D401E18C4FDBF7E2CD66469488A259692DBCA6"
+    },
+    {
+      "Path": ".tools/build-environment/logs/Tests-offline-UnknownModeLocksApplicationWithoutBlockingExit-task5-red.log",
+      "SHA256": "260F1BB0C072A783D245AFE2025D1D35EDE2A699BA85C0763CE2830CB570E3A3"
+    },
+    {
+      "Path": ".tools/ui-check/task5-2026-11-19/README.md",
+      "SHA256": "9CD234125AE7564C6C1204B49842C4EEA77C16754CCED1FBFFA2BC37D7F7FE2F"
+    },
+    {
+      "Path": ".tools/ui-check/task5-2026-11-19/launch.json",
+      "SHA256": "4494A37242A937F79AF58442967B4F6944155F1D6431BC75C91EBE860A0322C8"
+    },
+    {
+      "Path": ".tools/ui-check/task5-2026-11-19/verification.json",
+      "SHA256": "CE5FABC6393C8760488DFE9CBF40FA036A73A87B50DE50E149F74BFAE1661A59"
+    }
+  ],
+  "GuiInteractionVerified": false,
+  "TestsRerunDuringGuiAttempt": false,
+  "GuiAcceptance": {
+    "Status": "WindowEnumerated_UiAccessDenied",
+    "VerificationRecord": ".tools/ui-check/task5-2026-11-19/verification.json",
+    "ScreenshotObtained": false,
+    "SuccessfulUiInteractionObserved": false,
+    "Task5GuiChecklistComplete": false,
+    "AppLeftRunningForManualAcceptance": true,
+    "Boundary": "仅启动及窗口枚举有证据；无交互验收、真实接入或全宿主目录外零写入结论"
+  },
+  "RootBeforeGuiStageSHA256": {
+    "README": "79B6D5C26055594247F25A5061CB893EC4319DDE87A78B79D7DCA565C2169968",
+    "AGENTS": "70951AC636F455C856DD2F86C11BBB4C2CD733CDB0C4552B75B635C22111E357",
+    "OriginalSuffixBytesVerified": true
+  }
+}

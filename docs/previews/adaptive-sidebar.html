@@ -1,0 +1,171 @@
+<style>
+#adaptive-sidebar-preview { container: adaptive-sidebar / inline-size; }
+#adaptive-sidebar-preview .asp-shell {
+  --asp-page: light-dark(#f3f3f3, #202020); --asp-card: light-dark(#fff, #2b2b2b);
+  --asp-nav-bg: light-dark(#ededed, #252525); --asp-field: light-dark(#fff, #242424);
+  --asp-text: light-dark(#202020, #f3f3f3); --asp-muted: light-dark(#595959, #c5c5c5);
+  --asp-line: light-dark(#d1d1d1, #494949); --asp-accent: light-dark(#0067c0, #77baff);
+  --asp-selected: light-dark(#e0eaf4, #343e49); --asp-expanded-width: 180px;
+  display: grid; grid-template-columns: var(--asp-expanded-width) minmax(0, 1fr);
+  min-height: 580px; background: var(--asp-page); color: var(--asp-text);
+  font: 14px/1.5 "Segoe UI Variable", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  text-align: start;
+}
+#adaptive-sidebar-preview .asp-shell * { box-sizing: border-box; }
+#adaptive-sidebar-preview .asp-shell[data-expanded="false"] { grid-template-columns: 64px minmax(0, 1fr); }
+#adaptive-sidebar-preview .asp-sidebar { min-width: 0; padding: 12px 10px; background: var(--asp-nav-bg); }
+#adaptive-sidebar-preview .asp-sidebar [data-lucide], #adaptive-sidebar-preview .asp-sidebar .lucide { width: 20px; height: 20px; flex-shrink: 0; }
+#adaptive-sidebar-preview .asp-shell button { font: inherit; color: inherit; }
+#adaptive-sidebar-preview .asp-menu { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 5px; background: transparent; }
+#adaptive-sidebar-preview .asp-nav { margin-top: 14px; }
+#adaptive-sidebar-preview .asp-nav-item { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; border-radius: 5px; background: var(--asp-selected); }
+#adaptive-sidebar-preview .asp-nav-item::before { content: ""; position: absolute; inset-inline-start: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: var(--asp-accent); }
+#adaptive-sidebar-preview .asp-menu:hover { background: var(--asp-selected); }
+#adaptive-sidebar-preview .asp-shell[data-expanded="false"] .asp-nav-name { display: none; }
+#adaptive-sidebar-preview .asp-content { container: asp-content / inline-size; min-width: 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+#adaptive-sidebar-preview .asp-title, #adaptive-sidebar-preview .asp-heading { margin: 0; font-size: 20px; font-weight: 500; }
+#adaptive-sidebar-preview .asp-subtitle, #adaptive-sidebar-preview .asp-note { margin: 0; color: var(--asp-muted); }
+#adaptive-sidebar-preview .asp-content p, #adaptive-sidebar-preview .asp-content h3 { overflow-wrap: anywhere; }
+#adaptive-sidebar-preview .asp-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#adaptive-sidebar-preview .asp-mode, #adaptive-sidebar-preview .asp-panel { min-width: 0; padding: 10px; border: 1px solid var(--asp-line); border-radius: 8px; background: var(--asp-card); }
+#adaptive-sidebar-preview .asp-mode[data-selected="true"] { border-color: var(--asp-accent); box-shadow: inset 0 0 0 1px var(--asp-accent); }
+#adaptive-sidebar-preview .asp-mode h3 { margin: 0 0 4px; font-size: 14px; font-weight: 500; }
+#adaptive-sidebar-preview .asp-mode p { margin: 0; }
+#adaptive-sidebar-preview .asp-current { color: var(--asp-accent); }
+#adaptive-sidebar-preview .asp-panel { container: asp-parameters / inline-size; display: flex; flex-direction: column; gap: 10px; }
+#adaptive-sidebar-preview .asp-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto 40px; gap: 8px 10px; align-items: stretch; }
+#adaptive-sidebar-preview .asp-label { grid-row: 1; align-self: end; overflow-wrap: anywhere; }
+#adaptive-sidebar-preview .asp-input { grid-row: 2; width: 100%; min-width: 0; height: 40px; padding: 9px 10px; border: 1px solid var(--asp-line); border-bottom-width: 2px; border-radius: 4px; background: var(--asp-field); color: var(--asp-text); font: inherit; }
+#adaptive-sidebar-preview .asp-col-1 { grid-column: 1; }
+#adaptive-sidebar-preview .asp-col-2 { grid-column: 2; }
+#adaptive-sidebar-preview .asp-col-3 { grid-column: 3; }
+#adaptive-sidebar-preview .asp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#adaptive-sidebar-preview .asp-action { min-height: 40px; padding: 8px 16px; border: 1px solid var(--asp-line); border-radius: 4px; background: var(--asp-field); }
+#adaptive-sidebar-preview .asp-action:disabled { color: var(--asp-muted); cursor: not-allowed; }
+@container asp-parameters (max-width: 600px) {
+  #adaptive-sidebar-preview .asp-fields { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  #adaptive-sidebar-preview .asp-label, #adaptive-sidebar-preview .asp-input { grid-column: 1; grid-row: auto; }
+}
+@container asp-content (max-width: 600px) {
+  #adaptive-sidebar-preview .asp-modes { grid-template-columns: minmax(0, 1fr); }
+}
+@container adaptive-sidebar (max-width: 900px) {
+  #adaptive-sidebar-preview .asp-shell { min-height: 740px; }
+}
+@container adaptive-sidebar (max-width: 800px) {
+  #adaptive-sidebar-preview .asp-shell { grid-template-columns: 64px minmax(0, 1fr); }
+  #adaptive-sidebar-preview .asp-sidebar { position: relative; width: 64px; }
+  #adaptive-sidebar-preview .asp-nav-name { display: none; }
+  #adaptive-sidebar-preview .asp-shell[data-overlay="true"] .asp-sidebar { width: var(--asp-expanded-width); z-index: 1; box-shadow: 2px 0 6px light-dark(#0002, #0005); }
+  #adaptive-sidebar-preview .asp-shell[data-overlay="true"] .asp-nav-name { display: inline; }
+}
+@container adaptive-sidebar (max-width: 600px) {
+  #adaptive-sidebar-preview .asp-shell { min-height: 900px; }
+  #adaptive-sidebar-preview .asp-content { padding: 12px; }
+}
+@media (pointer: coarse) { #adaptive-sidebar-preview .asp-action { min-height: 44px; } }
+</style>
+<div id="adaptive-sidebar-preview" class="viz-carousel" aria-label="自适应侧栏样图" data-previous-label="上一种" data-next-label="下一种">
+  <section data-variant="图标与名称" aria-label="图标与名称侧栏">
+    <div class="asp-shell" data-expanded="true" data-overlay="false">
+      <aside class="asp-sidebar" aria-label="展开侧栏宽度">
+        <button class="asp-menu cursor-interaction" type="button" aria-label="收起侧栏" aria-expanded="true" aria-controls="asp-wide-navigation" data-tooltip="收起侧栏"><i data-lucide="menu" aria-hidden="true"></i></button>
+        <nav id="asp-wide-navigation" class="asp-nav" aria-label="主要导航"><button class="asp-nav-item cursor-interaction" type="button" aria-current="page" aria-label="性能" data-tooltip="性能"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span class="asp-nav-name" aria-hidden="true">性能</span></button></nav>
+      </aside>
+      <div class="asp-content">
+        <header><h2 class="asp-title">性能</h2><p class="asp-subtitle">性能测算 · 离线界面样图</p></header>
+        <div class="asp-modes" aria-label="三档模式，仅展示">
+          <article class="asp-mode" data-selected="true" aria-label="办公，当前查看"><h3>办公</h3><p class="asp-current">当前查看</p><p class="asp-note">CPU / GPU 未测算</p></article>
+          <article class="asp-mode"><h3>游戏</h3><p class="asp-note">尚无推荐</p><p class="asp-note">CPU / GPU 未测算</p></article>
+          <article class="asp-mode"><h3>狂飙</h3><p class="asp-note">尚无推荐</p><p class="asp-note">CPU / GPU 未测算</p></article>
+        </div>
+        <section class="asp-panel" aria-labelledby="asp-wide-parameters">
+          <h3 id="asp-wide-parameters" class="asp-heading">所选档参数 · 办公</h3>
+          <div class="asp-fields">
+            <label class="asp-label asp-col-1" for="asp-wide-cpu">CPU 功耗档位（W）</label><input id="asp-wide-cpu" class="asp-input asp-col-1" value="未安排扫描" readonly />
+            <label class="asp-label asp-col-2" for="asp-wide-gpu">GPU 锁频档位（MHz）</label><input id="asp-wide-gpu" class="asp-input asp-col-2" value="未安排扫描" readonly />
+            <label class="asp-label asp-col-3" for="asp-wide-offset">核心偏移草案（MHz）</label><input id="asp-wide-offset" class="asp-input asp-col-3" value="0" readonly aria-describedby="asp-wide-safety" />
+          </div>
+          <p id="asp-wide-safety" class="asp-note">安全范围未知；0 仅为草案，官方偏移未读取。</p>
+        </section>
+        <section class="asp-panel" aria-labelledby="asp-wide-measure">
+          <h3 id="asp-wide-measure" class="asp-heading">一键测算</h3><p class="asp-note">未连接硬件 · 未开始 · 暂无测算结果</p>
+          <div class="asp-actions"><button class="asp-action" type="button" disabled>开始测算</button><button class="asp-action" type="button" disabled>停止</button></div>
+        </section>
+      </div>
+    </div>
+  </section>
+  <section data-variant="仅图标" aria-label="仅图标侧栏" hidden>
+    <div class="asp-shell" data-expanded="false" data-overlay="false">
+      <aside class="asp-sidebar" aria-label="紧凑侧栏展开宽度">
+        <button class="asp-menu cursor-interaction" type="button" aria-label="展开侧栏" aria-expanded="false" aria-controls="asp-compact-navigation" data-tooltip="展开侧栏"><i data-lucide="menu" aria-hidden="true"></i></button>
+        <nav id="asp-compact-navigation" class="asp-nav" aria-label="主要导航"><button class="asp-nav-item cursor-interaction" type="button" aria-current="page" aria-label="性能" data-tooltip="性能"><i data-lucide="sliders-horizontal" aria-hidden="true"></i><span class="asp-nav-name" aria-hidden="true" hidden>性能</span></button></nav>
+      </aside>
+      <div class="asp-content">
+        <header><h2 class="asp-title">性能</h2><p class="asp-subtitle">性能测算 · 离线界面样图</p></header>
+        <div class="asp-modes" aria-label="三档模式，仅展示">
+          <article class="asp-mode" data-selected="true" aria-label="办公，当前查看"><h3>办公</h3><p class="asp-current">当前查看</p><p class="asp-note">CPU / GPU 未测算</p></article>
+          <article class="asp-mode"><h3>游戏</h3><p class="asp-note">尚无推荐</p><p class="asp-note">CPU / GPU 未测算</p></article>
+          <article class="asp-mode"><h3>狂飙</h3><p class="asp-note">尚无推荐</p><p class="asp-note">CPU / GPU 未测算</p></article>
+        </div>
+        <section class="asp-panel" aria-labelledby="asp-compact-parameters">
+          <h3 id="asp-compact-parameters" class="asp-heading">所选档参数 · 办公</h3>
+          <div class="asp-fields">
+            <label class="asp-label asp-col-1" for="asp-compact-cpu">CPU 功耗档位（W）</label><input id="asp-compact-cpu" class="asp-input asp-col-1" value="未安排扫描" readonly />
+            <label class="asp-label asp-col-2" for="asp-compact-gpu">GPU 锁频档位（MHz）</label><input id="asp-compact-gpu" class="asp-input asp-col-2" value="未安排扫描" readonly />
+            <label class="asp-label asp-col-3" for="asp-compact-offset">核心偏移草案（MHz）</label><input id="asp-compact-offset" class="asp-input asp-col-3" value="0" readonly aria-describedby="asp-compact-safety" />
+          </div>
+          <p id="asp-compact-safety" class="asp-note">安全范围未知；0 仅为草案，官方偏移未读取。</p>
+        </section>
+        <section class="asp-panel" aria-labelledby="asp-compact-measure">
+          <h3 id="asp-compact-measure" class="asp-heading">一键测算</h3><p class="asp-note">未连接硬件 · 未开始 · 暂无测算结果</p>
+          <div class="asp-actions"><button class="asp-action" type="button" disabled>开始测算</button><button class="asp-action" type="button" disabled>停止</button></div>
+        </section>
+      </div>
+    </div>
+  </section>
+</div>
+<script>
+(() => {
+  const root = document.getElementById("adaptive-sidebar-preview");
+  let narrow = root.getBoundingClientRect().width <= 800;
+  const renderers = [];
+  root.querySelectorAll(":scope > section[data-variant]").forEach((variant) => {
+    const shell = variant.querySelector(".asp-shell");
+    const sidebar = variant.querySelector(".asp-sidebar");
+    const menu = variant.querySelector(".asp-menu");
+    const name = variant.querySelector(".asp-nav-name");
+    const state = { width: 180, wideExpanded: shell.dataset.expanded === "true", overlayExpanded: false };
+    const render = () => {
+      const expanded = narrow ? state.overlayExpanded : state.wideExpanded;
+      shell.style.setProperty("--asp-expanded-width", `${state.width}px`);
+      shell.dataset.expanded = String(expanded);
+      shell.dataset.overlay = String(narrow && expanded);
+      menu.setAttribute("aria-expanded", String(expanded));
+      const label = expanded ? "收起侧栏" : "展开侧栏";
+      menu.setAttribute("aria-label", label);
+      menu.dataset.tooltip = label;
+      name.hidden = !expanded;
+    };
+    render();
+    menu.addEventListener("click", () => {
+      if (narrow) state.overlayExpanded = !state.overlayExpanded;
+      else state.wideExpanded = !state.wideExpanded;
+      render();
+    });
+    renderers.push(() => { state.overlayExpanded = false; render(); });
+    if (globalThis.Tweak) {
+      const tweak = new Tweak({ container: sidebar, onChange: render });
+      tweak.addSlider(state, "width", { label: "展开宽度", min: 160, max: 200, unit: "px" });
+    }
+  });
+  if (globalThis.ResizeObserver) {
+    new ResizeObserver(([entry]) => {
+      const nextNarrow = entry.contentRect.width <= 800;
+      if (nextNarrow === narrow) return;
+      narrow = nextNarrow;
+      renderers.forEach((render) => render());
+    }).observe(root);
+  }
+})();
+</script>

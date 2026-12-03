@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UseAppHost>false</UseAppHost>
+    <StartupObject>PerformanceTuner.CpuTemperature.Tests.TestProgram</StartupObject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../DtsReader.cs" Link="DtsReader.cs" />
+    <Compile Include="../DtsReaderTests.cs" Link="DtsReaderTests.cs" />
+    <Compile Include="../NativePawnIo.cs" Link="NativePawnIo.cs" />
+    <Compile Include="../HostEligibility.cs" Link="HostEligibility.cs" />
+    <Compile Include="../TemperatureCapture.cs" Link="TemperatureCapture.cs" />
+    <Compile Include="../CpuCapabilityProbe.cs" Link="CpuCapabilityProbe.cs" />
+    <Compile Include="../CpuCapabilityProgram.cs" Link="CpuCapabilityProgram.cs" />
+    <Compile Include="../Program.cs" Link="DiagnosticProgram.cs" />
+    <AssemblyMetadata Include="TestWorkspace" Value="$(MSBuildThisFileDirectory)../../../.." />
+  </ItemGroup>
+</Project>

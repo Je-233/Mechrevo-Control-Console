@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-20",
+  "stage": "Known official write-contract feasibility checkpoint",
+  "newProductImplementation": false,
+  "originalDesignStillActive": true,
+  "localThreeModePresetProposalAccepted": false,
+  "review": {
+    "file": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/contract-feasibility-review.json",
+    "sha256": "AAA282E47D746B787849BA04E90861FA31758D8E79159471CA8070E79158797E",
+    "conclusion": {
+      "short": "已核路径不满足完整契约，不能据此开放非活动档保存或宣称Expected原子写入；这不证明全服务不可能。",
+      "verifiedPathsSatisfyContract": false,
+      "nonActiveSaveWithoutActualModeOrSelectionsChange": "未建立可达且满足约束的官方消息路径；已核当前档设置、模式选择、恢复路径不构成该能力。",
+      "atomicExpectedAtOfficialWriteBoundary": "未建立。现有证据未证明官方在变更前原子比较Expected中的实际模式、目标档案/三档选择、旧偏移及状态版本，并在不匹配时拒绝修改。",
+      "wholeServiceImpossible": false,
+      "wholeServiceCapability": "未知；限定静态材料不能排除其他未核子路由/进程/插件或未来协议版本。",
+      "productImplication": "现有IOfficialOffsetSession.SaveAsync契约不能诚实地由这些路径完整实现，Guard/Unavailable保持有据。实际模式和三档选择保持不变是全过程约束，最终切回原状态不等价。"
+    },
+    "wholeServiceImpossibleClaimed": false
+  },
+  "mainStaticCheck": {
+    "newOfficialSourceDecoded": false,
+    "existingILMutationOrder": [
+      "UserSet_Mode_Detail IL_192D stores currentProfile.GPU.CoreClockOffset",
+      "IL_1948 calls GpuFeatures.SetGpuCoreFreqOffsetValue",
+      "IL_3898 obtains current OperatingMode",
+      "IL_389E calls RefreshCurrentProfile",
+      "RefreshCurrentProfile IL_0184 calls WriteProfileToJson when save=true"
+    ],
+    "source": "Existing previously verified IL listings; no source/decode rerun in this stage"
+  },
+  "runtime": {
+    "serviceConnected": false,
+    "gpuOrDriverCalled": false,
+    "ecOrMemoryRead": false,
+    "parametersWritten": false,
+    "modeSwitched": false,
+    "productBuildOrTestsRun": false,
+    "probeRerun": false
+  },
+  "protectedFiles": [
+    {
+      "path": "src/PerformanceTuner.App/MainViewModel.cs",
+      "bytes": 21040,
+      "sha256": "472611AB8D05CF8E83907B6516CA7B8C1D0B2520599AC1B6124804C240440D28",
+      "unchanged": true
+    },
+    {
+      "path": "src/PerformanceTuner.Core/OfficialOffsetContracts.cs",
+      "bytes": 7056,
+      "sha256": "2F1887A28E2A2B956618EB13523DC6152CBACE55EA7FAE9995AEB3A37EA22464",
+      "unchanged": true
+    },
+    {
+      "path": "src/PerformanceTuner.Core/OffsetSyncCoordinator.cs",
+      "bytes": 34958,
+      "sha256": "67570CC14BF9FCD86A08766FE8167F33A0D2810978EB53BB0B0F735364F8B58B",
+      "unchanged": true
+    },
+    {
+      "path": "src/PerformanceTuner.Core/ModeSettings.cs",
+      "bytes": 3714,
+      "sha256": "1E978FAB9A8E57350D46D73722DFB12CE0EEEC72F18037794745A646C049FA05",
+      "unchanged": true
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/probe-result.json",
+      "bytes": 714,
+      "sha256": "4DBD886ED3A03EAB2804BB6F50961D7C73BD109DC29740E7EC2B75F9FF8B74F5",
+      "unchanged": true
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe-result.json",
+      "bytes": 2176,
+      "sha256": "5DE5524C87E80426F092834C0E0D4AC80819C3BEE7730C837CDAF3009EC86B79",
+      "unchanged": true
+    }
+  ],
+  "documentHistory": [
+    {
+      "path": "README.md",
+      "prefixBytes": 1421,
+      "oldBytes": 174588,
+      "oldSha256": "646CDEF36C31688C4AECACC3EE564237733E0FACE1A8AEBAABA17738670B4C4E"
+    },
+    {
+      "path": "AGENTS.md",
+      "prefixBytes": 1421,
+      "oldBytes": 180873,
+      "oldSha256": "86F830BBBB33CF57349F6755EC19E44B3C60751BE9B39F5EBF116787B548A586"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/README.md",
+      "prefixBytes": 488,
+      "oldBytes": 9548,
+      "oldSha256": "D1E4F8A779F988139B8F2E4723D666BC2778E3C47FABF2E64770351D0B3C34BE"
+    }
+  ],
+  "proposal": "docs/official-offset-write-decision-2026-11-20.md",
+  "decisionReason": "Local three-mode presets change the approved official shared-storage, startup replay and atomic Expected guarantees; human selection is required before changing product behavior.",
+  "validation": {
+    "reviewEvidenceFilesCurrentHashMatched": 10,
+    "reviewFilesTotal": 12,
+    "historicalReadmeInputsPreserved": true,
+    "gitDiffCheckExitCode": 0
+  },
+  "noCommitPushOrWorktree": true,
+  "currentDocuments": [
+    {
+      "path": "README.md",
+      "sha256": "E9EAFD96891D5135B080AE9365A529A7243DC754035B095ED834317604B1FBE4",
+      "bytes": 176009
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "5E5142839AA1F288CB0F1F0F4A048E33D4AD4B6024E884E000C637A7FCED03D9",
+      "bytes": 182294
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/README.md",
+      "sha256": "8958FDA4A247BE3706573BC1153B29BF8383358B55B5E7C21BFEFFD769F6052A",
+      "bytes": 10036
+    },
+    {
+      "path": "docs/official-offset-write-decision-2026-11-20.md",
+      "sha256": "A11B80AE6B520309C8BE173A77A4EDCF05AC5F4CB17FC16258C8C3CBDD5CD169",
+      "bytes": 5423
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-20-official-offset-real-channel.md",
+      "sha256": "E8F5D594661769843B23AD0337095406D93706EC8265E9A00E2A8748A9AB3693",
+      "bytes": 3279
+    }
+  ]
+}

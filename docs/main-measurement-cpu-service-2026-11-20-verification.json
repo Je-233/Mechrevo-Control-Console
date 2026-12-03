@@ -1,0 +1,127 @@
+{
+  "date": "2026-11-20",
+  "status": "authorized one-time registry query completed; exact XTU3SERVICE key absent; CPU hardware sampling not connected",
+  "gcu": {
+    "sourceSha256": "6D310D08F5BFE852C430A0562035591057950672BEFEFCB9FBF25CC8A8F18BCE",
+    "methods": 6,
+    "ilBytes": 624,
+    "instructions": 212,
+    "regionBytesIndependentlyCompared": 736,
+    "allMatch": true,
+    "decodeFailures": 0,
+    "allBranchAndExceptionBoundariesValid": true
+  },
+  "intelLifecycle": {
+    "sourceSha256": "FD5BAD91B8ECA581E85C9B47355EC1E1255BBC1266457921CAD2C4BA7019FBA8",
+    "methods": 35,
+    "bodies": 27,
+    "ilBytes": 1570,
+    "instructions": 505,
+    "inspectOnlyReparseMatches": true,
+    "independentPeRawByteComparison": true,
+    "oldEvidenceUnchanged": true
+  },
+  "filesChecked": [
+    {
+      "path": "C:/Program Files/OEM/机械革命电竞控制台/UniwillService/MyControlCenter/XTU/Drivers/XtuService.exe",
+      "exists": false
+    },
+    {
+      "path": "C:/Program Files/OEM/机械革命电竞控制台/UniwillService/MyControlCenter/XTU/XtuCLI.exe",
+      "exists": false
+    },
+    {
+      "path": "C:/Program Files/Intel",
+      "exists": false
+    },
+    {
+      "path": "C:/Program Files (x86)/Intel",
+      "exists": false
+    }
+  ],
+  "searchLimit": "Only selected readable installation file paths were checked; no global absence or runtime service status claim.",
+  "scriptReview": {
+    "agent": "01a1f817-7a9a-7040-8cbc-5bf83de0d7a8",
+    "kind": "independent static read-only review",
+    "result": "no definite findings",
+    "script": ".tools/main-measurement-2026-11-20/Read-XtuServiceLocation.ps1",
+    "executed": false,
+    "powerShellSyntax": "3/3 valid",
+    "recoveryNodeSyntax": "valid"
+  },
+  "execution": {
+    "productCodeChanged": false,
+    "productBuild": false,
+    "productTests": false,
+    "registryQueried": true,
+    "officialAssemblyExecuted": false,
+    "hardwareQueried": false,
+    "loadStarted": false,
+    "guiStarted": false,
+    "xtuServiceQueryResultExists": true,
+    "serviceRegistryScope": "Registry64 HKLM SYSTEM\\CurrentControlSet\\Services\\XTU3SERVICE ImagePath only",
+    "runtimeServiceOrProcessQueried": false,
+    "networkSourceReads": true,
+    "dependenciesDownloaded": false,
+    "driverInstalled": false
+  },
+  "historicalVerification": {
+    "file": "docs/gpu-telemetry-reader-2026-11-20-verification.json",
+    "preservedFileHashesRechecked": 19,
+    "allUnchanged": true,
+    "tests277": "historical only; not rerun"
+  },
+  "nextAuthorizedActionRequired": null,
+  "artifacts": {
+    "README.md": "6DD5BA3FFF5D4309E7D2DB2B0494C7069C81177C87161B7C0B06F64F9D2FDF54",
+    "AGENTS.md": "396C961B15E003CD48242210D3F5FD04755C6B73081D4C66328299F9B3CC726A",
+    ".tools/main-measurement-2026-11-20/README.md": "965C7987B6D2E77C49050F04BAEAEC4D868E1DEA6FB7D0A72F400244602BF3DC",
+    ".tools/main-measurement-2026-11-20/recover-gcu-cpu-route.mjs": "D3BFD0CF3412A76FD709C4F8DDF6A8E6EC23A2510F799BA6DF793977EA39B95C",
+    ".tools/main-measurement-2026-11-20/Read-GcuCpuRoute.ps1": "F0EA3E35CF3B38172EB8628A9156169551B2A7828FD6C4BEC37D06413B754A47",
+    ".tools/main-measurement-2026-11-20/gcu-cpu-route-regions.json": "0DF739ADB14C6CB8BE8A76C452D93D8DCC72F90385B2CD43586811FCCDB10321",
+    ".tools/main-measurement-2026-11-20/gcu-cpu-route-il.txt": "C959D08D9D8664D958CE505211D691C60EAF08DF41AE22F847E259F0E28ABFD0",
+    ".tools/main-measurement-2026-11-20/gcu-cpu-route-literals.json": "9A45F6C0537A04BBDE3BF0BECCE1E87BC0F98BB8DD324A4BA48678DF6DFAA413",
+    ".tools/main-measurement-2026-11-20/Read-XtuServiceLocation.ps1": "10B0A8670A269D633CC368C66DBF8191846CF721EA4B653B070C556216105484",
+    ".tools/main-measurement-2026-11-20/intel-monitoring-lifecycle.ps1": "616AB3991F9BBCB49D69F9502DD62CC8704ACB621C8EDF1806AE1787847D8C01",
+    ".tools/main-measurement-2026-11-20/intel-monitoring-lifecycle.json": "844B13A36D576429F9CBD5CB2ACE94CEED143CAB2D3ADB44CDFF4E1D89C69ACF",
+    "docs/main-measurement-intel-lifecycle-2026-11-20.md": "5CF402C8B6AA99C7E464F6E8D1F86D2D48659A325FBBD89A353D61FDF5C604E6",
+    "docs/main-measurement-cpu-service-2026-11-20.md": "8BE97BCC388CE2A6513736AF70EC2A918972B5B25B6BD0F176BC9B0DA0A05DA8",
+    ".tools/main-measurement-2026-11-20/xtu-service-location-result.json": "EB8E3CA079D6830C31C01645399795AB0BB0884620401FBDB912468B134E45EF",
+    ".tools/main-measurement-2026-11-20/cpu-telemetry-alternatives.json": "B4B9F1429C619E24C80A9AE9FBB628D7209DA459F3CE3D6C0F124C8CE4251ACF"
+  },
+  "staticPhaseExecution": {
+    "productCodeChanged": false,
+    "productBuild": false,
+    "productTests": false,
+    "registryQueried": false,
+    "serviceOrProcessQueried": false,
+    "officialAssemblyExecuted": false,
+    "hardwareQueried": false,
+    "loadStarted": false,
+    "guiStarted": false,
+    "xtuServiceQueryResultExists": false
+  },
+  "query": {
+    "userAuthorization": "Explicit allow in this turn for this reviewed one-time location lookup",
+    "scriptSha256": "10B0A8670A269D633CC368C66DBF8191846CF721EA4B653B070C556216105484",
+    "exitCode": 0,
+    "result": ".tools/main-measurement-2026-11-20/xtu-service-location-result.json",
+    "resultSha256": "EB8E3CA079D6830C31C01645399795AB0BB0884620401FBDB912468B134E45EF",
+    "status": "read_completed",
+    "keyExists": false,
+    "imagePath": null,
+    "authorizationConsumed": true,
+    "retryPermitted": false
+  },
+  "remaining": "Find a supported actual CPU power source using existing static evidence; no service/driver install or broader host query authorized.",
+  "candidateReview": {
+    "agent": "01a1f81f-a20d-7ee2-acdb-181502f10ace",
+    "scope": "existing project evidence only",
+    "finding": "No verified alternative CPU package power or energy reader found in reviewed local evidence; target CPU is documented, no new identity query.",
+    "publicSourceCandidate": "RAPL energy counters with a separately verified signed Windows driver module",
+    "candidateArtifact": ".tools/main-measurement-2026-11-20/cpu-telemetry-alternatives.json",
+    "dependenciesDownloaded": false,
+    "driverInstalled": false,
+    "adapterImplemented": false
+  }
+}

@@ -1,0 +1,275 @@
+<style>
+  #performance-mode-cards {
+    --pm-window: #202020;
+    --pm-surface: #2b2b2b;
+    --pm-field: #242424;
+    --pm-text: #f2f2f2;
+    --pm-secondary: #c0c0c0;
+    --pm-disabled: #a7a7a7;
+    --pm-line: #3a3a3a;
+    --pm-control-line: #505050;
+    --pm-accent: #9bd2ff;
+    --pm-selection: #303d49;
+    --pm-grid: #363636;
+    width: 100%; min-width: 0; color-scheme: dark;
+    background: var(--pm-window); color: var(--pm-text);
+    font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    font-size: 14px; line-height: 1.5; text-align: start; overflow-wrap: anywhere;
+  }
+  #performance-mode-cards *, #performance-mode-cards *::before, #performance-mode-cards *::after { box-sizing: border-box; }
+  #performance-mode-cards [hidden] { display: none; }
+  #performance-mode-cards h1, #performance-mode-cards h2, #performance-mode-cards h3,
+  #performance-mode-cards p, #performance-mode-cards dl, #performance-mode-cards dd { margin: 0; }
+  #performance-mode-cards .pm-shell {
+    display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 24px;
+    padding: 24px 24px 24px 16px; align-items: start;
+  }
+  #performance-mode-cards .pm-sidebar { min-width: 0; padding-top: 4px; }
+  #performance-mode-cards .pm-nav-item {
+    position: relative; padding: 10px 16px; border-radius: 5px;
+    background: var(--pm-selection); font-weight: 600;
+  }
+  #performance-mode-cards .pm-nav-item::before {
+    content: ""; position: absolute; inset-inline-start: 0; top: 50%; transform: translateY(-50%);
+    width: 3px; height: 18px; border-radius: 3px; background: var(--pm-accent);
+  }
+  #performance-mode-cards .pm-main { display: grid; gap: 16px; min-width: 0; }
+  #performance-mode-cards .pm-page-header, #performance-mode-cards .pm-heading {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  }
+  #performance-mode-cards h1 { font-size: 28px; line-height: 1.25; font-weight: 600; }
+  #performance-mode-cards h2 { font-size: 16px; font-weight: 600; }
+  #performance-mode-cards h3 { font-size: 14px; font-weight: 600; }
+  #performance-mode-cards .pm-preview-label { color: var(--pm-secondary); font-size: 12px; }
+  #performance-mode-cards .pm-secondary { color: var(--pm-secondary); font-size: 12px; }
+  #performance-mode-cards .pm-section { display: grid; gap: 8px; min-width: 0; }
+  #performance-mode-cards .pm-mode-grid, #performance-mode-cards .pm-parameters {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; min-width: 0;
+  }
+  #performance-mode-cards .pm-mode-card {
+    display: grid; gap: 12px; width: 100%; min-width: 0; padding: 14px;
+    border: 2px solid var(--pm-line); border-radius: 8px;
+    background: var(--pm-surface); color: var(--pm-text); font: inherit; text-align: start;
+  }
+  #performance-mode-cards .pm-mode-card[aria-pressed="true"] {
+    border-color: var(--pm-accent); background: var(--pm-selection);
+  }
+  #performance-mode-cards .pm-mode-top {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px;
+  }
+  #performance-mode-cards .pm-mode-name { font-size: 16px; font-weight: 600; }
+  #performance-mode-cards .pm-viewing { color: var(--pm-accent); font-size: 12px; }
+  #performance-mode-cards .pm-mode-values { display: grid; gap: 5px; font-size: 12px; color: var(--pm-secondary); }
+  #performance-mode-cards .pm-mode-value { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; }
+  #performance-mode-cards .pm-panel {
+    min-width: 0; padding: 16px; border: 1px solid var(--pm-line); border-radius: 8px;
+    background: var(--pm-surface); display: grid; gap: 12px;
+  }
+  #performance-mode-cards .pm-field { display: grid; gap: 6px; min-width: 0; }
+  #performance-mode-cards .pm-field label { font-weight: 500; }
+  #performance-mode-cards .pm-input {
+    width: 100%; max-width: 100%; min-width: 0; padding: 8px 10px;
+    border: 1px solid var(--pm-control-line); border-bottom-width: 2px; border-radius: 5px;
+    background: var(--pm-field); color: var(--pm-disabled); font: inherit; opacity: 1;
+  }
+  #performance-mode-cards .pm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  #performance-mode-cards .pm-button {
+    max-width: 100%; min-width: 0; padding: 7px 16px; border: 1px solid var(--pm-control-line);
+    border-radius: 5px; background: var(--pm-field); color: var(--pm-disabled); font: inherit; opacity: 1;
+  }
+  #performance-mode-cards .pm-button-primary { background: var(--pm-selection); border-color: var(--pm-selection); }
+  #performance-mode-cards .pm-run-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+  #performance-mode-cards .pm-run-state { color: var(--pm-secondary); }
+  #performance-mode-cards .pm-progress { display: grid; gap: 6px; }
+  #performance-mode-cards .pm-progress-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+  #performance-mode-cards .pm-progress-track { padding-block: 3px; border-radius: 3px; background: var(--pm-control-line); }
+  #performance-mode-cards .pm-result-state { display: flex; flex-wrap: wrap; gap: 6px 24px; }
+  #performance-mode-cards .pm-result-state > div { display: flex; flex-wrap: wrap; gap: 4px; }
+  #performance-mode-cards .pm-result-state dt { color: var(--pm-secondary); }
+  #performance-mode-cards .pm-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; min-width: 0; }
+  #performance-mode-cards .pm-chart-column { min-width: 0; display: grid; gap: 8px; align-content: start; }
+  #performance-mode-cards .pm-chart-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; }
+  #performance-mode-cards .pm-chart-empty {
+    display: grid; place-items: center; padding: 48px 8px; text-align: center;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent 35px, var(--pm-grid) 35px, var(--pm-grid) 36px);
+  }
+  #performance-mode-cards .pm-empty-label { padding: 4px 8px; background: var(--pm-surface); color: var(--pm-secondary); font-size: 12px; }
+  #performance-mode-cards .pm-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+  #performance-mode-cards .pm-table caption { text-align: start; padding: 2px 0 8px; font-weight: 500; }
+  #performance-mode-cards .pm-table th, #performance-mode-cards .pm-table td {
+    padding: 8px 4px; border-bottom: 1px solid var(--pm-line); overflow-wrap: anywhere; vertical-align: top;
+  }
+  #performance-mode-cards .pm-table th { text-align: start; font-weight: 500; color: var(--pm-secondary); }
+  #performance-mode-cards .pm-table td { padding-block: 18px; text-align: center; color: var(--pm-secondary); }
+  #performance-mode-cards .pm-history { min-width: 0; border-top: 1px solid var(--pm-line); }
+  #performance-mode-cards .pm-history summary { padding: 10px 0; list-style-position: inside; font-weight: 500; }
+  #performance-mode-cards .pm-history-content { padding: 2px 0 12px; color: var(--pm-secondary); font-size: 12px; }
+  #performance-mode-cards .pm-apply { display: grid; gap: 8px; border-top: 1px solid var(--pm-line); padding-top: 12px; }
+  @media (max-width: 800px) {
+    #performance-mode-cards .pm-shell { gap: 16px; padding: 20px 16px; }
+    #performance-mode-cards .pm-parameters, #performance-mode-cards .pm-charts { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 720px) {
+    #performance-mode-cards .pm-shell { grid-template-columns: minmax(0, 1fr); }
+    #performance-mode-cards .pm-sidebar { padding: 0; }
+    #performance-mode-cards .pm-nav-item { display: inline-block; padding-inline: 16px 24px; }
+  }
+  @media (max-width: 600px) {
+    #performance-mode-cards .pm-shell { padding: 16px 12px; }
+    #performance-mode-cards .pm-mode-grid { grid-template-columns: minmax(0, 1fr); }
+    #performance-mode-cards .pm-panel { padding: 12px; }
+    #performance-mode-cards .pm-page-header { align-items: start; }
+    #performance-mode-cards .pm-preview-label { flex-basis: 100%; }
+    #performance-mode-cards .pm-input { font-size: 16px; }
+    #performance-mode-cards .pm-actions .pm-button { flex: 1 1 100px; }
+    #performance-mode-cards .pm-table th, #performance-mode-cards .pm-table td { padding-inline: 2px; }
+  }
+  @media (pointer: coarse) {
+    #performance-mode-cards .pm-mode-card, #performance-mode-cards .pm-input,
+    #performance-mode-cards .pm-button, #performance-mode-cards .pm-history summary { min-height: 44px; }
+  }
+</style>
+
+<section id="performance-mode-cards" lang="zh-CN" aria-label="性能三模式卡片界面预览">
+  <div class="pm-shell">
+    <aside class="pm-sidebar" aria-label="页面导航">
+      <nav aria-label="性能导航"><p class="pm-nav-item" aria-current="page">性能</p></nav>
+    </aside>
+    <div class="pm-main">
+      <header class="pm-page-header">
+        <h1>性能</h1>
+        <p class="pm-preview-label">界面预览 · 未连接官方接口</p>
+      </header>
+
+      <section class="pm-section" aria-labelledby="pm-mode-heading">
+        <div class="pm-heading">
+          <h2 id="pm-mode-heading">模式</h2>
+          <span class="pm-secondary">实际活动模式：未知</span>
+        </div>
+        <div class="pm-mode-grid" role="group" aria-labelledby="pm-mode-heading" aria-describedby="pm-view-note">
+          <button type="button" class="pm-mode-card cursor-interaction" data-mode-name="办公" aria-pressed="true" aria-controls="pm-parameter-panel pm-run-panel">
+            <span class="pm-mode-top"><span class="pm-mode-name">办公</span><span class="pm-viewing" data-viewing aria-live="polite">查看中</span></span>
+            <span class="pm-mode-values">
+              <span class="pm-mode-value"><span>CPU 功耗</span><span>未设置</span></span>
+              <span class="pm-mode-value"><span>显卡锁频</span><span>未设置</span></span>
+              <span class="pm-mode-value"><span>核心偏移</span><span>未读取</span></span>
+            </span>
+          </button>
+          <button type="button" class="pm-mode-card cursor-interaction" data-mode-name="游戏" aria-pressed="false" aria-controls="pm-parameter-panel pm-run-panel">
+            <span class="pm-mode-top"><span class="pm-mode-name">游戏</span><span class="pm-viewing" data-viewing aria-live="polite" hidden></span></span>
+            <span class="pm-mode-values">
+              <span class="pm-mode-value"><span>CPU 功耗</span><span>未设置</span></span>
+              <span class="pm-mode-value"><span>显卡锁频</span><span>未设置</span></span>
+              <span class="pm-mode-value"><span>核心偏移</span><span>未读取</span></span>
+            </span>
+          </button>
+          <button type="button" class="pm-mode-card cursor-interaction" data-mode-name="狂飙" aria-pressed="false" aria-controls="pm-parameter-panel pm-run-panel">
+            <span class="pm-mode-top"><span class="pm-mode-name">狂飙</span><span class="pm-viewing" data-viewing aria-live="polite" hidden></span></span>
+            <span class="pm-mode-values">
+              <span class="pm-mode-value"><span>CPU 功耗</span><span>未设置</span></span>
+              <span class="pm-mode-value"><span>显卡锁频</span><span>未设置</span></span>
+              <span class="pm-mode-value"><span>核心偏移</span><span>未读取</span></span>
+            </span>
+          </button>
+        </div>
+        <p id="pm-view-note" class="pm-secondary">点击模式仅切换本页查看内容，不切换硬件，也不映射真实官方存档。</p>
+      </section>
+
+      <section id="pm-parameter-panel" class="pm-panel" aria-labelledby="pm-parameter-heading">
+        <h2 id="pm-parameter-heading" aria-live="polite" aria-atomic="true"><span data-current-mode>办公</span> · 参数</h2>
+        <div class="pm-parameters">
+          <div class="pm-field">
+            <label for="pm-cpu-power">CPU 扫描功耗 (W)</label>
+            <input id="pm-cpu-power" class="pm-input" type="text" value="未设置" disabled aria-describedby="pm-parameter-note">
+          </div>
+          <div class="pm-field">
+            <label for="pm-gpu-clock">GPU 锁频 (MHz)</label>
+            <input id="pm-gpu-clock" class="pm-input" type="text" value="未设置" disabled aria-describedby="pm-parameter-note">
+          </div>
+          <div class="pm-field">
+            <label for="pm-core-offset">官方核心偏移 (MHz)</label>
+            <input id="pm-core-offset" class="pm-input" type="text" value="未读取" disabled aria-describedby="pm-parameter-note">
+          </div>
+        </div>
+        <p id="pm-parameter-note" class="pm-secondary">仅查看，参数不可编辑。扫描设置不代表实测功耗；官方核心偏移尚未读取。</p>
+      </section>
+
+      <section id="pm-run-panel" class="pm-panel" aria-labelledby="pm-run-heading">
+        <div class="pm-heading">
+          <h2 id="pm-run-heading">一键测算</h2>
+          <p class="pm-run-state" aria-live="polite" aria-atomic="true"><span data-current-mode>办公</span>模式 · 未开始</p>
+        </div>
+        <div class="pm-run-status">
+          <div class="pm-actions" aria-label="测算操作">
+            <button type="button" class="pm-button pm-button-primary" disabled aria-describedby="pm-run-note">开始测算</button>
+            <button type="button" class="pm-button" disabled aria-describedby="pm-run-note">停止</button>
+          </div>
+          <p id="pm-run-note" class="pm-secondary">官方接口未连接，测算操作不可用。</p>
+        </div>
+        <div class="pm-progress">
+          <div class="pm-progress-label"><span class="pm-secondary">测算进度</span><span class="pm-secondary">未开始</span></div>
+          <div class="pm-progress-track" role="img" aria-label="测算进度：未开始，尚无进度数据"></div>
+        </div>
+        <dl class="pm-result-state">
+          <div><dt>上次结果：</dt><dd>暂无</dd></div>
+          <div><dt>可信来源：</dt><dd>未知</dd></div>
+          <div><dt>恢复状态：</dt><dd>未知</dd></div>
+        </dl>
+
+        <div class="pm-charts">
+          <section class="pm-chart-column" aria-labelledby="pm-cpu-heading">
+            <div class="pm-chart-heading"><h3 id="pm-cpu-heading"><span data-current-mode>办公</span> · CPU 测算</h3><span class="pm-secondary">得分 / 实测功耗</span></div>
+            <div class="pm-chart-empty" role="img" aria-label="CPU 空图，暂无测算数据，没有曲线或数据点"><span class="pm-empty-label">暂无测算数据</span></div>
+            <table class="pm-table">
+              <caption>CPU 逐档数据</caption>
+              <thead><tr><th scope="col">功耗限制<br>(W)</th><th scope="col">得分</th><th scope="col">实测功耗<br>(W)</th><th scope="col">频率<br>(MHz)</th><th scope="col">最高温<br>(°C)</th></tr></thead>
+              <tbody><tr><td colspan="5">尚无逐档数据</td></tr></tbody>
+            </table>
+          </section>
+          <section class="pm-chart-column" aria-labelledby="pm-gpu-heading">
+            <div class="pm-chart-heading"><h3 id="pm-gpu-heading"><span data-current-mode>办公</span> · GPU 测算</h3><span class="pm-secondary">得分 / 实测功耗</span></div>
+            <div class="pm-chart-empty" role="img" aria-label="GPU 空图，暂无测算数据，没有曲线或数据点"><span class="pm-empty-label">暂无测算数据</span></div>
+            <table class="pm-table">
+              <caption>GPU 逐档数据</caption>
+              <thead><tr><th scope="col">锁频<br>(MHz)</th><th scope="col">偏移<br>(MHz)</th><th scope="col">得分</th><th scope="col">实测功耗<br>(W)</th><th scope="col">最高温<br>(°C)</th><th scope="col">错误</th></tr></thead>
+              <tbody><tr><td colspan="6">尚无逐档数据</td></tr></tbody>
+            </table>
+          </section>
+        </div>
+
+        <details class="pm-history">
+          <summary class="cursor-interaction"><span data-current-mode>办公</span>模式历史</summary>
+          <p class="pm-history-content">暂无历史报告；本预览不读取文件。</p>
+        </details>
+        <div class="pm-apply">
+          <div class="pm-actions" aria-label="所选模式推荐操作">
+            <button type="button" class="pm-button" disabled aria-describedby="pm-apply-note">应用该模式推荐</button>
+            <button type="button" class="pm-button" disabled aria-describedby="pm-apply-note">撤销该模式推荐</button>
+          </div>
+          <p id="pm-apply-note" class="pm-secondary">暂无可应用推荐，可信来源与恢复路径未确认。本页不会自动应用或执行硬件操作。</p>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+
+<script>
+  (() => {
+    const root = document.getElementById('performance-mode-cards');
+    const cards = root.querySelectorAll('button[data-mode-name]');
+    const labels = root.querySelectorAll('[data-current-mode]');
+    cards.forEach(card => {
+      card.addEventListener('click', () => {
+        const modeName = card.dataset.modeName;
+        cards.forEach(candidate => {
+          const selected = candidate === card;
+          candidate.setAttribute('aria-pressed', String(selected));
+          const viewing = candidate.querySelector('[data-viewing]');
+          viewing.hidden = !selected;
+          viewing.textContent = selected ? '查看中' : '';
+        });
+        labels.forEach(label => { label.textContent = modeName; });
+      });
+    });
+  })();
+</script>

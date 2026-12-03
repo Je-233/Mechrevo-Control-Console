@@ -1,0 +1,156 @@
+{
+  "Status": "Source and static handoff complete; not compiled or executed",
+  "Date": "2026-11-18",
+  "Scope": "Task 2 only; workspace source, tests, documentation and text/hash checks",
+  "SourceFiles": [
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\src\\PerformanceTuner.Core\\JsonStore.cs",
+      "Bytes": 20252,
+      "SHA256": "12BE68EFF07FC22A70D0C63BAE67B0410CC826948736344B89B60617E26F5E17"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\src\\PerformanceTuner.Core\\HardwareContracts.cs",
+      "Bytes": 14788,
+      "SHA256": "961A1F15BBA10ED3C254F0C06BB4F93587826D52A55518391238BEDEF5E5124D"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\StoreTests.cs",
+      "Bytes": 61344,
+      "SHA256": "F1C0C9E7DD287AC8C60EFA1BFFA9519AF1F86A70037233138E8C49B95733F4DE"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\FakeHardwareSession.cs",
+      "Bytes": 8931,
+      "SHA256": "B047313B8653101385909D7712D25B19C1A484E69981C99AF4B47A711557C9D4"
+    }
+  ],
+  "Documents": [
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\README.md",
+      "Bytes": 154849,
+      "SHA256": "0C7255E153039A2AA7F304FF5B005EC33D67A23456381AA7B18E82DD21076FCB"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\AGENTS.md",
+      "Bytes": 161134,
+      "SHA256": "3BE13C7D5FDA95F1F1C7B82512945360F5E9A29604ABE37FE01D4F4306227E26"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\docs\\official-enabled-intent-task2-2026-11-18.md",
+      "Bytes": 5474,
+      "SHA256": "F49FFE7C3A92856C631642A66F7D0BBE9B81148D1943BCB07D9AD1D617F1003E"
+    }
+  ],
+  "InspectedFiles": [
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\Program.cs",
+      "Bytes": 717,
+      "SHA256": "9E62C9B58F9E45F9A5B99676BB6F0087C2FE9CAFF29F6C9FD348EE211E83CF0D"
+    }
+  ],
+  "StaticCases": {
+    "TestClassCount": 9,
+    "PerClass": [
+      {
+        "Class": "ControllerTests",
+        "RegisteredCases": 18
+      },
+      {
+        "Class": "EligibilityTests",
+        "RegisteredCases": 11
+      },
+      {
+        "Class": "ModeApplicationTests",
+        "RegisteredCases": 32
+      },
+      {
+        "Class": "ModeCardPresentationTests",
+        "RegisteredCases": 9
+      },
+      {
+        "Class": "OfficialOffsetTests",
+        "RegisteredCases": 22
+      },
+      {
+        "Class": "ParameterGridLayoutTests",
+        "RegisteredCases": 6
+      },
+      {
+        "Class": "PresentationStateTests",
+        "RegisteredCases": 22
+      },
+      {
+        "Class": "StoreTests",
+        "RegisteredCases": 36
+      },
+      {
+        "Class": "SweetSpotTests",
+        "RegisteredCases": 18
+      }
+    ],
+    "RegisteredTotal": 174,
+    "Task2AddedStoreCases": 21,
+    "StoreRegistered": 36,
+    "StoreDuplicateNames": 0,
+    "GlobalDuplicateNames": 0,
+    "StoreMissingDeclarations": [],
+    "StoreUnregisteredAsyncDeclarations": [],
+    "ProgramIncludesStoreCases": true,
+    "ExecutedCount": 0,
+    "Method": "Text-only case registration/declaration checks; not compiler or reflection"
+  },
+  "StaticChecks": {
+    "SourceDelimiterChecks": [
+      {
+        "Path": "src/PerformanceTuner.Core/JsonStore.cs",
+        "BraceDelta": 0,
+        "ParenthesisDelta": 0
+      },
+      {
+        "Path": "src/PerformanceTuner.Core/HardwareContracts.cs",
+        "BraceDelta": 0,
+        "ParenthesisDelta": 0
+      },
+      {
+        "Path": "tests/PerformanceTuner.Core.Tests/StoreTests.cs",
+        "BraceDelta": 0,
+        "ParenthesisDelta": 0
+      },
+      {
+        "Path": "tests/PerformanceTuner.Core.Tests/FakeHardwareSession.cs",
+        "BraceDelta": 0,
+        "ParenthesisDelta": 0
+      }
+    ],
+    "DiffCheckClean": true,
+    "OfficialAppIntegrationModified": false,
+    "CrossProcessCompareAndSwapVerified": false,
+    "DiffCheckMethod": "git diff --no-index --check against a temporary empty file inside the workspace; 9 listed delivery files checked, no whitespace diagnostics"
+  },
+  "Review": {
+    "FirstReview": {
+      "Finding": "Clearing an ineligible reference left a strict-invalid backup and blocked later saves",
+      "Resolution": "SaveSettings validates input/current strictly, but validates a structurally/source/association-consistent historical settings backup without requiring current recommendation eligibility"
+    },
+    "SecondReview": {
+      "NewImplementationFindings": 0,
+      "Scope": "Read-only audit of backup eligibility scope, exact expected ID, original bytes, publication and readback",
+      "ResidualTestGap": "No injected failure exercises an atomic replacement already committed followed by publication readback failure",
+      "AgentIds": [
+        "01a1ef08-cf5f-7162-bce5-f930165d93a2",
+        "01a1ef1b-a7a1-7b21-bc49-ccf184d65e81"
+      ]
+    }
+  },
+  "NotRun": [
+    "Core/test compilation",
+    "All unit tests",
+    "Product program",
+    "Hardware or official service calls",
+    "Host process/registry/hardware queries"
+  ],
+  "Limitations": [
+    "Current per-instance lock and byte checks are not cross-process CAS; TOCTOU remains unverified.",
+    "No test-only write-failure injection was added for post-commit readback failure."
+  ]
+}

@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-20",
+  "scope": "一次用户明确获准的真实NVAPI只读采集及文件审查",
+  "authorization": {
+    "latestUserMessage": "允许",
+    "appliesTo": "上条已说明的一次GPU只读采集，不含写入/切档/GCU/EC/进程内存",
+    "consumed": true,
+    "retryOrRepeatAuthorized": false
+  },
+  "execution": {
+    "invocations": 1,
+    "exitCode": 0,
+    "runtime": "C:/Users/Je/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+    "flags": [
+      "-I",
+      "-B"
+    ],
+    "entry": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe.py",
+    "args": [
+      "--execute-read-only"
+    ],
+    "TEMP": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\.tools\\official-read-investigation\\gcu-offset-access-2026-11-19",
+    "TMP": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\.tools\\official-read-investigation\\gcu-offset-access-2026-11-19",
+    "preflight": {
+      "entryAndParserMatchReviewedHashes": true,
+      "oldProbeHashMatched": true,
+      "newResultDidNotExist": true
+    },
+    "resultCreatedExclusively": true,
+    "noFallbackOrRetry": true,
+    "systemNvapiLoaded": true,
+    "realDriverRead": true,
+    "initializationAndUnloadSuccessful": true,
+    "noGcuOrEcOrMemoryOrParameterWriteOrModeSwitch": true,
+    "productBuiltOrTested": false,
+    "guiRun": false,
+    "hostWideWriteAuditClaimed": false
+  },
+  "result": {
+    "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe-result.json",
+    "bytes": 2176,
+    "sha256": "5DE5524C87E80426F092834C0E0D4AC80819C3BEE7730C837CDAF3009EC86B79",
+    "source": "nvapi_driver_pstates20",
+    "requestedVersion": "0x00031CF8",
+    "enumeratedGpuCount": 1,
+    "identity": {
+      "gpu_type": {
+        "nvapi_status": 0,
+        "values": {
+          "gpu_type": 2
+        }
+      },
+      "pci": {
+        "nvapi_status": 0,
+        "values": {
+          "device_id": 631378142,
+          "subsystem_id": 289414405,
+          "revision_id": 161,
+          "ext_device_id": 9634
+        }
+      },
+      "bus": {
+        "nvapi_status": 0,
+        "values": {
+          "bus_id": 1
+        }
+      },
+      "slot": {
+        "nvapi_status": 0,
+        "values": {
+          "bus_slot_id": 0
+        }
+      }
+    },
+    "offsets": [
+      {
+        "pstate_id": 0,
+        "clock_type": 1,
+        "delta_khz": 70000,
+        "min_delta_khz": -1000000,
+        "max_delta_khz": 1000000,
+        "editable": true,
+        "delta_mhz": 70
+      },
+      {
+        "pstate_id": 3,
+        "clock_type": 1,
+        "delta_khz": 0,
+        "min_delta_khz": 0,
+        "max_delta_khz": 0,
+        "editable": false,
+        "delta_mhz": 0
+      },
+      {
+        "pstate_id": 5,
+        "clock_type": 1,
+        "delta_khz": 0,
+        "min_delta_khz": 0,
+        "max_delta_khz": 0,
+        "editable": false,
+        "delta_mhz": 0
+      },
+      {
+        "pstate_id": 8,
+        "clock_type": 1,
+        "delta_khz": 0,
+        "min_delta_khz": 0,
+        "max_delta_khz": 0,
+        "editable": false,
+        "delta_mhz": 0
+      }
+    ],
+    "allRecordedNvapiStatusesZero": true,
+    "officialTargetConfirmed": false,
+    "hardwareApplicationVerified": false,
+    "rawStructBytesSaved": false,
+    "parseLimit": "保存的是已审解析器输出的原始JSON文件；未保存7416字节原始结构，不能从JSON独立重新解码原生缓冲。"
+  },
+  "independentReview": {
+    "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-gpu-result-review.json",
+    "sha256": "C90FD455EB1E40AACC2FCACF9264F12EFF289B569520550E6C187C3EA4980585",
+    "result": "未发现结果与所读入口/解析器之间的确定矛盾",
+    "fileOnly": true,
+    "driverRequeried": false,
+    "exitCodeProvenance": "真实exec工具返回0；独立审查者仅核对JSON与代码，不声称JSON含有退出码。",
+    "readmeLagObservedBeforeMainUpdate": true,
+    "readmeLagResolvedByMainLatestPrefix": true
+  },
+  "interpretation": {
+    "driverConfiguredOffsetsReadOnThisMachine": true,
+    "activePstateQueried": false,
+    "officialThreeModeValuesKnown": false,
+    "currentCoreClockOrPhysicalApplicationProven": false,
+    "driverLimitsAreSafeWriteCalibration": false,
+    "older150ValueComparable": false,
+    "noSimultaneousStatusSnapshot": true,
+    "fullProductReadWriteFixed": false
+  },
+  "protectedUnchanged": [
+    {
+      "path": "src/PerformanceTuner.App/MainViewModel.cs",
+      "bytes": 21040,
+      "sha256": "472611AB8D05CF8E83907B6516CA7B8C1D0B2520599AC1B6124804C240440D28",
+      "unchanged": true
+    },
+    {
+      "path": "src/PerformanceTuner.Core/OfficialOffsetContracts.cs",
+      "bytes": 7056,
+      "sha256": "2F1887A28E2A2B956618EB13523DC6152CBACE55EA7FAE9995AEB3A37EA22464",
+      "unchanged": true
+    },
+    {
+      "path": "src/PerformanceTuner.App/DevModeSwitchClient.cs",
+      "bytes": 9629,
+      "sha256": "52EE8E1CA8100B8E3339766E716062EA7F6D3FE8E44AA8D378DEDAF68BD258BC",
+      "unchanged": true
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe.py",
+      "bytes": 7260,
+      "sha256": "3917E13F20A20ADFF160C09AB515F359B4B4E51C5552D907C49D6C4AE3F4C223",
+      "unchanged": true
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-parser.py",
+      "bytes": 2352,
+      "sha256": "112428FAD0FC4EB4E3187B1E27EB67617634CD3D64D571680525F65D27218644",
+      "unchanged": true
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/probe-result.json",
+      "bytes": 714,
+      "sha256": "4DBD886ED3A03EAB2804BB6F50961D7C73BD109DC29740E7EC2B75F9FF8B74F5",
+      "unchanged": true
+    }
+  ],
+  "documentHistory": [
+    {
+      "path": "README.md",
+      "prefixBytes": 2116,
+      "previousBytes": 172472,
+      "previousSha256": "5E697B755BA43F6808CC5A9A439A9147B843819B6244D2ADCADF01E6D9192C2B",
+      "previousSuffixByteIdentical": true
+    },
+    {
+      "path": "AGENTS.md",
+      "prefixBytes": 2116,
+      "previousBytes": 178757,
+      "previousSha256": "3031B87475B2462933AB7CA71B9A59AE70A443495E9533B69FFA64825582C8B0",
+      "previousSuffixByteIdentical": true
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/README.md",
+      "prefixBytes": 1335,
+      "previousBytes": 8213,
+      "previousSha256": "D52EC935538F121548B24DE3EB79405250F574A579F2C0822B1756F7C04DB89C",
+      "previousSuffixByteIdentical": true
+    },
+    {
+      "path": "docs/official-offset-real-channel-2026-11-20.md",
+      "prefixBytes": 2134,
+      "previousBytes": 7570,
+      "previousSha256": "2B752E411A24DA3EE71A41DD42B3EDD3E3EEDD72DAA385104F6BC0899FD52E8A",
+      "previousSuffixByteIdentical": true
+    }
+  ],
+  "history": {
+    "previousVerification": "docs/official-offset-real-channel-2026-11-20-verification.json",
+    "sha256": "C63319433C0E714230A5F854FFC81745DE1D300DF1212D62AC337A15E8932818",
+    "previous52OfflineTestsRerunThisStage": false
+  },
+  "nextRequired": [
+    "确认驱动目标与官方使用的GPU对应",
+    "闭合三档档案读写映射与非活动档只保存能力",
+    "闭合写入前预期状态和分别确认保存/生效",
+    "以上条件满足后再替换产品UnavailableOfficialOffsetSession，不伪造Source或状态"
+  ],
+  "noCommitPushOrWorktree": true,
+  "currentArtifacts": [
+    {
+      "path": "README.md",
+      "bytes": 174588,
+      "sha256": "646CDEF36C31688C4AECACC3EE564237733E0FACE1A8AEBAABA17738670B4C4E"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 180873,
+      "sha256": "86F830BBBB33CF57349F6755EC19E44B3C60751BE9B39F5EBF116787B548A586"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/README.md",
+      "bytes": 9548,
+      "sha256": "D1E4F8A779F988139B8F2E4723D666BC2778E3C47FABF2E64770351D0B3C34BE"
+    },
+    {
+      "path": "docs/official-offset-real-channel-2026-11-20.md",
+      "bytes": 9704,
+      "sha256": "9A64E347294A2E60C6CA395DF4AB213F3116E1297DD0741F8040AD9A89F3CB4F"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-20-official-offset-real-channel.md",
+      "bytes": 2779,
+      "sha256": "70D01D1FA495460834548264F8F70FB6C33A7FA5ECA683C45DC9E5657F2BFA95"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe-result.json",
+      "bytes": 2176,
+      "sha256": "5DE5524C87E80426F092834C0E0D4AC80819C3BEE7730C837CDAF3009EC86B79"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-gpu-result-review.json",
+      "bytes": 8336,
+      "sha256": "C90FD455EB1E40AACC2FCACF9264F12EFF289B569520550E6C187C3EA4980585"
+    }
+  ]
+}

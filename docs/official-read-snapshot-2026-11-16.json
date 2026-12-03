@@ -1,0 +1,654 @@
+{
+  "CapturedUtc": "2026-11-16T11:29:18.0619700Z",
+  "Scope": "Static file reads only; saved profile values are not live readings or validated mode mappings",
+  "OfficialRoot": "C:\\Program Files\\OEM\\机械革命电竞控制台",
+  "Profiles": [
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode1_Profile1.json",
+      "File": "Mode1_Profile1.json",
+      "SHA256": "85F94286E2F3D4A2862DB11E9AC74282062D046C31E5E0B6BAF6388129D17D84",
+      "SavedName": "Mode1_Profile1",
+      "Activated": true,
+      "CoreClockOffset": 100,
+      "MemoryClockOffset": 410,
+      "CpuPL1": 80,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 80,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 95,
+      "GpuTgpSwitch": 1,
+      "FanTable": "M1T1",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode1_Profile2.json",
+      "File": "Mode1_Profile2.json",
+      "SHA256": "1DECF7B64A740284A592868AF039341BC0FC29982ADB7B35BA0581BF01C42B10",
+      "SavedName": "Mode1_Profile2",
+      "Activated": false,
+      "CoreClockOffset": 0,
+      "MemoryClockOffset": 0,
+      "CpuPL1": 55,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 55,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 0,
+      "FanTable": "M1T2",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode1_Profile3.json",
+      "File": "Mode1_Profile3.json",
+      "SHA256": "FF5D5BB0C7E2045BD6D43804A12FA3A8DC7614CBE04ACFDB7F49BCB569856DA1",
+      "SavedName": "Mode1_Profile3",
+      "Activated": false,
+      "CoreClockOffset": 0,
+      "MemoryClockOffset": 0,
+      "CpuPL1": 55,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 55,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 0,
+      "FanTable": "M1T3",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode1_Profile4.json",
+      "File": "Mode1_Profile4.json",
+      "SHA256": "D0F52AC004262671BB5B7B53A032F2962CE7BD2CC1057EB82B9EF0276B47492E",
+      "SavedName": "Mode1_Profile4",
+      "Activated": false,
+      "CoreClockOffset": 0,
+      "MemoryClockOffset": 0,
+      "CpuPL1": 55,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 55,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 0,
+      "FanTable": "M1T4",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode1_Profile5.json",
+      "File": "Mode1_Profile5.json",
+      "SHA256": "68C5313DEFC44AB45C71B15096FFD603AFC8B08FD64A10D698DAAA7BC1D64E6E",
+      "SavedName": "Mode1_Profile5",
+      "Activated": false,
+      "CoreClockOffset": 0,
+      "MemoryClockOffset": 0,
+      "CpuPL1": 55,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 55,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 0,
+      "FanTable": "M1T5",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode2_Profile1.json",
+      "File": "Mode2_Profile1.json",
+      "SHA256": "F2260DB90223C94B13FB63E9FE7D4C61BA15409AFDD749A568FD0EB15D25AA0D",
+      "SavedName": "Mode2_Profile1",
+      "Activated": true,
+      "CoreClockOffset": 70,
+      "MemoryClockOffset": 350,
+      "CpuPL1": 80,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 80,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 1,
+      "FanTable": "M2T1",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode2_Profile2.json",
+      "File": "Mode2_Profile2.json",
+      "SHA256": "4CB298A14230608691E27C0C5CC346A844BF65E955371D9B1DA8FEE5877D48BD",
+      "SavedName": "Mode2_Profile2",
+      "Activated": false,
+      "CoreClockOffset": 0,
+      "MemoryClockOffset": 0,
+      "CpuPL1": 35,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 35,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 0,
+      "FanTable": "M2T2",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode2_Profile3.json",
+      "File": "Mode2_Profile3.json",
+      "SHA256": "7228D684D6E280EB85F5A0AB07194093B09D3D05327C73F5D82BD1B639A63CCA",
+      "SavedName": "Mode2_Profile3",
+      "Activated": false,
+      "CoreClockOffset": 0,
+      "MemoryClockOffset": 0,
+      "CpuPL1": 35,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 35,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 0,
+      "FanTable": "M2T3",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode2_Profile4.json",
+      "File": "Mode2_Profile4.json",
+      "SHA256": "F03E1C6CDB678273DAC0BB0B383695590C40FD530A6548694609CE1F2F212B91",
+      "SavedName": "Mode2_Profile4",
+      "Activated": false,
+      "CoreClockOffset": 0,
+      "MemoryClockOffset": 0,
+      "CpuPL1": 35,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 35,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 0,
+      "FanTable": "M2T4",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode2_Profile5.json",
+      "File": "Mode2_Profile5.json",
+      "SHA256": "9E77D2B819154B6259E2123C9CC09141518BF16FFFADFF41D5C6FF1B28044E40",
+      "SavedName": "Mode2_Profile5",
+      "Activated": false,
+      "CoreClockOffset": 0,
+      "MemoryClockOffset": 0,
+      "CpuPL1": 35,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 35,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 0,
+      "FanTable": "M2T5",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode3_Profile1.json",
+      "File": "Mode3_Profile1.json",
+      "SHA256": "B2AFA19BE4C2ADCA760519FDDAD7C8DA72FD861A1411ED44ED1DC47789F00D09",
+      "SavedName": "Mode3_Profile1",
+      "Activated": true,
+      "CoreClockOffset": 150,
+      "MemoryClockOffset": 650,
+      "CpuPL1": 80,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 80,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 1,
+      "FanTable": "M3T1",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode3_Profile2.json",
+      "File": "Mode3_Profile2.json",
+      "SHA256": "CDCCB0CA6930CBA20173305E6F6A1CB5510575D1996A9FBEEAD6D82172DE4736",
+      "SavedName": "Mode3_Profile2",
+      "Activated": false,
+      "CoreClockOffset": 0,
+      "MemoryClockOffset": 0,
+      "CpuPL1": 65,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 65,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 0,
+      "FanTable": "M3T2",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode3_Profile3.json",
+      "File": "Mode3_Profile3.json",
+      "SHA256": "8840899AC53A3DFC5689E209981C988F0288D615DAC5B3CB37740CA36BE9E592",
+      "SavedName": "Mode3_Profile3",
+      "Activated": false,
+      "CoreClockOffset": 0,
+      "MemoryClockOffset": 0,
+      "CpuPL1": 65,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 65,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 0,
+      "FanTable": "M3T3",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode3_Profile4.json",
+      "File": "Mode3_Profile4.json",
+      "SHA256": "AE8B01458B9AA467BF6DFE5232CBFCFFE4049372289A4A286F2D3D7E82C4F9F3",
+      "SavedName": "Mode3_Profile4",
+      "Activated": false,
+      "CoreClockOffset": 0,
+      "MemoryClockOffset": 0,
+      "CpuPL1": 65,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 65,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 0,
+      "FanTable": "M3T4",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\Mode3_Profile5.json",
+      "File": "Mode3_Profile5.json",
+      "SHA256": "8263D4E1476BA847381F29E90D7EEA7DB47CCE7A7C0732FBE684D1FEC4F92A94",
+      "SavedName": "Mode3_Profile5",
+      "Activated": false,
+      "CoreClockOffset": 0,
+      "MemoryClockOffset": 0,
+      "CpuPL1": 65,
+      "CpuPL1Enabled": false,
+      "CpuPL2": 65,
+      "CpuPL2Enabled": false,
+      "GpuTgpTarget": 80,
+      "GpuTgpSwitch": 0,
+      "FanTable": "M3T5",
+      "GpuFieldNames": [
+        "CoreClockOffset",
+        "MemoryClockOffset",
+        "TargetTemperature",
+        "ConfigurableTGPSwitch",
+        "ConfigurableTGPTarget",
+        "DynamicBoostSwitch",
+        "DynamicBoost",
+        "DynamicBoostTotalProcessingPowerTarget",
+        "WhisperModeSwitch",
+        "WhisperModeSetting",
+        "WhisperModeMinFps_QUIETER",
+        "WhisperModeMinFps_QUIET",
+        "WhisperModeMinFps_BALANCED"
+      ]
+    }
+  ],
+  "MainOption": {
+    "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\UserPofiles\\MainOption.json",
+    "Length": 414,
+    "AllZero": true,
+    "SHA256": "E77BB87374BD3A9B3CCDF932D260091A3FFEB1D1AD9D236B54F0F6797585EBD7"
+  },
+  "IdentityFiles": [
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\GCUBridge.exe",
+      "Length": 76008,
+      "SHA256": "CF40A0F56D0AA48D7C4FE667A701C7FC212D323BC67376D63AFB003D5FB872DD",
+      "FileVersion": "1.0.1.10",
+      "ProductVersion": "1.0.1.10"
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\GCUService.exe",
+      "Length": 1583848,
+      "SHA256": "6D310D08F5BFE852C430A0562035591057950672BEFEFCB9FBF25CC8A8F18BCE",
+      "FileVersion": "1.0.2.70",
+      "ProductVersion": "1.0.2.70"
+    },
+    {
+      "Path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\PreinstallKit\\GamingCenter3_Cross.UWP_3.17.42.0_x64.msixbundle",
+      "Length": 17861855,
+      "SHA256": "42129E493891A6972061AE9214D8443769CB23E14D8F6A2E912F366447A5B087",
+      "FileVersion": null,
+      "ProductVersion": null
+    }
+  ],
+  "SourceBefore": [
+    {
+      "Path": "src\\PerformanceTuner.App\\app.manifest",
+      "SHA256": "CB177C4B2AD460145E020974AB079F26611A844BE539FC8E89E02527BABC4B98"
+    },
+    {
+      "Path": "src\\PerformanceTuner.App\\App.xaml",
+      "SHA256": "D543B01D52F76D7FC4EDF9722473907695CDB91F9203E77CCE0657310A2EEC1F"
+    },
+    {
+      "Path": "src\\PerformanceTuner.App\\App.xaml.cs",
+      "SHA256": "BBAA6660ABC29A685573606CAD6FDBF507E75E156F797712CF553C5199668C6C"
+    },
+    {
+      "Path": "src\\PerformanceTuner.App\\MainViewModel.cs",
+      "SHA256": "64F0320824AF5AF1A4376D7D281DDA411E51B3380E28008609973DE5230F0E4E"
+    },
+    {
+      "Path": "src\\PerformanceTuner.App\\MainWindow.xaml",
+      "SHA256": "F22E345F9003B3944614804C9A83E47CE18A8078CAFF486F7986383D2BC83AB1"
+    },
+    {
+      "Path": "src\\PerformanceTuner.App\\MainWindow.xaml.cs",
+      "SHA256": "C4F4D94510AE3AA6DFFE200CAD213148527F82C65622BD8D0E62288128D3E2F0"
+    },
+    {
+      "Path": "src\\PerformanceTuner.App\\ModeCardPresentation.cs",
+      "SHA256": "79531C3003C51226270589C933F8C851995E0F437FB603F75F0BDCA0549AFA62"
+    },
+    {
+      "Path": "src\\PerformanceTuner.App\\ParameterGridLayout.cs",
+      "SHA256": "7DB77920EF0F1200D248F428473DB5ABAFF09B426C6C74DD1F56998C933A35BF"
+    },
+    {
+      "Path": "src\\PerformanceTuner.App\\PerformanceChart.xaml",
+      "SHA256": "B829630C6DEFA7B4A41FFF129FD591B61F0C3F7D6E64995F59474CC4E31F3C68"
+    },
+    {
+      "Path": "src\\PerformanceTuner.App\\PerformanceChart.xaml.cs",
+      "SHA256": "7C62188576C3D11040484C70E13AFD7F7E7728AAFE2FE45ACA843390CAC2D16E"
+    },
+    {
+      "Path": "src\\PerformanceTuner.App\\PerformanceTuner.App.csproj",
+      "SHA256": "7D33F2F9CD3296B96D9FD9284441668CB0DCBD26E3BC2E438A78ED6E847570BA"
+    },
+    {
+      "Path": "src\\PerformanceTuner.App\\TrayLifetime.cs",
+      "SHA256": "4063DFA6DD79B6D1B5114EC80AD7619C68E6B73A301516E1A62CF490C6675578"
+    },
+    {
+      "Path": "src\\PerformanceTuner.Core\\HardwareContracts.cs",
+      "SHA256": "7F04D9214CF203CED8AC3C6B09AAD593BCE93EFA8B6786AD5E7A9DC1AD93CB66"
+    },
+    {
+      "Path": "src\\PerformanceTuner.Core\\JsonStore.cs",
+      "SHA256": "26D55C9CDC5A85AD05D48CC98C9EC53E3DC5A7EB6508D81EEF7F77090117B43B"
+    },
+    {
+      "Path": "src\\PerformanceTuner.Core\\ModeApplicationCoordinator.cs",
+      "SHA256": "1FA5467AD5FA4D9EC3E191E5B0CF5E07CD45D2ABF733330AA43EF61058BC9956"
+    },
+    {
+      "Path": "src\\PerformanceTuner.Core\\Models.cs",
+      "SHA256": "409029A38303312BE96E3C6A319F2D8EF5AC3AB11A2F6C9CE6ABA9B142E7BDD7"
+    },
+    {
+      "Path": "src\\PerformanceTuner.Core\\ModeSettings.cs",
+      "SHA256": "1E978FAB9A8E57350D46D73722DFB12CE0EEEC72F18037794745A646C049FA05"
+    },
+    {
+      "Path": "src\\PerformanceTuner.Core\\PerformanceTuner.Core.csproj",
+      "SHA256": "C4A6E793A1BA3845545F487AEB0A41CE6ECEECDD0E1791B0D30678BCFBE2E14F"
+    },
+    {
+      "Path": "src\\PerformanceTuner.Core\\PresentationState.cs",
+      "SHA256": "A1166DBEED0E33D7E58655378EBFB221C9BE36A93E9D93DF07289A512BB2D8CC"
+    },
+    {
+      "Path": "src\\PerformanceTuner.Core\\RecommendationEligibility.cs",
+      "SHA256": "79D5ED30995205A8B753AD9E5FEE62B42A426C0090E90D27AE5B58B552DD1423"
+    },
+    {
+      "Path": "src\\PerformanceTuner.Core\\RunController.cs",
+      "SHA256": "572A5BCC6E03974F55D6971FA34F763300254454AD8B1DDB3DC348C8A4F1352C"
+    },
+    {
+      "Path": "src\\PerformanceTuner.Core\\SweetSpotSelector.cs",
+      "SHA256": "6F214BEB324B86DAD02D0B9206551F12BE8B9A9E85D443D921886B12E6822A57"
+    },
+    {
+      "Path": "tests\\PerformanceTuner.Core.Tests\\ControllerTests.cs",
+      "SHA256": "1A0B349F9AE72577B903B521A091DC13F21319F95EAEE7580DBE2B26D40BBC75"
+    },
+    {
+      "Path": "tests\\PerformanceTuner.Core.Tests\\EligibilityTests.cs",
+      "SHA256": "A42C64435DDB50D45D2D86327F7B25EF4851D4D9164A27E3DEC8BA98C4AAE207"
+    },
+    {
+      "Path": "tests\\PerformanceTuner.Core.Tests\\FakeBenchmarkRunner.cs",
+      "SHA256": "FB3E3558EDB4795A4CBB367A2522A95D1617F910A3B1752DC2DDC6D2A47685E8"
+    },
+    {
+      "Path": "tests\\PerformanceTuner.Core.Tests\\FakeHardwareSession.cs",
+      "SHA256": "4554C7F1AE17CC7906689B3F192761A486433B0CCAB6298FE33C5B43468B1941"
+    },
+    {
+      "Path": "tests\\PerformanceTuner.Core.Tests\\ModeApplicationTests.cs",
+      "SHA256": "5E6D400BFA5E414467D95C07E28BAFB1B5CD57CE07DFE718380AC4B18DD59DB3"
+    },
+    {
+      "Path": "tests\\PerformanceTuner.Core.Tests\\ModeCardPresentationTests.cs",
+      "SHA256": "22F3DA6321D5F9D04B76EBABA5C52EE57F0DF989C49C842BDEDA0150DC1076A6"
+    },
+    {
+      "Path": "tests\\PerformanceTuner.Core.Tests\\ParameterGridLayoutTests.cs",
+      "SHA256": "C62B3CCDEABD04FF736FDD7A787C340B05EC84DB84A49DEC3C0D8C0D6E8D5BDA"
+    },
+    {
+      "Path": "tests\\PerformanceTuner.Core.Tests\\PerformanceTuner.Core.Tests.csproj",
+      "SHA256": "517911345F45B5E12FCDCDE78DBFEDD90891852746B48EB6E91973A9BED420B4"
+    },
+    {
+      "Path": "tests\\PerformanceTuner.Core.Tests\\PresentationStateTests.cs",
+      "SHA256": "F805E1D171295323468443B2E79E5B191772A6CC279E10CB444DB303B94131AD"
+    },
+    {
+      "Path": "tests\\PerformanceTuner.Core.Tests\\Program.cs",
+      "SHA256": "BA102BC9E0E40A84936C0141A0792BFE20553B0E5CA562F87C9A642EAB0948AC"
+    },
+    {
+      "Path": "tests\\PerformanceTuner.Core.Tests\\StoreTests.cs",
+      "SHA256": "AFCB708004F1A0D1450CF11FED2B3DDC87EC04078B6DAE2657115115D28257E4"
+    },
+    {
+      "Path": "tests\\PerformanceTuner.Core.Tests\\SweetSpotTests.cs",
+      "SHA256": "08555AFDC79D311C20E57679B83A530C4ABC046FE7894B54D5F16CDB3F73718F"
+    }
+  ],
+  "HardwareCalls": false,
+  "ServicesConnected": false,
+  "OfficialFilesWritten": false,
+  "ProductSourceModified": false,
+  "InstalledClient": {
+    "Name": "ControlCenter3",
+    "Version": "3.17.42.0",
+    "Architecture": "X64",
+    "InstallLocation": "C:\\Program Files\\WindowsApps\\ControlCenter3_3.17.42.0_x64__qg9e98r30y5x0",
+    "ComponentPath": "C:\\Program Files\\WindowsApps\\ControlCenter3_3.17.42.0_x64__qg9e98r30y5x0\\Win32\\SystrayComponent.exe",
+    "Length": 1185792,
+    "SHA256": "7866EFFF1AEA9BF97E6A7385BEFD26A911871121B46EFBF0451EC9FD473831F2",
+    "MatchesPreinstallComponent": true,
+    "RuntimeProcessOrServiceVerified": false
+  }
+}

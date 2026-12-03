@@ -1,0 +1,458 @@
+{
+  "recordedUtc": "2026-11-19T10:39:52.297Z",
+  "recovery": [
+    {
+      "file": "gcu-bridge-access-2026-11-19/access-regions.json",
+      "methods": 16,
+      "matchedBytes": 2333,
+      "sourcePreserved": true
+    },
+    {
+      "file": "gcu-runtime-branch-2026-11-19/branch-method-regions.json",
+      "methods": 11,
+      "matchedBytes": 843,
+      "sourcePreserved": true
+    },
+    {
+      "file": "gcu-status-readback-2026-11-19/status-regions.json",
+      "methods": 13,
+      "matchedBytes": 7872,
+      "sourcePreserved": true
+    },
+    {
+      "file": "gcu-runtime-branch-2026-11-19/followup-method-regions.json",
+      "methods": 7,
+      "matchedBytes": 2975,
+      "sourcePreserved": true
+    },
+    {
+      "file": "gcu-status-readback-2026-11-19/hardware-regions.json",
+      "methods": 11,
+      "matchedBytes": 837,
+      "sourcePreserved": true
+    }
+  ],
+  "statusIL": {
+    "methods": 13,
+    "complete": 13,
+    "decodeFailures": 0
+  },
+  "kind": "offline-evidence-and-authorized-readonly-runtime-inspection",
+  "serviceConnected": true,
+  "hardwareModeRead": true,
+  "productModified": false,
+  "runtimeObservations": {
+    "recordedUtc": "2026-11-19T10:44:43.846Z",
+    "registry": {
+      "hive": "HKLM",
+      "view": "Registry64",
+      "subKey": "SOFTWARE/OEM/GamingCenter2",
+      "values": {
+        "CustomizeTarget": 17,
+        "BridgeType": 0,
+        "ProjectID": 16,
+        "AppType": 1,
+        "APPTarget": "Customize",
+        "DebugMode": 0
+      },
+      "observedBy": "main-thread exact read-only value queries",
+      "supportFlagRead": true,
+      "activeManagerConfirmed": false,
+      "itemSupport": {
+        "subKey": "SOFTWARE/OEM/GamingCenter2/ItemSupport",
+        "values": {
+          "RamFan1p5Support": 1
+        }
+      },
+      "staticManagerForObservedMirrors": "MyControlCenter.MyFan.MyFanManager_RamFan1p5",
+      "confirmationLimit": "Registry mirrors independently agree with successful live EC support/project reads. Selected class follows the recovered official constructor and current CustomizeTarget; the process heap object was not directly inspected."
+    },
+    "diskFiles": [
+      {
+        "name": "GCUBridge.exe",
+        "version": "1.0.1.10",
+        "bytes": 76008,
+        "sha256": "CF40A0F56D0AA48D7C4FE667A701C7FC212D323BC67376D63AFB003D5FB872DD"
+      },
+      {
+        "name": "GCUService.exe",
+        "version": "1.0.2.70",
+        "bytes": 1583848,
+        "sha256": "6D310D08F5BFE852C430A0562035591057950672BEFEFCB9FBF25CC8A8F18BCE"
+      }
+    ],
+    "cimIdentity": {
+      "previousAttempt": {
+        "status": "sandbox_read_failed",
+        "elevatedApproval": "automatic-review-service-502",
+        "elevatedCommandExecuted": false,
+        "activeProcessAndListenerFreshlyVerified": false
+      },
+      "status": "verified",
+      "elevatedCommandExecuted": true,
+      "activeProcessAndListenerFreshlyVerified": true,
+      "processes": [
+        {
+          "name": "GCUBridge.exe",
+          "pid": 3580,
+          "path": "C:/Program Files/OEM/机械革命电竞控制台/UniwillService/GCUBridge.exe"
+        },
+        {
+          "name": "GCUService.exe",
+          "pid": 7344,
+          "path": "C:/Program Files/OEM/机械革命电竞控制台/UniwillService/MyControlCenter/GCUService.exe"
+        }
+      ],
+      "listeners": [
+        {
+          "address": "::",
+          "port": 13688,
+          "pid": 3580
+        },
+        {
+          "address": "0.0.0.0",
+          "port": 13688,
+          "pid": 3580
+        }
+      ],
+      "establishedClients": [
+        {
+          "pid": 7344,
+          "name": "GCUService.exe"
+        },
+        {
+          "pid": 13364,
+          "name": "SystrayComponent.exe"
+        },
+        {
+          "pid": 8736,
+          "name": "OSDTpDetect.exe"
+        }
+      ],
+      "establishedConnectionAddress": "::1",
+      "clientIdObserved": false
+    },
+    "mode": {
+      "serviceReportedMode": "Office",
+      "hardwareMode": "Office",
+      "serviceConnectionAttempted": true,
+      "queryPublished": true,
+      "modeWriteAttempted": false,
+      "hardwareModeKind": "Firmware fan policy bits from EC 0x751",
+      "modeByte": 160,
+      "bit4": 0,
+      "bit7": 1,
+      "wholeCpuGpuProfileIndependentlyVerified": false,
+      "serviceReportedOperatingMode": 0,
+      "serviceFanBoostEnable": false,
+      "queryHandshakeCompleted": true,
+      "serviceReportReceivedAtUtc": "2026-11-19T12:21:35.5977066+00:00",
+      "serviceStatusRetained": false,
+      "serviceStatusKind": "Service cached report; not a fresh independent EC read",
+      "matchesEarlierHardwareFanMode": true,
+      "hardwareRereadDuringQuery": false,
+      "hardwareModeInterpretationCorrected": true,
+      "modeLabelCorrectionEvidence": ".tools/official-read-investigation/gcu-auth-status-2026-11-19/mode-label-correction.json"
+    },
+    "latestRecordedUtc": "2026-11-19T12:22:13.4103530+00:00",
+    "hardwareReadback": {
+      "timeUtc": "2026-11-19T11:16:02.357812+00:00",
+      "device": "\\.ACPIDriver",
+      "ioctl": "0x9C40A488",
+      "queries": [
+        {
+          "address": "0x78e",
+          "ok": true,
+          "bytesReturned": 4,
+          "win32Error": 0,
+          "rawDword": 108,
+          "lowByte": 108
+        },
+        {
+          "address": "0x740",
+          "ok": true,
+          "bytesReturned": 4,
+          "win32Error": 0,
+          "rawDword": 16,
+          "lowByte": 16
+        },
+        {
+          "address": "0x751",
+          "ok": true,
+          "bytesReturned": 4,
+          "win32Error": 0,
+          "rawDword": 160,
+          "lowByte": 160
+        }
+      ],
+      "settingsWriteSent": false,
+      "officialAssemblyLoaded": false,
+      "status": "read_complete",
+      "handleClosed": true
+    },
+    "branch": {
+      "selectionConfirmedFromLiveInputs": true,
+      "selectedManager": "MyControlCenter.MyFan.MyFanManager_RamFan1p5",
+      "liveEcSupportBit": 1,
+      "liveEcProjectId": 16,
+      "customizeTargetFromRegistry": 17,
+      "liveManagerObjectInspected": false
+    },
+    "authentication": {
+      "valuesRead": true,
+      "officialClientIdReused": true,
+      "independentRegistrationFound": false,
+      "fixedSuffix10Source": "SystrayComponent.exe, not proof of an unoccupied main-UI identity",
+      "clientIdOccupancyProven": true,
+      "valuesReadScope": "ClientId, Username and Password from fixed-hash official files, used only in tool-process memory for one query",
+      "clientIdValuesRead": true,
+      "usernameRead": true,
+      "passwordRead": true,
+      "rawValuesDisplayed": false,
+      "rawValuesSaved": false,
+      "clientIdComparison": {
+        "recordedUtc": "2026-11-19T11:56:04.1067679Z",
+        "sourceHashesChecked": true,
+        "clientIdSources": [
+          "DefaultTool.exe",
+          "GCUService.exe",
+          "OSDTpDetect.exe",
+          "SystrayComponent.exe"
+        ],
+        "defaultToolEqualsService": true,
+        "defaultToolEqualsOsd": false,
+        "defaultToolEqualsTray": false,
+        "clientIdValuesReadOnlyInToolProcessMemory": true,
+        "usernameRead": false,
+        "passwordRead": false,
+        "rawValuesSaved": false,
+        "rawValuesDisplayed": false
+      },
+      "connectionUseAuthorized": true,
+      "authorizedUseScope": "Official component file strings only in tool process memory; no running-process memory scan or dump; one status query after occupancy verification",
+      "unresolvedActiveClient": null,
+      "nextStep": null,
+      "occupiedClientIdReused": false,
+      "clientIdOccupancyCheckScope": "Selected registered ClientId differs from all three client IDs derived from fixed-hash official source, after all current TCP clients were matched to those roles; endpoint snapshot repeated immediately before query"
+    },
+    "latestConnectionGate": {
+      "utc": "2026-11-19T12:21:32.9441746+00:00",
+      "outcome": "verified_three_known_clients_main_window_disconnected",
+      "connectionAttempted": true,
+      "credentialsRead": true,
+      "sourceHashesChecked": true,
+      "activeClients": [
+        {
+          "path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\OSDTpDetect.exe",
+          "localPort": 64284,
+          "pid": 8736,
+          "name": "OSDTpDetect.exe"
+        },
+        {
+          "path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\GCUService.exe",
+          "localPort": 62129,
+          "pid": 7344,
+          "name": "GCUService.exe"
+        },
+        {
+          "path": "C:\\Program Files\\WindowsApps\\ControlCenter3_3.17.42.0_x64__qg9e98r30y5x0\\Win32\\SystrayComponent.exe",
+          "localPort": 56408,
+          "pid": 13364,
+          "name": "SystrayComponent.exe"
+        }
+      ],
+      "serverPid": 3580,
+      "candidateDistinctFromActiveClientIds": true,
+      "verifiedUtc": "2026-11-19T12:21:35.4244122+00:00",
+      "finishedUtc": "2026-11-19T12:21:35.6189087+00:00"
+    },
+    "previousConnectionGate": {
+      "utc": "2026-11-19T11:58:23.2460589Z",
+      "connectionAttempted": false,
+      "credentialsRead": false,
+      "outcome": "official_window_connected_identity_unresolved",
+      "serverPid": 3580,
+      "activeClients": [
+        {
+          "pid": 8736,
+          "name": "OSDTpDetect.exe",
+          "path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\OSDTpDetect.exe"
+        },
+        {
+          "pid": 7344,
+          "name": "GCUService.exe",
+          "path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\GCUService.exe"
+        },
+        {
+          "pid": 13364,
+          "name": "SystrayComponent.exe",
+          "path": "C:\\Program Files\\WindowsApps\\ControlCenter3_3.17.42.0_x64__qg9e98r30y5x0\\Win32\\SystrayComponent.exe"
+        },
+        {
+          "pid": 24796,
+          "name": "GamingCenter3_Cross.exe",
+          "path": "C:\\Program Files\\WindowsApps\\ControlCenter3_3.17.42.0_x64__qg9e98r30y5x0\\GamingCenter3_Cross.exe"
+        }
+      ],
+      "finishedUtc": "2026-11-19T11:58:24.8115623Z"
+    },
+    "singleServiceQuery": {
+      "startedUtc": "2026-11-19T12:21:35.4608035+00:00",
+      "outcome": "authenticated_status_received",
+      "connectionAttempted": true,
+      "clientIdUsernamePasswordReadOnlyInToolProcessMemory": true,
+      "rawValuesDisplayed": false,
+      "rawValuesSaved": false,
+      "runningProcessMemoryRead": false,
+      "candidateDistinctFromAllThreeVerifiedActiveIds": true,
+      "sourceHashesChecked": true,
+      "helperSha256": "50D530752645F585ED585F2C421558270636AD0DD09C5BA55A34C7B958F719EA",
+      "attemptCount": 1,
+      "modeWriteAttempted": false,
+      "result": {
+        "Authenticated": true,
+        "ConnackCode": 0,
+        "QueryHandshakeCompleted": true,
+        "ReceivedAtUtc": "2026-11-19T12:21:35.5977066+00:00",
+        "Retained": false,
+        "OperatingMode": 0,
+        "FanBoostEnable": false
+      },
+      "finishedUtc": "2026-11-19T12:21:35.6149895+00:00"
+    },
+    "postQueryConnections": {
+      "recordedUtc": "2026-11-19T12:22:13.4103530+00:00",
+      "queryOutcome": "authenticated_status_received",
+      "activeClients": [
+        {
+          "pid": 8736,
+          "name": "OSDTpDetect.exe",
+          "path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\OSDTpDetect.exe",
+          "localPort": 64284
+        },
+        {
+          "pid": 7344,
+          "name": "GCUService.exe",
+          "path": "C:\\Program Files\\OEM\\机械革命电竞控制台\\UniwillService\\MyControlCenter\\GCUService.exe",
+          "localPort": 62129
+        },
+        {
+          "pid": 13364,
+          "name": "SystrayComponent.exe",
+          "path": "C:\\Program Files\\WindowsApps\\ControlCenter3_3.17.42.0_x64__qg9e98r30y5x0\\Win32\\SystrayComponent.exe",
+          "localPort": 56408
+        }
+      ],
+      "originalThreeClientEndpointsUnchanged": true,
+      "listenerStillSameBridge": true,
+      "additionalEstablishedClientPresent": false,
+      "serverConnectionCount": 3,
+      "queryHelperReturned": true,
+      "modeWriteAttempted": false
+    }
+  },
+  "documentUpdatedUtc": "2026-11-19T12:29:28.610Z",
+  "mqttMemoryTests": {
+    "passed": 23,
+    "failed": 0,
+    "mainThreadRerun": true,
+    "socketCreated": false
+  },
+  "mainThreadReviewEvidence": ".tools/official-read-investigation/gcu-auth-status-2026-11-19/main-thread-review.json",
+  "activeClientStaticEvidence": ".tools/official-read-investigation/gcu-bridge-access-2026-11-19/active-client-verification.json",
+  "serviceConnectedMeaning": "One authenticated query completed; no query connection left open",
+  "queryConnectionCurrentlyOpen": false,
+  "mqttTestsRerunDuringQuery": false,
+  "productTestsRerunDuringQuery": false,
+  "queryEvidence": [
+    ".tools/official-read-investigation/gcu-auth-status-2026-11-19/session-gate-after-close.json",
+    ".tools/official-read-investigation/gcu-auth-status-2026-11-19/query-result.json",
+    ".tools/official-read-investigation/gcu-auth-status-2026-11-19/post-query-connections.json"
+  ],
+  "modeLabelCorrection": {
+    "recordedUtc": "2026-11-19T12:29:28.610Z",
+    "kind": "mode-label-correction-from-existing-official-il",
+    "previousServiceMode0Label": "Game",
+    "correctedServiceMode0Label": "Office",
+    "previousEcA0Label": "Game",
+    "correctedEcA0Label": "Office",
+    "reason": "Earlier label assignment relied on a mistaken main-thread handoff. Direct official action/profile/OperatingMode/SetFanMode chain proves Office=0 and EC 0xA0 for this RamFan1p5 branch.",
+    "branch": "RamFan1p5",
+    "appType": 1,
+    "serviceOperatingMode": {
+      "0": "Office",
+      "1": "Game",
+      "2": "Turbo"
+    },
+    "hardwareGetter": {
+      "0": "Game",
+      "1": "Office",
+      "2": "Turbo"
+    },
+    "nonBoostEcByte": {
+      "Office": "0xA0",
+      "Game": "0x00",
+      "Turbo": "0x10"
+    },
+    "invalidBitCombination11": "Unknown",
+    "evidence": [
+      {
+        "file": ".tools/official-read-investigation/gcu-offline-recovery-2026-11-19/mode-dispatch-literals.json",
+        "detail": "0x7001FDBA = OPERATING_OFFICE_MODE"
+      },
+      {
+        "file": ".tools/official-read-investigation/gcu-offline-recovery-2026-11-19/mode-dispatch-il.txt",
+        "line": 1842,
+        "detail": "Office Action selects OfficeProfileIndex and TransferToName; RefreshCurrentProfile parameter 0 selects OfficeProfileIndex at lines 318-322"
+      },
+      {
+        "file": ".tools/official-read-investigation/gcu-offline-recovery-2026-11-19/mode-profile-il.txt",
+        "line": 230,
+        "detail": "OfficeProfileIndex path calls UserSet_Mode2 at IL_033E"
+      },
+      {
+        "file": ".tools/official-read-investigation/gcu-offline-recovery-2026-11-19/mode-methods-il.txt",
+        "line": 57,
+        "detail": "UserSet_Mode2 sets OperatingMode=0 and calls SetUserProfile(0)"
+      },
+      {
+        "file": ".tools/official-read-investigation/gcu-offline-recovery-2026-11-19/mode-dispatch-il.txt",
+        "line": 396,
+        "detail": "SetUserProfile forwards its parameter unchanged to SetFanMode"
+      },
+      {
+        "file": ".tools/official-read-investigation/gcu-offline-recovery-2026-11-19/mode-methods-il.txt",
+        "line": 148,
+        "detail": "SetFanMode parameter 0 writes 0xA0 at IL_00D1 when FanBoostEnable!=1; parameter 1 writes 0x00"
+      },
+      {
+        "file": ".tools/official-read-investigation/gcu-offline-recovery-2026-11-19/mode-methods-il.txt",
+        "line": 228,
+        "detail": "GetFanMode returns 1 for bit4=0, bit7=1, so getter 1 maps to Office on this branch"
+      }
+    ],
+    "sources": [
+      {
+        "file": ".tools/official-read-investigation/gcu-offline-recovery-2026-11-19/mode-dispatch-literals.json",
+        "sha256": "8a6f5804ec8eaf9205b5ebb55c48f43c712c95e118561b53b48d506b79afeb4f"
+      },
+      {
+        "file": ".tools/official-read-investigation/gcu-offline-recovery-2026-11-19/mode-profile-il.txt",
+        "sha256": "78471eff9a26506b7664568159a74d2a6bd1ef03fd7155f073fc2688d6dba948"
+      },
+      {
+        "file": ".tools/official-read-investigation/gcu-offline-recovery-2026-11-19/mode-dispatch-il.txt",
+        "sha256": "fa809efa7caaadf863bd50c6456c547ebca95598592413259cc3a148759bd25f"
+      },
+      {
+        "file": ".tools/official-read-investigation/gcu-offline-recovery-2026-11-19/mode-methods-il.txt",
+        "sha256": "1fc383cafb689a45ab9496137b8aad16a5de4bff518c2e15d44f36ea1cf79671"
+      }
+    ],
+    "rawEcValuesChanged": false,
+    "rawServiceModeChanged": false,
+    "queryRepeated": false,
+    "hardwareReread": false,
+    "productCodeChanged": false
+  }
+}

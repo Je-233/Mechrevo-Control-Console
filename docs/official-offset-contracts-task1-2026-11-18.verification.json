@@ -1,0 +1,191 @@
+{
+  "SchemaVersion": 1,
+  "CheckedAt": "2026-11-18T19:02:08.6574559+08:00",
+  "Task": "Official offset synchronization plan Task 1 only",
+  "Status": "Source and static handoff complete; not compiled or tested",
+  "SourceFiles": [
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\src\\PerformanceTuner.Core\\OfficialOffsetContracts.cs",
+      "Bytes": 7056,
+      "SHA256": "2F1887A28E2A2B956618EB13523DC6152CBACE55EA7FAE9995AEB3A37EA22464"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\src\\PerformanceTuner.Core\\Models.cs",
+      "Bytes": 8314,
+      "SHA256": "F840788875C219A22F992EF2A4A966B1B364600947F894B1049C7586E54BB057"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\src\\PerformanceTuner.Core\\RecommendationEligibility.cs",
+      "Bytes": 8521,
+      "SHA256": "67D3FD4CF30466FA3F673CF576EF1BE0670AB2C51421C0428C5F67018ED3803B"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\src\\PerformanceTuner.Core\\JsonStore.cs",
+      "Bytes": 16736,
+      "SHA256": "91A7A06E783FEC750D4781527305B25F96572DF0918EEF15B99700AAA50D0D27"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\src\\PerformanceTuner.Core\\HardwareContracts.cs",
+      "Bytes": 14342,
+      "SHA256": "4CAC62C5B711DEDEA9A492AF2508B9F66DF299EE5B7945136966EAE5F52955F7"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\src\\PerformanceTuner.Core\\RunController.cs",
+      "Bytes": 15643,
+      "SHA256": "2586DA2F15C3868F7ADDA006711D46AEAD2B3B50030204EA0ADBA49BAF8A1849"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\src\\PerformanceTuner.Core\\ModeApplicationCoordinator.cs",
+      "Bytes": 17043,
+      "SHA256": "FAD2C3B97BF51352A86E96AB121B79FC8FFEA19FF478968C1349A4EFD722930D"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\FakeOfficialOffsetSession.cs",
+      "Bytes": 3084,
+      "SHA256": "66D148F4297DAC553428BF4153DCF65F59BB7771A2060E552F4021B98193D118"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\OfficialOffsetTests.cs",
+      "Bytes": 25465,
+      "SHA256": "469DAB7F6E77CE7AA8696F2A8E47BCD5E898F7CEAF072C9936B5573B80FEE845"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\EligibilityTests.cs",
+      "Bytes": 15032,
+      "SHA256": "162405F881854CD936E0EFAD2A8CBA7D403F429C9E93A1EBC37D8C7EBE9DD8C8"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\SweetSpotTests.cs",
+      "Bytes": 17160,
+      "SHA256": "1894DCE5545A451A4BC377DEE4672B8BBAD966241653A48328FCF53C80BEAAB6"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\StoreTests.cs",
+      "Bytes": 24817,
+      "SHA256": "EC0E54CE5D1E0B9DCEA9A79E0E40681775567E8F18B8343813D274003D57B461"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\ControllerTests.cs",
+      "Bytes": 16790,
+      "SHA256": "2553C026150D3E290845A2EDDC28AACA601F1CB283B25DAD182D0D3EB1797423"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\ModeApplicationTests.cs",
+      "Bytes": 36432,
+      "SHA256": "462F9BF73932598ACAE3F7E2A69B47D6258E9ACCAA42F473254F54FA3E3B8FEC"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\PresentationStateTests.cs",
+      "Bytes": 11097,
+      "SHA256": "C491C4F719EF4F76B069BAD3028FFB1A4F4E5E57E05099E1140B6887367B4E73"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\FakeBenchmarkRunner.cs",
+      "Bytes": 2074,
+      "SHA256": "359364F9351AE6EC27569017CD9DA6FA329EDDEC39901B482AB0348687207863"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\FakeHardwareSession.cs",
+      "Bytes": 7806,
+      "SHA256": "982D84A229F8B0E8FB008B4E1969E92B13D5E6538B9B5581969C57789626C125"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\tests\\PerformanceTuner.Core.Tests\\Program.cs",
+      "Bytes": 721,
+      "SHA256": "7B0DBD2DFDDF2ACFA5E3D258DB38800B3ED7BC3E3E6C00F4E313DBBCA03B12DD"
+    }
+  ],
+  "Docs": [
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\README.md",
+      "SHA256": "627525DD6DA976D28101E9F228EE8258C1D29FF579362C570DDC16161AAE9B04"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\AGENTS.md",
+      "SHA256": "F1491EAF9944F6B676521E83C99BC4B3D0CAA311EDBAD1891F15AADE17611281"
+    },
+    {
+      "Path": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\docs\\official-offset-contracts-task1-2026-11-18.md",
+      "SHA256": "04E45AC50E42CA78CEB3EAD756A9279F89BFFAA30F79D020025B6FB7B1C7FB73"
+    }
+  ],
+  "StaticCases": {
+    "RegisteredTotal": 153,
+    "Added": 29,
+    "DuplicateNames": 0,
+    "RegisteredClasses": [
+      {
+        "Class": "SweetSpotTests",
+        "SourceCaseCount": 18
+      },
+      {
+        "Class": "OfficialOffsetTests",
+        "SourceCaseCount": 22
+      },
+      {
+        "Class": "StoreTests",
+        "SourceCaseCount": 15
+      },
+      {
+        "Class": "EligibilityTests",
+        "SourceCaseCount": 11
+      },
+      {
+        "Class": "ControllerTests",
+        "SourceCaseCount": 18
+      },
+      {
+        "Class": "ModeApplicationTests",
+        "SourceCaseCount": 32
+      },
+      {
+        "Class": "PresentationStateTests",
+        "SourceCaseCount": 22
+      },
+      {
+        "Class": "ModeCardPresentationTests",
+        "SourceCaseCount": 9
+      },
+      {
+        "Class": "ParameterGridLayoutTests",
+        "SourceCaseCount": 6
+      }
+    ],
+    "RequiredNamedCases": [
+      "UnknownOffsetDoesNotBecomeZero",
+      "ZeroIsKnownOnlyWithEvidence",
+      "EvidenceScopeRejectsWrongMode",
+      "V1ReadableButIneligible",
+      "V2RoundTripKeepsEvidence",
+      "SameOffsetDifferentProfileRejected",
+      "OldSessionCannotAuthorizeWrite",
+      "CancelledUnknownOfficialOffsetReturnsFailedWithoutWrite"
+    ],
+    "MethodDeclarationsFound": true,
+    "ExecutedCount": 0,
+    "CheckMethod": "Read source text and registration; not reflection, C# parser, compiler or test run"
+  },
+  "StaticExpectations": {
+    "RunReportVersion2": true,
+    "SettingsRecoveryVersion1": true,
+    "ReportOnlyVersionGate": true,
+    "LegacyNewSaveRefused": true,
+    "SourceLessCancelledReportRemainsFailure": true,
+    "ReportProvenanceExcludesRuntimeTokens": true,
+    "RecommendationsStillGuarded": true,
+    "SourceComparedInSameReport": true
+  },
+  "FinalReview": {
+    "AgentId": "01a1ee4a-893e-7272-af6b-1a0015257f74",
+    "NewDefiniteFindings": 0,
+    "Scope": "Independent read-only static review of Task1 Core and test integration, including final cancellation and v1 save fixes",
+    "CompilerOrRuntimeValidation": false
+  },
+  "KnownFixes": [
+    "Source-less cancelled/conflicted request yields Failed v2 report without recommendations; original reason retained; regression source exists",
+    "Legacy v1 reports load but new saves are refused; existing file AlreadyExists/non-overwrite semantics retained"
+  ],
+  "TestFirstEvidence": "New OfficialOffsetTests and FakeOfficialOffsetSession written before Core implementation; cancellation regression source before corresponding Core fix; legacy save-refusal assertion updated before save gate fix. No red/green run authorized or performed.",
+  "FutureTasks": "Tasks 2-6, App composition, real official adapter, verified mapping/units/ranges and hardware validation not implemented in this turn",
+  "ExplicitScope": "Only workspace source/document/evidence edits and read-only text/hash checks. No compiler, product/test run, official DLL read/execution, host process/registry/hardware queries, network, Java/Ghidra restoration, history evidence changes, commit, push or worktree."
+}

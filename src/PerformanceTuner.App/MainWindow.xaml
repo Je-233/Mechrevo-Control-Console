@@ -1,0 +1,243 @@
+<Window x:Class="PerformanceTuner.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:PerformanceTuner.App"
+    Title="性能测算 · 离线基础">
+    <Grid x:Name="ContentRoot" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+        <Grid.Resources>
+            <Style x:Key="ModeCardStyle" TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="VerticalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Top" />
+                <Setter Property="Padding" Value="6" />
+                <Setter Property="BorderThickness" Value="2" />
+                <Setter Property="AllowFocusOnInteraction" Value="False" />
+            </Style>
+            <Style x:Key="PanelStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+                <Setter Property="Padding" Value="10" />
+            </Style>
+            <DataTemplate x:Key="WrappedInputHeader">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+            </DataTemplate>
+        </Grid.Resources>
+        <NavigationView PaneDisplayMode="Auto" CompactModeThresholdWidth="0" ExpandedModeThresholdWidth="800"
+            CompactPaneLength="64" OpenPaneLength="180" IsPaneToggleButtonVisible="True"
+            IsSettingsVisible="False" IsBackButtonVisible="Collapsed">
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="性能" IsSelected="True"
+                    AutomationProperties.Name="性能" ToolTipService.ToolTip="性能">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Manage" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <StackPanel Padding="16" Spacing="10">
+                    <TextBlock Text="性能" FontSize="24" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding ModeSelectionHint}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding ModeSwitchText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                    <Border Style="{StaticResource PanelStyle}">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="CPU 短测诊断" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding CpuShortLoadText}" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                                AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="需要交流供电；开始温度上限 80°C，85°C 停测。结果只作诊断，不进入正式报告或推荐。" TextWrapping="Wrap"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="开始 CPU 短测" Click="CpuShortLoad_Click" IsEnabled="{Binding CanRunCpuShortLoad}" />
+                                <Button Content="停止 CPU 短测" Click="StopCpuShortLoad_Click" IsEnabled="{Binding CanStopCpuShortLoad}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border x:Name="DevDiagnosticsPanel" Style="{StaticResource PanelStyle}" Visibility="Collapsed">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="Dev 诊断日志（仅本地保存）" FontWeight="SemiBold" />
+                            <TextBlock x:Name="DevLogStatus" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                            <Button Content="生成诊断日志" Click="GenerateDevLog_Click" AutomationProperties.Name="生成诊断日志，追加当前界面状态" />
+                            <TextBlock Text="游戏档 CPU 功耗（仅内部诊断）" FontWeight="SemiBold" />
+                            <TextBlock Text="两项操作都会核对当前游戏档 Profile-1，将长时功耗临时设为 75 W。无负载验证最多等待约 30 秒，可在等待期间点击停止。" TextWrapping="Wrap" />
+                            <Button Content="验证 CPU 停止恢复" Click="VerifyCpuStopRecovery_Click" IsEnabled="{Binding CanRunGamePl1}"
+                                AutomationProperties.HelpText="无负载，最多等待约 30 秒" />
+                            <TextBlock Text="计分诊断版 Blender 每轮运行 monster、junkshop 和 classroom。4 轮预热、3 轮计分，记录 9 份成绩的计分起止及逐核采样覆盖情况。预计耗时数十分钟。" TextWrapping="Wrap" />
+                            <TextBlock Text="首轮起温不高于 80°C；达到 95°C 立即停止，达到 90°C 且连续 10 秒停止。每轮内连续计时，套间未测温时段不合并。" TextWrapping="Wrap" />
+                            <Button Content="游戏档 75 W CPU 阶段" Click="GamePl1Blender_Click" IsEnabled="{Binding CanRunGamePl1}"
+                                AutomationProperties.HelpText="完整 Blender 三场景，4 轮预热、3 轮计分，预计数十分钟，仅供诊断" />
+                            <Button Content="停止 CPU 诊断并等待恢复" Click="Stop_Click" IsEnabled="{Binding CanStopGamePl1}" />
+                            <TextBlock Text="{Binding GamePl1Text}" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </Border>
+                    <Grid x:Name="ModeCardGrid" ColumnSpacing="10" RowSpacing="10" SizeChanged="ModeCardGrid_SizeChanged">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ToggleButton x:Name="OfficeCard" Grid.Column="0" Tag="0" Style="{StaticResource ModeCardStyle}"
+                            IsChecked="{Binding IsOfficeSelected, Mode=OneWay}" IsEnabled="{Binding CanSelectMode}" Click="ModeCard_Click"
+                            AutomationProperties.Name="办公">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="办公" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock x:Name="OfficeSelectionText" Text="仅查看" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding OfficeCardSummary}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton x:Name="GamingCard" Grid.Column="1" Tag="1" Style="{StaticResource ModeCardStyle}"
+                            IsChecked="{Binding IsGamingSelected, Mode=OneWay}" IsEnabled="{Binding CanSelectMode}" Click="ModeCard_Click"
+                            AutomationProperties.Name="游戏">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="游戏" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock x:Name="GamingSelectionText" Text="仅查看" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding GamingCardSummary}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ToggleButton>
+                        <ToggleButton x:Name="TurboCard" Grid.Column="2" Tag="2" Style="{StaticResource ModeCardStyle}"
+                            IsChecked="{Binding IsTurboSelected, Mode=OneWay}" IsEnabled="{Binding CanSelectMode}" Click="ModeCard_Click"
+                            AutomationProperties.Name="狂飙">
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="狂飙" FontSize="16" FontWeight="SemiBold" />
+                                <TextBlock x:Name="TurboSelectionText" Text="仅查看" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding TurboCardSummary}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </ToggleButton>
+                    </Grid>
+                    <Border Style="{StaticResource PanelStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap">
+                                <Run Text="所选档参数 · " /><Run x:Name="SelectedModeTitle" Text="{Binding SelectedModeName}" />
+                            </TextBlock>
+                            <Grid x:Name="ParametersGrid" ColumnSpacing="10" RowSpacing="6" SizeChanged="ParametersGrid_SizeChanged">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock x:Name="CpuDraftLabel" Grid.Column="0" Grid.Row="0"
+                                    Text="CPU 限制草案（W，逗号分隔；非实测）" TextWrapping="Wrap" />
+                                <TextBox x:Name="CpuDraftInput" Grid.Column="0" Grid.Row="1" Height="40"
+                                    AutomationProperties.LabeledBy="{x:Bind CpuDraftLabel}" TextWrapping="NoWrap" AcceptsReturn="False"
+                                    Padding="10,9,6,9" PlaceholderText="未安排扫描；安全范围未知"
+                                    Text="{Binding CpuDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditParameters}" />
+                                <TextBlock x:Name="GpuDraftLabel" Grid.Column="1" Grid.Row="0"
+                                    Text="GPU 目标锁频草案（MHz，逗号分隔；非实测）" TextWrapping="Wrap" />
+                                <TextBox x:Name="GpuDraftInput" Grid.Column="1" Grid.Row="1" Height="40"
+                                    AutomationProperties.LabeledBy="{x:Bind GpuDraftLabel}" TextWrapping="NoWrap" AcceptsReturn="False"
+                                    Padding="10,9,6,9" PlaceholderText="未安排扫描；安全范围未知"
+                                    Text="{Binding GpuDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditParameters}" />
+                                <TextBlock x:Name="OffsetDraftLabel" Grid.Column="2" Grid.Row="0"
+                                    Text="核心偏移（暂缓编辑）" TextWrapping="Wrap" />
+                                <TextBox x:Name="OffsetDraftInput" Grid.Column="2" Grid.Row="1" Height="40"
+                                    AutomationProperties.LabeledBy="{x:Bind OffsetDraftLabel}" TextWrapping="NoWrap" AcceptsReturn="False"
+                                    Padding="10,9,6,9" Text="{Binding OffsetDraft, Mode=OneWay}" IsEnabled="{Binding CanEditOffset}"
+                                    GotFocus="OffsetDraftInput_GotFocus" BeforeTextChanging="OffsetDraftInput_BeforeTextChanging"
+                                    KeyDown="OffsetDraftInput_KeyDown" LosingFocus="OffsetDraftInput_LosingFocus" LostFocus="OffsetDraftInput_LostFocus" />
+                            </Grid>
+                            <TextBlock Text="{Binding OfficialOffsetText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding OffsetStatusText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="CPU 和 GPU 扫描参数分别填写，逗号分隔并按从小到大排列；实际允许范围由硬件接口核对。" TextWrapping="Wrap"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource PanelStyle}">
+                        <StackPanel Spacing="12">
+                            <TextBlock Text="{Binding ScanPlanText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="CPU 与 GPU 测量" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="游戏档：先在 75 W 下完成 CPU 测量，确认恢复原功耗后，再测量当前设置的 GPU。两项成绩分别显示，本次结果不用于自动调优。" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <Button Content="开始 CPU＋GPU 测量" Click="CpuGpu_Click" IsEnabled="{Binding CanRunCpuGpu}" />
+                                <Button Content="停止并等待收尾" Click="Stop_Click" IsEnabled="{Binding CanStopCpuGpu}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding CpuGpuText}" TextWrapping="Wrap" IsTextSelectionEnabled="True" AutomationProperties.LiveSetting="Polite" />
+                            <TextBox Header="共同运行编号（可粘贴编号读回结果）" Text="{Binding CpuGpuRunId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                IsEnabled="{Binding CanLoadCpuGpu}" AutomationProperties.Name="CPU 与 GPU 共同运行编号" />
+                            <Button Content="读取已保存的 CPU＋GPU 结果" Click="LoadCpuGpu_Click" IsEnabled="{Binding CanLoadCpuGpu}" />
+                            <Button Content="只读复核原功耗" Click="ReviewCpuRecovery_Click" IsEnabled="{Binding CanReviewCpuRecovery}" />
+                            <Button Content="检查测算条件" Click="CheckReadiness_Click" IsEnabled="{Binding CanCheckReadiness}" />
+                            <TextBlock Text="一键测算" FontSize="18" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding ActualModeText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding IntentText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding DisabledReason}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="测算期间请暂时不要操作电脑，也不要启动游戏、视频、下载或其他任务，以减少结果波动。需要使用电脑时，可先点击“停止测算”。" TextWrapping="Wrap" />
+                            <Grid ColumnSpacing="10" RowSpacing="10">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                <Button Grid.Column="0" HorizontalAlignment="Stretch" IsEnabled="{Binding CanStart}" Click="Start_Click">
+                                    <TextBlock Text="开始该模式测算" TextWrapping="Wrap" />
+                                </Button>
+                                <Button Grid.Column="1" HorizontalAlignment="Stretch" IsEnabled="{Binding CanStop}" Click="Stop_Click">
+                                    <TextBlock Text="停止测算" TextWrapping="Wrap" />
+                                </Button>
+                                <Button Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" IsEnabled="{Binding CanApply}" Click="Apply_Click">
+                                    <TextBlock Text="应用该模式推荐" TextWrapping="Wrap" />
+                                </Button>
+                                <Button Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" IsEnabled="{Binding CanDisable}" Click="Disable_Click">
+                                    <TextBlock Text="撤销该模式推荐" TextWrapping="Wrap" />
+                                </Button>
+                            </Grid>
+                            <TextBlock Text="撤销会先关闭该模式推荐，再核对并尝试恢复原状态；结果显示在恢复状态中。" TextWrapping="Wrap" />
+                            <ProgressBar IsIndeterminate="{Binding IsMeasuring}" Value="0" Maximum="100" AutomationProperties.Name="测算进度" />
+                            <TextBlock Text="{Binding ProgressText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="{Binding PhaseText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="{Binding RecoveryText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="{Binding ActionText}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="甜点结果与实测曲线" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="逐点展示已完成的有效测量；完成复测和恢复后显示推荐，应用结果单独确认。" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding ReportSummary}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding RecommendationText}" TextWrapping="Wrap" />
+                            <Grid x:Name="ChartGrid" ColumnSpacing="10" RowSpacing="10" SizeChanged="ChartGrid_SizeChanged">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                <local:PerformanceChart x:Name="CpuChart" Grid.Column="0" />
+                                <local:PerformanceChart x:Name="GpuChart" Grid.Column="1" />
+                            </Grid>
+                            <TextBlock Text="完整逐档明细（限制/目标与实际测量分列；含扫描、复测、组合）" FontSize="18" TextWrapping="Wrap" />
+                            <ItemsControl ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1" Padding="8">
+                                            <StackPanel Spacing="4">
+                                                <TextBlock Text="{Binding Scope}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                                <Grid ColumnSpacing="12">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                    <Grid.RowDefinitions><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                                                    <TextBlock Text="{Binding Target}" TextWrapping="Wrap" />
+                                                    <TextBlock Grid.Column="1" Text="{Binding Actual}" TextWrapping="Wrap" />
+                                                </Grid>
+                                                <TextBlock Text="{Binding Score}" TextWrapping="Wrap" />
+                                                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Expander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                <Expander.Header>
+                                    <TextBlock Text="历史离线报告 · 按 RunId 加载" TextWrapping="Wrap" />
+                                </Expander.Header>
+                                <StackPanel Spacing="12">
+                                    <TextBox Header="报告 RunId（Guid；只经严格存储读取工作目录 outputs）" HeaderTemplate="{StaticResource WrappedInputHeader}"
+                                        Text="{Binding ReportId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" />
+                                    <Button Click="LoadReport_Click" IsEnabled="{Binding CanLoadReport}">
+                                        <TextBlock Text="加载该模式离线报告" TextWrapping="Wrap" />
+                                    </Button>
+                                </StackPanel>
+                            </Expander>
+                            <TextBlock Text="{Binding ReportMessage}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="关闭窗口会询问后台/退出。后台仅在插件存活时有效；完全退出不再自动应用，不添加开机启动或服务。" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button x:Name="BackgroundButton" Content="后台运行" AllowFocusOnInteraction="False" Click="Background_Click" />
+                        <Button x:Name="ExitButton" Content="完全退出" AllowFocusOnInteraction="False" Click="Exit_Click" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </NavigationView>
+    </Grid>
+</Window>

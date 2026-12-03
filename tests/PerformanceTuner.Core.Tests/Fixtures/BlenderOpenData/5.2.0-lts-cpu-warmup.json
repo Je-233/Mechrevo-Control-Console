@@ -1,0 +1,197 @@
+[
+  {
+    "timestamp": "2026-11-25T15:18:52.494549+00:00",
+    "blender_version": {
+      "version": "5.2.0 LTS",
+      "build_date": "2026-07-14",
+      "build_time": "01:35:40",
+      "build_commit_date": "2026-07-13",
+      "build_commit_time": "15:20",
+      "build_hash": "fbe6228777e7",
+      "label": "5.2.0",
+      "checksum": "2d184b626c001692c362291911293b6a297179d618d95e9e9192c3a80318adc4"
+    },
+    "benchmark_launcher": {
+      "label": "3.3.0",
+      "checksum": "9d01636a9f9cf2386289bc4ab0cf1be9cd88b65097f0664066d519a197aee236"
+    },
+    "benchmark_script": {
+      "label": "3.1.2",
+      "checksum": "2881a9f160a24ccd4282e43b861bd727e33562a4a230401343b590d10e890272"
+    },
+    "scene": {
+      "label": "monster",
+      "checksum": "8ff812a02f720433de1403dab447be9541eecca71cc919224a7790d017c1b2ce"
+    },
+    "system_info": {
+      "bitness": "64bit",
+      "machine": "AMD64",
+      "system": "Windows",
+      "dist_name": "",
+      "dist_version": "",
+      "devices": [
+        {
+          "type": "CPU",
+          "name": "11th Gen Intel Core i5-11400H @ 2.70GHz"
+        },
+        {
+          "type": "OPTIX",
+          "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "is_display": false
+        }
+      ],
+      "num_cpu_sockets": 1,
+      "num_cpu_cores": 6,
+      "num_cpu_threads": 12
+    },
+    "device_info": {
+      "device_type": "CPU",
+      "compute_devices": [
+        {
+          "type": "CPU",
+          "name": "11th Gen Intel Core i5-11400H @ 2.70GHz"
+        }
+      ],
+      "num_cpu_threads": 12
+    },
+    "stats": {
+      "device_peak_memory": 637,
+      "number_of_samples": 11,
+      "time_for_samples": 32.670899,
+      "samples_per_minute": 20.201464306201064,
+      "total_render_time": 34.3555,
+      "render_time_no_sync": 32.6712,
+      "time_limit": 30
+    }
+  },
+  {
+    "timestamp": "2026-11-25T15:19:59.032134+00:00",
+    "blender_version": {
+      "version": "5.2.0 LTS",
+      "build_date": "2026-07-14",
+      "build_time": "01:35:40",
+      "build_commit_date": "2026-07-13",
+      "build_commit_time": "15:20",
+      "build_hash": "fbe6228777e7",
+      "label": "5.2.0",
+      "checksum": "2d184b626c001692c362291911293b6a297179d618d95e9e9192c3a80318adc4"
+    },
+    "benchmark_launcher": {
+      "label": "3.3.0",
+      "checksum": "9d01636a9f9cf2386289bc4ab0cf1be9cd88b65097f0664066d519a197aee236"
+    },
+    "benchmark_script": {
+      "label": "3.1.2",
+      "checksum": "2881a9f160a24ccd4282e43b861bd727e33562a4a230401343b590d10e890272"
+    },
+    "scene": {
+      "label": "junkshop",
+      "checksum": "f5515a21a1337b908212d8d76733530df83014464a24c585ab7b96000da0cdce"
+    },
+    "system_info": {
+      "bitness": "64bit",
+      "machine": "AMD64",
+      "system": "Windows",
+      "dist_name": "",
+      "dist_version": "",
+      "devices": [
+        {
+          "type": "CPU",
+          "name": "11th Gen Intel Core i5-11400H @ 2.70GHz"
+        },
+        {
+          "type": "OPTIX",
+          "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "is_display": false
+        }
+      ],
+      "num_cpu_sockets": 1,
+      "num_cpu_cores": 6,
+      "num_cpu_threads": 12
+    },
+    "device_info": {
+      "device_type": "CPU",
+      "compute_devices": [
+        {
+          "type": "CPU",
+          "name": "11th Gen Intel Core i5-11400H @ 2.70GHz"
+        }
+      ],
+      "num_cpu_threads": 12
+    },
+    "stats": {
+      "device_peak_memory": 4743,
+      "number_of_samples": 9,
+      "time_for_samples": 30.757233,
+      "samples_per_minute": 17.556845897028513,
+      "total_render_time": 39.149,
+      "render_time_no_sync": 30.7575,
+      "time_limit": 30
+    }
+  },
+  {
+    "timestamp": "2026-11-25T15:20:51.390427+00:00",
+    "blender_version": {
+      "version": "5.2.0 LTS",
+      "build_date": "2026-07-14",
+      "build_time": "01:35:40",
+      "build_commit_date": "2026-07-13",
+      "build_commit_time": "15:20",
+      "build_hash": "fbe6228777e7",
+      "label": "5.2.0",
+      "checksum": "2d184b626c001692c362291911293b6a297179d618d95e9e9192c3a80318adc4"
+    },
+    "benchmark_launcher": {
+      "label": "3.3.0",
+      "checksum": "9d01636a9f9cf2386289bc4ab0cf1be9cd88b65097f0664066d519a197aee236"
+    },
+    "benchmark_script": {
+      "label": "3.1.2",
+      "checksum": "2881a9f160a24ccd4282e43b861bd727e33562a4a230401343b590d10e890272"
+    },
+    "scene": {
+      "label": "classroom",
+      "checksum": "936f0a528f03eba291c67ea87743a0ebde58938fb87471b262721b89b46b875d"
+    },
+    "system_info": {
+      "bitness": "64bit",
+      "machine": "AMD64",
+      "system": "Windows",
+      "dist_name": "",
+      "dist_version": "",
+      "devices": [
+        {
+          "type": "CPU",
+          "name": "11th Gen Intel Core i5-11400H @ 2.70GHz"
+        },
+        {
+          "type": "OPTIX",
+          "name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+          "is_display": false
+        }
+      ],
+      "num_cpu_sockets": 1,
+      "num_cpu_cores": 6,
+      "num_cpu_threads": 12
+    },
+    "device_info": {
+      "device_type": "CPU",
+      "compute_devices": [
+        {
+          "type": "CPU",
+          "name": "11th Gen Intel Core i5-11400H @ 2.70GHz"
+        }
+      ],
+      "num_cpu_threads": 12
+    },
+    "stats": {
+      "device_peak_memory": 647,
+      "number_of_samples": 6,
+      "time_for_samples": 33.276783,
+      "samples_per_minute": 10.818353444802641,
+      "total_render_time": 33.8996,
+      "render_time_no_sync": 33.277,
+      "time_limit": 30
+    }
+  }
+]

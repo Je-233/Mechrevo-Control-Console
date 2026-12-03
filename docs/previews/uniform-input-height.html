@@ -1,0 +1,110 @@
+<style>
+  #uniform-input-height {
+    container-type: inline-size;
+    container-name: uniform-input-preview;
+    width: 100%;
+    min-width: 0;
+  }
+  #uniform-input-height .ui-card {
+    --ui-surface: #2b2b2b;
+    --ui-field: #242424;
+    --ui-text: #f2f2f2;
+    --ui-placeholder: #c0c0c0;
+    --ui-border: #3a3a3a;
+    --ui-control-border: #505050;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--ui-border);
+    border-radius: 8px;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    color-scheme: dark;
+    font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: start;
+  }
+  #uniform-input-height .ui-card *,
+  #uniform-input-height .ui-card *::before,
+  #uniform-input-height .ui-card *::after { box-sizing: border-box; }
+  #uniform-input-height .ui-title {
+    margin: 0 0 10px;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+  #uniform-input-height .ui-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto 40px;
+    gap: 6px 10px;
+    min-width: 0;
+    align-items: start;
+  }
+  #uniform-input-height .ui-cpu { grid-column: 1; }
+  #uniform-input-height .ui-gpu { grid-column: 2; }
+  #uniform-input-height .ui-offset { grid-column: 3; }
+  #uniform-input-height .ui-label {
+    grid-row: 1;
+    min-width: 0;
+    font-weight: 500;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #uniform-input-height .ui-input {
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--ui-control-border);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--ui-field);
+    color: var(--ui-text);
+    font: inherit;
+  }
+  #uniform-input-height .ui-input::placeholder {
+    color: var(--ui-placeholder);
+    opacity: 1;
+  }
+  #uniform-input-height .ui-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  @container uniform-input-preview (max-width: 599px) {
+    #uniform-input-height .ui-fields {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+    }
+    #uniform-input-height .ui-label,
+    #uniform-input-height .ui-input {
+      grid-column: 1;
+      grid-row: auto;
+    }
+    #uniform-input-height .ui-label ~ .ui-label { margin-top: 8px; }
+  }
+</style>
+<div id="uniform-input-height" class="viz-dotted-background" lang="zh-CN">
+  <section class="ui-card" aria-labelledby="ui-parameters-title">
+    <h2 id="ui-parameters-title" class="ui-title">所选档参数 · 办公</h2>
+    <div class="ui-fields">
+      <label class="ui-label ui-cpu" for="ui-cpu-draft">CPU 限制草案（W，逗号分隔；非实测）</label>
+      <input class="ui-input ui-cpu" id="ui-cpu-draft" type="text" placeholder="未安排扫描；安全范围未知" readonly>
+      <label class="ui-label ui-gpu" for="ui-gpu-draft">GPU 目标锁频草案（MHz，逗号分隔；非实测）</label>
+      <input class="ui-input ui-gpu" id="ui-gpu-draft" type="text" placeholder="未安排扫描；安全范围未知" readonly>
+      <label class="ui-label ui-offset" for="ui-offset-draft">核心偏移草案（MHz；每模式默认 0）</label>
+      <input class="ui-input ui-offset" id="ui-offset-draft" type="text" value="0" aria-describedby="ui-offset-description" readonly>
+    </div>
+    <span id="ui-offset-description" class="ui-sr-only">0 仅为本模式草案默认值，不是官方核心偏移。</span>
+  </section>
+</div>

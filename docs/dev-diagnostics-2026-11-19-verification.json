@@ -1,0 +1,204 @@
+{
+  "VerifiedAt": "2026-11-19T16:13:43.4805131+08:00",
+  "Status": "dev_diagnostics_added_gui_reproduction_pending",
+  "Root": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块",
+  "Scope": "Dev opt-in local logging only; no selection semantics or hardware adapter changes",
+  "Builds": [
+    {
+      "Warnings": 0,
+      "Arguments": "-BuildOnly -DevOutput",
+      "Project": "App",
+      "ExitCode": 0,
+      "Errors": 0
+    },
+    {
+      "Warnings": 0,
+      "Arguments": "-BuildOnly",
+      "Project": "Tests",
+      "ExitCode": 0,
+      "Errors": 0
+    }
+  ],
+  "OfflineTests": {
+    "AddedLoggingTests": 9,
+    "Total": 232,
+    "ExitCode": 0,
+    "Passed": 232
+  },
+  "StaticChecks": {
+    "XamlXml": "passed",
+    "IndependentReview": "P2 first-write-failure UI notification fixed and statically re-reviewed; no remaining important findings",
+    "PowerShellAst": [
+      ".tools/build-environment/CompileOnly.ps1",
+      ".tools/ui-check/Start-Dev.ps1"
+    ]
+  },
+  "RedGreen": {
+    "InitialLogging": "default-off passed; other 7 tests failed with stub, then 8/8 passed",
+    "FailureNotification": "Expected 1 actual 0 (exit 1), then 1/1 passed (exit 0)"
+  },
+  "Boundaries": {
+    "LiveGuiVerified": false,
+    "BugReproduced": false,
+    "GitCommitOrPush": false,
+    "SystemLevelWriteIsolationClaimed": false,
+    "OfficialServicesStarted": false,
+    "NewGuiStarted": false,
+    "BugFixedClaimed": false,
+    "HostHardwareTestsRun": false,
+    "DevLauncherExecuted": false
+  },
+  "History": "Task 5 historical verification is unchanged; this record covers new sources and artifacts only",
+  "Artifacts": [
+    {
+      "Path": "README.md",
+      "Bytes": 163041,
+      "Sha256": "420BC75747E4299862E11A5585CE77DFFB9DF28CCFBD2066E2D173AE7E91B4A5"
+    },
+    {
+      "Path": "AGENTS.md",
+      "Bytes": 169326,
+      "Sha256": "E1E98B939AB098CC79D18F3CC343EC88B344E0288F2D1FFC916CDDAC21552460"
+    },
+    {
+      "Path": "docs/dev-diagnostics-2026-11-19.md",
+      "Bytes": 4554,
+      "Sha256": "F0823F5B0CB3C9B605EA6D63E025BF8583DB4E979D338C0712F9073B0F57BD57"
+    },
+    {
+      "Path": "docs/superpowers/plans/2026-11-19-dev-diagnostics-plan.md",
+      "Bytes": 2770,
+      "Sha256": "49B4197FD9342529179BA3C8FACA210A3B21A71E7E8DB77C4F65CB351E0925B8"
+    },
+    {
+      "Path": "src/PerformanceTuner.App/DevDiagnosticLog.cs",
+      "Bytes": 2115,
+      "Sha256": "0E73122D5009D4CE9B74A4AAFE037449307A3A760282FAA186CA46A786976EBD"
+    },
+    {
+      "Path": "src/PerformanceTuner.App/App.xaml.cs",
+      "Bytes": 1728,
+      "Sha256": "6CDD3819EF4F330B319EC42C92205460B71759EC24E79081DF148393F99DD5F4"
+    },
+    {
+      "Path": "src/PerformanceTuner.App/MainViewModel.cs",
+      "Bytes": 17623,
+      "Sha256": "C908A529EFBF05FF50CE5E3770234365E8D19472100162F087DD78CFDEFCAD0A"
+    },
+    {
+      "Path": "src/PerformanceTuner.App/MainWindow.xaml",
+      "Bytes": 17695,
+      "Sha256": "B34743DDD8A151CA0094C2D14246ABD2907C9C0A79FA315907189922389A32C1"
+    },
+    {
+      "Path": "src/PerformanceTuner.App/MainWindow.xaml.cs",
+      "Bytes": 16646,
+      "Sha256": "1050F3B54A1CD453356D44545512F048A9CEB76A73F71696AF3D8F9365EB5677"
+    },
+    {
+      "Path": "tests/PerformanceTuner.Core.Tests/DevDiagnosticLogTests.cs",
+      "Bytes": 8249,
+      "Sha256": "E85960A3B14DA3CC675A9B17DFD8D8B4E4BC2649ADB556E143BCFA0AF1FB90BD"
+    },
+    {
+      "Path": "tests/PerformanceTuner.Core.Tests/PerformanceTuner.Core.Tests.csproj",
+      "Bytes": 615,
+      "Sha256": "9EE9346530B4485E83FB0EC2DC5EC0A8628DC1497670FF92B20F2A8EF99F4FF7"
+    },
+    {
+      "Path": "tests/PerformanceTuner.Core.Tests/Program.cs",
+      "Bytes": 1327,
+      "Sha256": "2202742775142D4500F7FE9E967C262FDA211FC5D33196B0F8FBA168F66BEDEF"
+    },
+    {
+      "Path": ".tools/build-environment/CompileOnly.ps1",
+      "Bytes": 3395,
+      "Sha256": "2EDF04B23888E27BFFA9504C0362A1E06C5F77BE03BE29A00489EEBF7AF38536"
+    },
+    {
+      "Path": ".tools/ui-check/Start-Dev.ps1",
+      "Bytes": 1794,
+      "Sha256": "3D22E88DB49A3426F6EECEEA80C52B19300DF0850622FBD8FEF9F805D248FB7B"
+    },
+    {
+      "Path": ".tools/ui-check/README.md",
+      "Bytes": 1450,
+      "Sha256": "C34E221CF40FE714F50389FB079FBA8BBFF11D8654AC9BC70EC90535F5C08EC7"
+    },
+    {
+      "Path": ".build/dev/PerformanceTuner.App/PerformanceTuner.App.exe",
+      "Bytes": 302080,
+      "Sha256": "2B1D676292904A569946EFC648F59D7F162CF9E3BDC228E0A375F3F795643617"
+    },
+    {
+      "Path": ".build/dev/PerformanceTuner.App/PerformanceTuner.App.dll",
+      "Bytes": 278528,
+      "Sha256": "8B050BE716D9FBEF3AB92572B564B0C685BB80ED8B5772E52AAA189D9AAB5CE8"
+    },
+    {
+      "Path": ".build/dev/PerformanceTuner.App/PerformanceTuner.App.pri",
+      "Bytes": 2373736,
+      "Sha256": "0934A7B090027AA2F4F2602C5F5947F6542888351ED41714C6B2ECAD9A0F6114"
+    },
+    {
+      "Path": ".build/dev/PerformanceTuner.App/PerformanceTuner.Core.dll",
+      "Bytes": 215040,
+      "Sha256": "8986DA7DACCD641443AE41E7FED10B201F333C04B1DBBBAEE83B7A835A29F009"
+    },
+    {
+      "Path": ".build/dev/PerformanceTuner.App/Microsoft.UI.Xaml.dll",
+      "Bytes": 15191352,
+      "Sha256": "BA728EC8E18E86577581AC611B7379AD08F69D47898F0ADA0F1536F4313A9758"
+    },
+    {
+      "Path": ".build/dev/PerformanceTuner.App/PerformanceTuner.App.deps.json",
+      "Bytes": 42837,
+      "Sha256": "FF4220B27AFD4288D0647C841D87C1AF8C72ACC3D01D18DC617B6E3E5D8C1A1C"
+    },
+    {
+      "Path": ".build/dev/PerformanceTuner.App/PerformanceTuner.App.runtimeconfig.json",
+      "Bytes": 431,
+      "Sha256": "4B6FE571A0908FE990230087E2D32EF721AD72B200B763FC1D21B869E9860D9A"
+    },
+    {
+      "Path": ".tools/build-environment/logs/DevDiagnostics-App-build-2026-11-19.log",
+      "Bytes": 416,
+      "Sha256": "664D93F1CE36662B2C57FB13765458604C730AE601AC5BA29F158FE6BF006FD0"
+    },
+    {
+      "Path": ".tools/build-environment/logs/DevDiagnostics-App-build-attempt1-2026-11-19.log",
+      "Bytes": 823,
+      "Sha256": "B83237DCD4844D372C6D59B08A083F0877E109AC20CD4EF6CA3FF50208A9AA90"
+    },
+    {
+      "Path": ".tools/build-environment/logs/DevDiagnostics-Tests-build-2026-11-19.log",
+      "Bytes": 470,
+      "Sha256": "EB08994BE449E34B732A221F5DBB2E11334C7E03EFD380FDE5687BCE3C44E0D5"
+    },
+    {
+      "Path": ".tools/build-environment/logs/DevDiagnostics-Tests-all-2026-11-19.log",
+      "Bytes": 10475,
+      "Sha256": "C3A0C0391ACB0B5DB12570336A72DC07E4B7C26F483F183C5E81D3FD932C14BA"
+    },
+    {
+      "Path": ".tools/build-environment/logs/DevDiagnosticLog-task1-red-summary-2026-11-19.log",
+      "Bytes": 433,
+      "Sha256": "72020CB480E661624176B022D50630F7C39695FBFCCCF17B48D89D8DAFA4D87C"
+    },
+    {
+      "Path": ".tools/build-environment/logs/DevDiagnosticLog-task1-green-summary-2026-11-19.log",
+      "Bytes": 356,
+      "Sha256": "8FD369CB518C4E05820B089B7DD0C226285E66687EEB204C953C1D7111436B5B"
+    },
+    {
+      "Path": ".tools/build-environment/logs/DevDiagnostics-failure-notification-red.log",
+      "Bytes": 755,
+      "Sha256": "457A060FC07893446B6AF99B565DE9A83F210409F90D1F77C03EDCAFFE0337F7"
+    },
+    {
+      "Path": ".tools/build-environment/logs/DevDiagnostics-failure-notification-green.log",
+      "Bytes": 63,
+      "Sha256": "EFAB89F5536EEA8D825C5792377DBB1E62E6CD388E62B70543C0C09181E858AE"
+    }
+  ]
+}

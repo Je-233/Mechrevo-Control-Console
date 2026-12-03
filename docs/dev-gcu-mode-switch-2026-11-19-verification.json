@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-19T23:25:47.4912320+08:00",
+  "status": "offline_verified_manual_acceptance_required",
+  "scope": "Dev-only single official mode request with service and firmware fan readback",
+  "mapping": {
+    "service": "0=Office,1=Gaming,2=Turbo",
+    "firmware": "bit4/bit7:01=Office,00=Gaming,10=Turbo,11=Unknown",
+    "branch": "RamFan1p5"
+  },
+  "checks": {
+    "appBuild": {
+      "command": "CompileOnly.ps1 -Project App -BuildOnly -DevOutput",
+      "exitCode": 0,
+      "warnings": 0,
+      "errors": 0,
+      "log": ".tools/build-environment/logs/App-build.log"
+    },
+    "testsBuild": {
+      "command": "CompileOnly.ps1 -Project Tests -BuildOnly",
+      "exitCode": 0,
+      "warnings": 0,
+      "errors": 0,
+      "log": ".tools/build-environment/logs/Tests-build.log"
+    },
+    "productTests": {
+      "command": "RunOfflineTests.ps1",
+      "passed": 248,
+      "total": 248,
+      "newDevBoundaryCases": 16,
+      "exitCode": 0,
+      "verifiedBy": "main-thread independent rerun",
+      "log": ".tools/build-environment/logs/Tests-offline-all.log"
+    },
+    "mqttTests": {
+      "passed": 51,
+      "total": 51,
+      "exitCode": 0,
+      "kind": "memory Stream with synthetic elapsed time",
+      "verifiedBy": "main-thread independent rerun",
+      "log": ".tools/build-environment/logs/DevGcu-MqttMode-tests.log"
+    },
+    "preflightTests": {
+      "passed": 52,
+      "total": 52,
+      "exitCode": 0,
+      "kind": "pure data, synthetic PE image and substituted system/driver boundaries",
+      "verifiedBy": "main-thread independent rerun",
+      "log": ".tools/build-environment/logs/DevGcu-Preflight-tests.log"
+    },
+    "budgetMutation": {
+      "change": "reset each remaining budget to 25000 instead of subtracting total elapsed",
+      "productionSourceChanged": false,
+      "mutantExitCode": 1,
+      "expectedFailures": 2,
+      "outcome": "rejected by decreasing-timeout and cumulative-deadline regressions",
+      "log": ".tools/build-environment/logs/DevGcu-MqttBudget-mutant.log"
+    },
+    "powerShellSyntax": [
+      {
+        "path": ".tools/ui-check/Start-Dev.ps1",
+        "errors": 0
+      },
+      {
+        "path": ".tools/ui-check/gcu-mode-switch/MqttMode.ps1",
+        "errors": 0
+      },
+      {
+        "path": ".tools/ui-check/gcu-mode-switch/MqttMode.Tests.ps1",
+        "errors": 0
+      },
+      {
+        "path": ".tools/ui-check/gcu-mode-switch/Preflight.ps1",
+        "errors": 0
+      },
+      {
+        "path": ".tools/ui-check/gcu-mode-switch/Preflight.Tests.ps1",
+        "errors": 0
+      },
+      {
+        "path": ".tools/ui-check/gcu-mode-switch/Invoke-DevGcuMode.ps1",
+        "errors": 0
+      }
+    ],
+    "xamlXmlStructure": "pass"
+  },
+  "regressionEvidence": {
+    "csharpInitial": {
+      "passed": 237,
+      "total": 247,
+      "failed": 10,
+      "log": ".tools/build-environment/logs/Tests-dev-mode-switch-red.log"
+    },
+    "installedPowerShellPath": {
+      "before": "0/1 passed",
+      "after": "248/248 passed",
+      "redLog": ".tools/build-environment/logs/Tests-dev-mode-switch-external-pwsh-red.log",
+      "greenLog": ".tools/build-environment/logs/Tests-dev-mode-switch-external-pwsh-green.log"
+    },
+    "mqttInitial": {
+      "passed": 0,
+      "failed": 50,
+      "log": ".tools/ui-check/gcu-mode-switch/.test-runtime/red.log"
+    },
+    "preflightSentFlag": {
+      "reportedBy": "implementer",
+      "before": "failing",
+      "after": "passing",
+      "standaloneRedLogAvailable": false,
+      "mainThreadGreenLog": ".tools/build-environment/logs/DevGcu-Preflight-tests.log"
+    }
+  },
+  "reviews": {
+    "mqtt": "independent read-only review completed; budget coverage gap fixed and mutation verified",
+    "preflight": "independent read-only review completed with no definite blocking issue",
+    "csharpAndStartDev": "final bounded independent review completed; no definite failure, false-verification or sensitive-output issue",
+    "ui": "earlier independent UI/lifetime read-only review found no definite blocker; native GUI not exercised"
+  },
+  "runtimeActionsThisStage": {
+    "newDevGuiStarted": false,
+    "realHelperExecuted": false,
+    "gcuConnected": false,
+    "modeWriteSent": false,
+    "credentialsRead": false,
+    "hostProcessOrPortQueried": false,
+    "registryQueried": false,
+    "realDriverCalled": false,
+    "dependenciesInstalled": false,
+    "committed": false,
+    "pushed": false
+  },
+  "unverified": [
+    "real hardware mode transition",
+    "native GUI interactions",
+    "real helper timeout termination",
+    "full CPU/GPU configuration"
+  ],
+  "sourceHashes": [
+    {
+      "path": "src/PerformanceTuner.App/DevModeSwitchClient.cs",
+      "sha256": "52EE8E1CA8100B8E3339766E716062EA7F6D3FE8E44AA8D378DEDAF68BD258BC"
+    },
+    {
+      "path": "src/PerformanceTuner.App/MainViewModel.cs",
+      "sha256": "472611AB8D05CF8E83907B6516CA7B8C1D0B2520599AC1B6124804C240440D28"
+    },
+    {
+      "path": "src/PerformanceTuner.App/MainWindow.xaml",
+      "sha256": "B78E5830F9343160CB42021D7CC3C1709C252E1A7080219FE0355483F03384BF"
+    },
+    {
+      "path": "src/PerformanceTuner.App/MainWindow.xaml.cs",
+      "sha256": "9B334A9340FE2C4D27727DE5A1029ED5569AA83CBE3520AF1254411AC4F3B050"
+    },
+    {
+      "path": "tests/PerformanceTuner.Core.Tests/DevModeSwitchTests.cs",
+      "sha256": "2CFFECCE041FDA8EB9486DE7545F041C590AEF5D50CF93B78FABC4D7AD2FF220"
+    },
+    {
+      "path": "tests/PerformanceTuner.Core.Tests/Program.cs",
+      "sha256": "4B0A99BC0A79CE8177A657225E5F03E37A1AAB5DB134DBEB35EC004786E974F4"
+    },
+    {
+      "path": "tests/PerformanceTuner.Core.Tests/PerformanceTuner.Core.Tests.csproj",
+      "sha256": "5897484281482A56B77875DA79AA41CD6F729B916C6E870E04DA0657375BC86D"
+    },
+    {
+      "path": ".tools/ui-check/Start-Dev.ps1",
+      "sha256": "489A0EEBDFE8122DE4CDDD0C115B9C1A2A5668566296DEB4350802AFCD34753F"
+    },
+    {
+      "path": ".tools/ui-check/gcu-mode-switch/MqttMode.ps1",
+      "sha256": "C6728AD5F5243E25989C5C8228423D798B30ADB68E2ACC4A1E373578D34FD985"
+    },
+    {
+      "path": ".tools/ui-check/gcu-mode-switch/MqttMode.Tests.ps1",
+      "sha256": "6B0802FC28BA8109BF6FF7B9AD019D2F88DFF2F981D19511C51AA73322509402"
+    },
+    {
+      "path": ".tools/ui-check/gcu-mode-switch/Preflight.ps1",
+      "sha256": "5F76FF9BB095AA7A2BC8530F98DB79A61A670BC5299958C479A0538122030BA9"
+    },
+    {
+      "path": ".tools/ui-check/gcu-mode-switch/Preflight.Tests.ps1",
+      "sha256": "4131A511EEFCE67F23C190431883F83F9313CA40D3026F916AEF2182531880DF"
+    },
+    {
+      "path": ".tools/ui-check/gcu-mode-switch/Invoke-DevGcuMode.ps1",
+      "sha256": "6CB2C603DC0A7F975D2DBADE7B0F68CD2F6A0F272A53638A4FDC80780A822E72"
+    }
+  ],
+  "devOutputs": [
+    {
+      "path": ".build/dev/PerformanceTuner.App/PerformanceTuner.App.exe",
+      "bytes": 302080,
+      "sha256": "2B1D676292904A569946EFC648F59D7F162CF9E3BDC228E0A375F3F795643617"
+    },
+    {
+      "path": ".build/dev/PerformanceTuner.App/PerformanceTuner.App.dll",
+      "bytes": 296960,
+      "sha256": "39951EAB0C0A3789B3B5ACAD62E109AE98F59774041393C2F36593F635EEE28A"
+    },
+    {
+      "path": ".build/dev/PerformanceTuner.App/MainWindow.xbf",
+      "bytes": 8738,
+      "sha256": "FE9297263FC3A7DA673527C57B1C4E63AED31253F02FBA34F0C1AC5427A89201"
+    }
+  ],
+  "historicalTailSha256": {
+    "README": "82B2228DCC9C1684FDB673A36AE564463F7B5C931164105A7C1C69BC5509BD7B",
+    "AGENTS": "A489CDDB3E22D37F15D977376D4045829680C21371BBCCF0E23CFCF247AB1564"
+  },
+  "workspaceArtifacts": "Test runtimes and a PowerShell startup cache remain inside the workspace; no claim of host-wide zero writes."
+}

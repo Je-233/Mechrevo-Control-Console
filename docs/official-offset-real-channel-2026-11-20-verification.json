@@ -1,0 +1,655 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-20",
+  "scope": "官方核心偏移原理补查与直接驱动只读入口准备；不是完整产品读写修复",
+  "completeProductOffsetFix": false,
+  "design": {
+    "threeModesPreserved": true,
+    "inactiveModeSaveOnlyRequired": true,
+    "activeModeSavedAndAppliedVerifiedSeparately": true,
+    "expectedStateCheckRequired": true,
+    "noReducedActiveOnlyDesign": true
+  },
+  "runtimeBoundaries": {
+    "officialAssembliesOrGpuDllLoadedOrExecuted": false,
+    "nvapiLoaded": false,
+    "gpuOrDriverCalled": false,
+    "gcuConnected": false,
+    "oldGETSTATUSRepeated": false,
+    "ecCalled": false,
+    "processMemoryRead": false,
+    "productBuildOrTestsRun": false,
+    "guiRun": false,
+    "realGpuResultCreated": false,
+    "hostIntegrationPerformed": false,
+    "workspaceOnlyIntendedWrites": true,
+    "hostWideWriteAuditClaimed": false,
+    "noCommitPushOrWorktree": true
+  },
+  "primarySources": {
+    "nvapiCommit": "9296d671e71608d6d6b7749ed93989af4ada8858",
+    "interfaceTableBlobSha": "d33e52026e4178393deefd996c64494cbee735d6",
+    "nvapiHeader": "https://github.com/NVIDIA/nvapi/blob/9296d671e71608d6d6b7749ed93989af4ada8858/nvapi.h",
+    "nvapiInterface": "https://github.com/NVIDIA/nvapi/blob/9296d671e71608d6d6b7749ed93989af4ada8858/nvapi_interface.h"
+  },
+  "mainThreadStaticChecks": {
+    "profile": {
+      "sourceHash": "6D310D08F5BFE852C430A0562035591057950672BEFEFCB9FBF25CC8A8F18BCE",
+      "methodRegionsVerified": 9,
+      "completeILReports": 9,
+      "ILReportBytes": 828,
+      "ILReportInstructions": 284,
+      "ILRedecodedByThisCheck": false,
+      "exactNonSecretLiterals": 10,
+      "wcfForwardsToExistingReceiver": true,
+      "nativeSetterBytesVerified": 166,
+      "staticOnly": true,
+      "officialCodeExecuted": false
+    },
+    "nativeSourceComparisons": [
+      {
+        "kind": "gpu",
+        "sourceHash": "28B7C6889EB45E0D62C07B293958F145F794A060056C5D48D96E67087A320FB5",
+        "ranges": 12,
+        "sourceBytes": 1880,
+        "listingInstructions": 484,
+        "exceptionBoundariesMatch": true,
+        "independentInstructionRedecode": false
+      },
+      {
+        "kind": "ui",
+        "sourceHash": "1DFDEF17B561D6A461DCC5CDF79182878D725504714DE26417A082AAF6C035C4",
+        "ranges": 11,
+        "sourceBytes": 3969,
+        "listingInstructions": 1014,
+        "exceptionBoundariesMatch": true,
+        "independentInstructionRedecode": false
+      }
+    ],
+    "oldUiFilesUnchanged": 11,
+    "sourceByteComparisonIsNotIndependentInstructionRedecode": true
+  },
+  "offlineTests": {
+    "runtime": "C:/Users/Je/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+    "flags": [
+      "-I",
+      "-B"
+    ],
+    "tempAndTmp": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\.tools\\official-read-investigation\\gcu-offset-access-2026-11-19",
+    "suites": [
+      {
+        "file": "gpu-channel-probe-tests.py",
+        "tests": 19,
+        "exitCode": 0,
+        "record": "gpu-channel-probe-main-verification.json",
+        "realDllLoadBlocked": true,
+        "fakeLoaderAndInMemoryOutput": true
+      },
+      {
+        "file": "gpu-channel-tests.py",
+        "tests": 16,
+        "exitCode": 0,
+        "syntheticBytesOnly": true
+      },
+      {
+        "file": "ui-channel-tests.py",
+        "tests": 13,
+        "exitCode": 0,
+        "syntheticBytesOnly": true
+      },
+      {
+        "file": "ui-channel-verification-tests.py",
+        "tests": 4,
+        "exitCode": 0,
+        "syntheticBytesOnly": true
+      }
+    ],
+    "totalPassed": 52,
+    "totalTests": 52,
+    "pythonSyntaxFiles": 12,
+    "powerShellAstFiles": 6,
+    "syntaxErrors": 0,
+    "localPycacheAbsent": true,
+    "productOrHardwareAcceptance": false
+  },
+  "earlierFailuresResolved": [
+    {
+      "area": "profile recovery script generation",
+      "issue": "newline literal syntax error",
+      "resolution": "fixed only new script; rerun completed; no official target executed"
+    },
+    {
+      "area": "profile IL wrapper",
+      "issue": "old type filter decoded fewer requested types",
+      "resolution": "explicit requested types included; all nine reports available"
+    },
+    {
+      "area": "profile verification",
+      "issue": "hardcoded instruction total and overstated redecode",
+      "resolution": "actual per-method listing counts and byte lengths checked; explicit ILRedecodedByThisCheck=false; reviewer closed issue"
+    },
+    {
+      "area": "GPU and UI tool tests",
+      "issue": "expected red-stage failures and subsequent test-double/generated-newline defects",
+      "resolution": "earlier raw phase records retained; main-thread final 52/52 passed"
+    }
+  ],
+  "protectedAfter": [
+    {
+      "path": "src/PerformanceTuner.App/MainViewModel.cs",
+      "bytes": 21040,
+      "sha256": "472611AB8D05CF8E83907B6516CA7B8C1D0B2520599AC1B6124804C240440D28",
+      "unchanged": true
+    },
+    {
+      "path": "src/PerformanceTuner.Core/OfficialOffsetContracts.cs",
+      "bytes": 7056,
+      "sha256": "2F1887A28E2A2B956618EB13523DC6152CBACE55EA7FAE9995AEB3A37EA22464",
+      "unchanged": true
+    },
+    {
+      "path": "src/PerformanceTuner.App/DevModeSwitchClient.cs",
+      "bytes": 9629,
+      "sha256": "52EE8E1CA8100B8E3339766E716062EA7F6D3FE8E44AA8D378DEDAF68BD258BC",
+      "unchanged": true
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/probe-result.json",
+      "bytes": 714,
+      "sha256": "4DBD886ED3A03EAB2804BB6F50961D7C73BD109DC29740E7EC2B75F9FF8B74F5",
+      "unchanged": true
+    }
+  ],
+  "documents": [
+    {
+      "path": "README.md",
+      "prefixBytes": 2350,
+      "oldBytes": 170122,
+      "oldSha256": "D2AF30102A48DE31AAFB97FA627E0900B13B21CACB7589BCA130283432BA62FC",
+      "oldSuffixByteIdentical": true,
+      "newSha256": "5E697B755BA43F6808CC5A9A439A9147B843819B6244D2ADCADF01E6D9192C2B"
+    },
+    {
+      "path": "AGENTS.md",
+      "prefixBytes": 2350,
+      "oldBytes": 176407,
+      "oldSha256": "161032D0CA728AF24C57C31FB5A74F57FC9B6B5FF314C0F30A875FF5AC5C9D85",
+      "oldSuffixByteIdentical": true,
+      "newSha256": "3031B87475B2462933AB7CA71B9A59AE70A443495E9533B69FFA64825582C8B0"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/README.md",
+      "prefixBytes": 1554,
+      "oldBytes": 6659,
+      "oldSha256": "B8ED7057D28D5DC5EEA509292C5713C37EC98324444179F9974E5271C0DB9E51",
+      "oldSuffixByteIdentical": true,
+      "newSha256": "D52EC935538F121548B24DE3EB79405250F574A579F2C0822B1756F7C04DB89C"
+    }
+  ],
+  "knownRemaining": [
+    "Action enum string mapping, actual topic field assignment and final serialization remain unclosed",
+    "No proven RamFan1p5 inactive-mode single-field save preserving mode and profile selection",
+    "No proven atomic official expected-state write boundary or reliable save acknowledgment",
+    "Official global GPU handle correspondence and trusted Source not yet established",
+    "Driver-reported offsets do not by themselves prove physical application or map P-states to official modes",
+    "MainViewModel remains UnavailableOfficialOffsetSession with null store"
+  ],
+  "nextAction": {
+    "status": "requiresSeparateUserAuthorization",
+    "why": "User AGENTS forbids host tests by default and requires requesting special execution scope",
+    "scope": "One read-only NVAPI session: Initialize, EnumPhysicalGPUs, per valid handle GPUType/PCIIdentifiers/BusId/BusSlotId and one GetPstates20 V3, then Unload",
+    "noFallbackOrRetry": true,
+    "noSetOrGcuOrEcOrProcessMemory": true,
+    "exclusiveOutput": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe-result.json",
+    "plannedLaunch": {
+      "runtime": "C:/Users/Je/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe",
+      "args": [
+        "-I",
+        "-B",
+        "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\.tools\\official-read-investigation\\gcu-offset-access-2026-11-19\\gpu-channel-probe.py",
+        "--execute-read-only"
+      ],
+      "cwd": "D:/Tools/Codex/Codex Project/机械革命控制台-增强版/性能测算-模块",
+      "TEMP": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\.tools\\official-read-investigation\\gcu-offset-access-2026-11-19",
+      "TMP": "D:\\Tools\\Codex\\Codex Project\\机械革命控制台-增强版\\性能测算-模块\\.tools\\official-read-investigation\\gcu-offset-access-2026-11-19",
+      "executed": false
+    }
+  },
+  "independentReviews": {
+    "gpu": {
+      "record": "ui-channel-gpu-probe-review.json",
+      "conclusion": "未发现确定静态阻断",
+      "blockingIssues": [],
+      "reviewedInputHashesMatched": true,
+      "realEntryExecuted": false
+    },
+    "profile": {
+      "originalRecord": "ui-channel-profile-review.json",
+      "issue": "hardcoded instruction total and IL redecode wording",
+      "closedByReviewer": true,
+      "fixedScriptSha256": "4C4531C151F3B0B8EE1687B0A9B6CAC1650A7BBE82E92C3E96B763D77E3DC367",
+      "scriptRunByMainExitCode": 0
+    },
+    "reviewLimit": "GPU review compared supplied SDK record; actual driver compatibility/identity/application remain unverified"
+  },
+  "currentArtifactManifest": [
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-baseline.json",
+      "bytes": 20673,
+      "sha256": "88979AAACA2D59061CCE1573A7DA6E740B768A9CF30156CFD5BCE82B19041CC5"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-findings.md",
+      "bytes": 11010,
+      "sha256": "A68E3E513290DE308877944141286921F38EE138D7A3269DDFD6CDBD5D7EAAD7"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-green.json",
+      "bytes": 2053,
+      "sha256": "C2FFAABC04C168614B3423C7020284A28ECA175D2788FF8EEE72535DE68282B0"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-native.json",
+      "bytes": 100999,
+      "sha256": "DC38AE4D9B7BEB24698B6EA9A1B219E21A19936BBBA805813CB10F956F305FFE"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-native.txt",
+      "bytes": 31181,
+      "sha256": "7EA9BBAB367C85312D7EBE91FB8104A4ED2CE1A55F74A5336EC5C64EB51CDC25"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-parser.py",
+      "bytes": 2352,
+      "sha256": "112428FAD0FC4EB4E3187B1E27EB67617634CD3D64D571680525F65D27218644"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe-final.json",
+      "bytes": 3997,
+      "sha256": "CEB52306778E02E50D0AFAE4324B1D18B47E0AD4B6C503BE2775860D8E53F4ED"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe-green.json",
+      "bytes": 1976,
+      "sha256": "62245C6C47B3999604BA0464C0804F8B610BBA3BD0D2F975ED2E5321EB01497F"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe-main-verification.json",
+      "bytes": 2642,
+      "sha256": "000E091E91FE7B3A22DB351E7793875DDF6F741D102DD8D456D61AC8D69F5453"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe-red.json",
+      "bytes": 14800,
+      "sha256": "C5DCDFECFFE31A3ACDBB11701B0E6942F72F20481725D3D2B341E6BE49A9B18A"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe-tests.py",
+      "bytes": 11579,
+      "sha256": "BA81C864FE1D0FE0387B2305BB603A3C7C8A974D4D2DF53F38F4BEFED3A2B419"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe-verified.json",
+      "bytes": 2642,
+      "sha256": "F3BF32264D60ADCC08B0673E9A47F27E3CA8746C29DFECAEAB237620A2685392"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe.py",
+      "bytes": 7260,
+      "sha256": "3917E13F20A20ADFF160C09AB515F359B4B4E51C5552D907C49D6C4AE3F4C223"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-red.json",
+      "bytes": 35092,
+      "sha256": "AC062C39A254704E0831B8ED1B5C3F9415239788E4612ADC867C45197943260C"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-sdk.json",
+      "bytes": 6239,
+      "sha256": "E4615678A7A586E4DFD91F2ED16AC0D5C121C78DD7D118C652648937AFEC7C29"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-static.py",
+      "bytes": 7164,
+      "sha256": "6BA19A79A5AFBE7887F789C0F3BFF4865C6F2559D1724BED7809712059AF38FD"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-tests.py",
+      "bytes": 6473,
+      "sha256": "4458D51086B2E8257B6D31AC9CBAB99332AADB10142E5103C2533A0C24AA38B3"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-verification.json",
+      "bytes": 7775,
+      "sha256": "71CA3004B7FDB974327108341EABEF51057A513C61F3C9E805A48F52175BC6E6"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-verify.py",
+      "bytes": 6664,
+      "sha256": "D0A9E19FE892CA73D8DB12C4114D7B6AFA2BF04C37D390610A782D25C9EACE2B"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-findings.json",
+      "bytes": 3968,
+      "sha256": "D1A47640FA23B355ACD893D59C11EF0E9374F8109265DA4475D97F34F8DCB1AE"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-il.txt",
+      "bytes": 12793,
+      "sha256": "A11C3C762C16BEC3A7A591B60587C00FBE1DE3318EBEECE02A37EEBC716C31C2"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-literals.json",
+      "bytes": 820,
+      "sha256": "D1046F602A6CDD45DF386E84FEF892B8E79225546BB19EAF08CD7F2F52E2E7D5"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-metadata.json",
+      "bytes": 7504,
+      "sha256": "B84942935212B4B9C0C94BF21E98C56E1D025D37C6785A912C1DA9E75D37CCF2"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-metadata.ps1",
+      "bytes": 2963,
+      "sha256": "81BFAA18B6BBBA52D26A07A59186F13560DF9CFB74E42D4B28F3D3A49E57D7F7"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-read-il.ps1",
+      "bytes": 3571,
+      "sha256": "75B94CB40407335EF4EEAC99A41A20A82825F05DCC5E7A6A08EDF179B5D7D378"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-read-literals.ps1",
+      "bytes": 1274,
+      "sha256": "F19366B509E49D19E8C3358EE43E3901428B4175020D858AFB0500F5AF147988"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-recover.mjs",
+      "bytes": 1810,
+      "sha256": "CB375993605A4468BA51F8822DFAF12F331CE90F7154E636B70C8C931E055199"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-regions.json",
+      "bytes": 3579,
+      "sha256": "E3FA359FC9594BF644FB9008108135504828C741F5429B482EA9FD518C7F980A"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-verify.mjs",
+      "bytes": 5735,
+      "sha256": "4C4531C151F3B0B8EE1687B0A9B6CAC1650A7BBE82E92C3E96B763D77E3DC367"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-write-findings.json",
+      "bytes": 2930,
+      "sha256": "3F22B8E7349D118B1B18A3BBB60CA61AF557851DBF24EEAF93FA3F9F364D32E7"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-write-forwarder-il.txt",
+      "bytes": 526,
+      "sha256": "8289F48CFCED02C8A41A4815AD69FE25024B609109E359522542D7EB58E3ADF3"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-write-forwarder-read-il.ps1",
+      "bytes": 3049,
+      "sha256": "C2EB97C795EE4BDE8A322D5139B3C1E31D5CA737F23983A420F4C377C303880E"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-write-forwarder-recover.mjs",
+      "bytes": 1202,
+      "sha256": "A7B6D0D6E87301BE71D7A9DAEB5B3DBD943BAC27EE4386973064D7CAC036F826"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-write-forwarder-regions.json",
+      "bytes": 565,
+      "sha256": "A3A39C64543C5A0CC2703587B9B84856DAE969F904AA7510B853B63A7784FDEC"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-write-il.txt",
+      "bytes": 1801,
+      "sha256": "4EA96B78544CE4547C98B8E5E6BDDAFDEA766B37986AA2B7F458E19D02A6390C"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-write-metadata.json",
+      "bytes": 972,
+      "sha256": "37D78D4CD144AC85EC03878C0B48BD5BCB67BB929C77710BA6E6201DD639EA7D"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-write-metadata.ps1",
+      "bytes": 1834,
+      "sha256": "F45A66C9D63087CDB1FA38260DBB77B52FF9457B7B6E61D0AECC72AA05D8F691"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-write-read-il.ps1",
+      "bytes": 3130,
+      "sha256": "A43AE4001083FED66481B6EB2626C8B3586C58A14CA0A62950FE2F7DC1A8E393"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-write-recover.mjs",
+      "bytes": 1307,
+      "sha256": "F43000BDF6C7B9F6A5C7D8AB9E3BD54F9584998581FA9AFFE69E4DEF4E67E4C2"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/profile-channel-write-regions.json",
+      "bytes": 1039,
+      "sha256": "C180AA52CF8EDFA8FB4CB9187BE528AE4FBBD91BA07D660AFE46A528F8F299E2"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-app-types.json",
+      "bytes": 53663,
+      "sha256": "5D081B620CF4149A6AFA7A51A61FBCA7E4CF64B8A8F38ADB2A07B8F20160F0B1"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-baseline.json",
+      "bytes": 1270,
+      "sha256": "74AA59CD94E8586692D8AA296B8177DA85AA95EDFBA63DC4D16E7E8816D0562C"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-discovery.json",
+      "bytes": 35505,
+      "sha256": "019821E55DAB29224F3F3306F8D4079EC85AAD16C1E8761FF051C42732BD6674"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-findings.json",
+      "bytes": 5268,
+      "sha256": "0818BEC90DCF95816B06486E20C0583EA0DCBB9F6201CA84227FB2E87D53B0DE"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-findings.md",
+      "bytes": 2719,
+      "sha256": "49E66EC8171A4C648A191FF098ED4117D7A3EAD5F3DB95ECDA18F62AC263F18F"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions1.json",
+      "bytes": 19051,
+      "sha256": "7063822E4BEAE08A2A4F9A41D663024E4E910203C3BE9208593DB4FE2BCFA4B3"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions1.txt",
+      "bytes": 6038,
+      "sha256": "D543C4E8B03FEEF454C2A95255B21AFE15CDBCE4EAFE821CD590E60BC8DB32BF"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions2.json",
+      "bytes": 14735,
+      "sha256": "4CEE316E10D641A35DFCE7E4A8ACEE6D04A19DCFDE26D88E479B493DCF01ED03"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions2.txt",
+      "bytes": 4844,
+      "sha256": "342EF4EC2E0F1AA97E9DBD823C78A7E5AE017D3F14CCAA77A51E2EA7D8AF82B4"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions3.json",
+      "bytes": 63581,
+      "sha256": "B8E11FA457F84E10F8608AB1EE2D6C607CBBC54B5E133DED18AAF020DF6C0489"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions3.txt",
+      "bytes": 21062,
+      "sha256": "09E2CA660391A957403B7967B6CE24E0B0C84E3B194734BD8E64EE80BAF0A64E"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions4.json",
+      "bytes": 14030,
+      "sha256": "9D678D5EDA80116437F3643F7692B94CFB5A0829F6B007C58490EC3A6AA6EEBE"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions4.txt",
+      "bytes": 4559,
+      "sha256": "8B63D91972E0E920964CCEAAFA155B35E71E7C6A43061CA6BE45C8E4F5C65FFB"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions5.json",
+      "bytes": 19844,
+      "sha256": "41D7661CFDDC4B7E2780ADED946754AC98F4111C544FD1EA2767356EFCADCF83"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions5.txt",
+      "bytes": 6530,
+      "sha256": "D8BC384F0F3FF86C030D8EEC6340F0153EDADF9BEC5DC3CD5C83D53831189016"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions6.json",
+      "bytes": 24343,
+      "sha256": "1445107441D517BAC8E5EAA3811701C4221AA89232EC9856BFC396E125A66B35"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions6.txt",
+      "bytes": 7837,
+      "sha256": "DD26033DC658426F6131BCDC610704B965176EBB1BB19E32C37EC161CBE81227"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions7.json",
+      "bytes": 24002,
+      "sha256": "F723BADABABB3A8CB2AA2FD88C9D06AF34166B32DD7907AD2517DD352F9A0B9B"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions7.txt",
+      "bytes": 7922,
+      "sha256": "7980B132697A844531C139AF56D3F40954DD302A20E0503A99A4127BD5FD73B6"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions8.json",
+      "bytes": 2780,
+      "sha256": "35AA807FBC215A00E3B449246C5A1772C69E53A26A562E6DA714E003601B20C6"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-functions8.txt",
+      "bytes": 703,
+      "sha256": "EF6480C784E46692DE740FE3473368470B49B74D893CD1FFD088D957BEAA6F73"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-gpu-probe-review.json",
+      "bytes": 9496,
+      "sha256": "733C2176CCCBD1F0B572F9C6925C120F7B288DA52003D6143C67B6406109A8AF"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-investigate.py",
+      "bytes": 13795,
+      "sha256": "BC8F5743CF71522EFD08FFC30A61548CA8BC6F30BE0800B28BA532FA2D76BCDC"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-metadata.json",
+      "bytes": 34395,
+      "sha256": "40921C7E6FECA6D05BDF3E8AB1449FFCA9C5FD20E392D03EDD2304DA3F07DBB7"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-metadata2.json",
+      "bytes": 4387,
+      "sha256": "70E5E31E5783475571BAD96F0F90D2DD72F00F95FF79A8B2B8C44C653CDC3A36"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-metadata3.json",
+      "bytes": 5465,
+      "sha256": "6B7C3CDF03912870C77E88F197A9E8D929453B780920397703CE766812A811CA"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-metadata4.json",
+      "bytes": 4755,
+      "sha256": "DCB5D34B0536C30410A698E85F5E21B13F7B64C88536C69A9057B4EA3F8986FB"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-metadata5.json",
+      "bytes": 1953,
+      "sha256": "8BF70C4B79C608BC30203CF87CBBBDF3B8E6C17A54FAF38A8AC0B12CA8932CB4"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-native.py",
+      "bytes": 2492,
+      "sha256": "32592AFB2087F7C448E1DF6C56AB4F44FF0096433798B6A9CF53E86531FDDDA3"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-profile-review.json",
+      "bytes": 2192,
+      "sha256": "68FF3B98BC99CAE0820AFA76907C7CF0CECEEE996419AE6D8B192223C3E15208"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-reader.py",
+      "bytes": 882,
+      "sha256": "DBEE57FFEC5C69C0C91D7FEEBAB812CBD6FBBF5497E9FCE6381FFA4F04BB529A"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-scopes.json",
+      "bytes": 80571,
+      "sha256": "C644784568ECB3F8D6081088D51CB7CB860A7057E3E2990EBEF64B7C6CB39DA8"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-source-verification.json",
+      "bytes": 3319,
+      "sha256": "5570796F9EB1CD6CE62BB8899FEACA1778A3BC5160FBD2912A7CD8386969D538"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-tests.py",
+      "bytes": 3437,
+      "sha256": "51236BA9E2789AFF3850F24BA437F4FA20C2E6ACA5FA3353A6C6BB6040A534AA"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-topics.json",
+      "bytes": 4016,
+      "sha256": "1B31BD9074AA8CC21B9379EE767EB1714FF791FF3D317F329686336B868BC400"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-verification-tests.py",
+      "bytes": 1530,
+      "sha256": "4810998F3611B886296021F167AC672F507C474B0FC7E13DCAE122BE425393E9"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-verification.json",
+      "bytes": 8869,
+      "sha256": "626C4F91563023B3A746376C1314E6A414800A83C55A3B7C5BE82EE994CA7A90"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-channel-verify.py",
+      "bytes": 3019,
+      "sha256": "5C4675AEE6F139CE8C9EB9B0A65F680CE5019454BB0EA2AE4CC6D74DF6C55CA4"
+    },
+    {
+      "path": "README.md",
+      "bytes": 172472,
+      "sha256": "5E697B755BA43F6808CC5A9A439A9147B843819B6244D2ADCADF01E6D9192C2B"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 178757,
+      "sha256": "3031B87475B2462933AB7CA71B9A59AE70A443495E9533B69FFA64825582C8B0"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/README.md",
+      "bytes": 8213,
+      "sha256": "D52EC935538F121548B24DE3EB79405250F574A579F2C0822B1756F7C04DB89C"
+    },
+    {
+      "path": "docs/official-offset-real-channel-2026-11-20.md",
+      "bytes": 7570,
+      "sha256": "2B752E411A24DA3EE71A41DD42B3EDD3E3EEDD72DAA385104F6BC0899FD52E8A"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-20-official-offset-real-channel.md",
+      "bytes": 2349,
+      "sha256": "E403F2B3881497E857C7F2B2F9E7BB9720F0C72E340EF114108E04A74D93B597"
+    }
+  ],
+  "narrativeCorrectionsAfterSubagentSnapshots": [
+    "ui-channel-findings.md corrected stop attribution to main-thread scope limit and documented profile-review closure"
+  ]
+}

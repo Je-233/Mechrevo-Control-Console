@@ -1,0 +1,948 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-11-19T16:38:06.774Z",
+  "status": "full_original_offset_design_retained_static_sender_service_and_gpu_gaps_located_product_not_fixed",
+  "scope": "本轮仅有界离线追踪官方界面发送端、服务档案路由和GPU读回ABI，用户保留完整三档编辑设计；本轮不重复真实查询或新增产品接线",
+  "source": {
+    "path": "C:/Program Files/OEM/机械革命电竞控制台/UniwillService/MyControlCenter/GCUService.exe",
+    "sha256": "6D310D08F5BFE852C430A0562035591057950672BEFEFCB9FBF25CC8A8F18BCE",
+    "mode": "file bytes and PE metadata only; no official assembly execution or process memory read"
+  },
+  "staticRecovery": {
+    "methodCount": 4,
+    "decoded": 4,
+    "failures": 0,
+    "allBranchTargetsValid": true,
+    "methods": [
+      {
+        "token": "0x0600139A",
+        "name": "MyControlCenter.MyFan.MyFanManager_RamFan1p5::UserSet_Mode_Detail",
+        "codeSize": 14541
+      },
+      {
+        "token": "0x060013AA",
+        "name": "MyControlCenter.MyFan.MyFanManager_RamFan1p5::WriteProfileToJson",
+        "codeSize": 90
+      },
+      {
+        "token": "0x060013AE",
+        "name": "MyControlCenter.MyFan.MyFanManager_RamFan1p5::CheckInvalidParameter",
+        "codeSize": 133
+      },
+      {
+        "token": "0x0600086F",
+        "name": "GCUService.MyFan.Overclocking.GpuFeatures::SetGpuCoreFreqOffsetValue",
+        "codeSize": 120
+      }
+    ]
+  },
+  "tests": {
+    "mainThreadRerun": [
+      {
+        "path": ".tools/official-read-investigation/gcu-auth-status-2026-11-19/MqttStatus.Tests.ps1",
+        "passed": 29,
+        "failed": 0,
+        "exitCode": 0,
+        "kind": "pure memory"
+      },
+      {
+        "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/OffsetProbe.Tests.ps1",
+        "passed": 12,
+        "failed": 0,
+        "exitCode": 0,
+        "kind": "pure memory and fake boundaries"
+      }
+    ],
+    "total": 41,
+    "probeRedBeforeImplementation": {
+      "passed": 0,
+      "failed": 11,
+      "exitCode": 1,
+      "reason": "missing Invoke-GcuOffsetProbeCore"
+    },
+    "integrationRedBeforeStringCompatibility": {
+      "passed": 11,
+      "failed": 1,
+      "exitCode": 1,
+      "reason": "MQTT invalid optional integer status"
+    },
+    "workerReportedStringFixtureRed": {
+      "passed": 27,
+      "failed": 2,
+      "exitCode": 1
+    },
+    "powerShellAstFiles": 6,
+    "powerShellAstErrors": 0,
+    "buildRun": false,
+    "productTestsRun": false,
+    "reasonNoBuild": "Only standalone PowerShell evidence/query helpers and documentation changed; App/Core and Dev switch source unchanged.",
+    "phase": "previous_static_preparation_main_thread_independent_rerun",
+    "rerunInThisDocumentationUpdate": false,
+    "note": "41 项为前阶段主线程独立重跑：29/29 状态解析、12/12 探针替身/内存集成；6 份 PowerShell 语法核对也属前阶段，本次未重新运行测试、构建或语法检查。"
+  },
+  "reviews": [
+    {
+      "agentId": "01a1f485-c921-76b1-b8a6-5703728a1090",
+      "scope": "Probe/OffsetProbe/tests, status parser and newly restored method claims",
+      "mode": "independent read only",
+      "blockingIssues": 0,
+      "limits": "No script or test rerun by reviewer; existing dispatch/profile/status claims not independently revalidated in appended static review"
+    },
+    {
+      "agentId": "01a1f497-1dfe-72a3-8eed-2a2d87802e2b",
+      "scope": "Existing offset/profile save, application and Expected evidence",
+      "mode": "read only existing IL and documentation",
+      "result": "Confirmed gaps in reviewed methods; no whole-service absence claim; two metadata candidates then inspected separately"
+    },
+    {
+      "agentId": "01a1f4cd-c337-7221-8c2e-b4ffa88d3dcb",
+      "mode": "independent_read_only_source_bytes_and_existing_iced_redecode",
+      "blockingIssues": 0,
+      "functions": 7,
+      "instructions": 4437,
+      "sourceHashesMatch": true,
+      "scope": "Local UI native chain only; includes conditional send branch, not final topic/serializer/enum9 mapping."
+    }
+  ],
+  "sourceHashes": [
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/Probe.ps1",
+      "sha256": "C89F0821E7F43CEB26B79456EE471C0C8FBC58F055A1B79D1F141D8E610E8667"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/OffsetProbe.ps1",
+      "sha256": "196C1004588A97AD2987CA5D87CC49C4364C01C3F460021EEBBF3CA3A29B7C9A"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/OffsetProbe.Tests.ps1",
+      "sha256": "28E6477AB0AC9DB0A5B5418B5220E5FD082B7224F9C0228385D4278566521259"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-auth-status-2026-11-19/MqttStatus.ps1",
+      "sha256": "83F0D9620C6A7D54228F56F99506850E41DC84CBB48A9B87928204168E38B860"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-auth-status-2026-11-19/MqttStatus.Tests.ps1",
+      "sha256": "6D79872ED6F0E34BF06C4C005A08F4592E7199B6B49116ABC84A5D48B53181F4"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/offset-il.txt",
+      "sha256": "90BE99B67D9A72CC96F9EDEB0E8C59E1B0AAAA57A509BE4161E6507087812E8A"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/offset-literals.json",
+      "sha256": "79DC14E1747646CE7CF8EB3CF49F73BCD5B03798118DFE42890106455D3EE4DB"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/offset-regions.json",
+      "sha256": "121D17E8D176E56AEEF776E09E60863027B855E8D16959941514C4697C0E73E6"
+    }
+  ],
+  "unchangedDevCode": [
+    {
+      "path": "src/PerformanceTuner.App/MainViewModel.cs",
+      "sha256": "472611AB8D05CF8E83907B6516CA7B8C1D0B2520599AC1B6124804C240440D28",
+      "matchesPrevious": true
+    },
+    {
+      "path": ".tools/ui-check/gcu-mode-switch/MqttMode.ps1",
+      "sha256": "C6728AD5F5243E25989C5C8228423D798B30ADB68E2ACC4A1E373578D34FD985",
+      "matchesPrevious": true
+    },
+    {
+      "path": ".tools/ui-check/gcu-mode-switch/Preflight.ps1",
+      "sha256": "5F76FF9BB095AA7A2BC8530F98DB79A61A670BC5299958C479A0538122030BA9",
+      "matchesPrevious": true
+    }
+  ],
+  "historicalTails": [
+    {
+      "path": "README.md",
+      "sha256": "82B2228DCC9C1684FDB673A36AE564463F7B5C931164105A7C1C69BC5509BD7B"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "A489CDDB3E22D37F15D977376D4045829680C21371BBCCF0E23CFCF247AB1564"
+    }
+  ],
+  "runtimeActionsThisStage": {
+    "executedBy": "main_thread",
+    "probeExecuted": true,
+    "gcuConnected": true,
+    "getStatusCommandCount": 1,
+    "modeSwitch": false,
+    "parameterWrite": false,
+    "ecRead": false,
+    "hardwareRead": false,
+    "hardwareWrite": false,
+    "driverCall": false,
+    "processMemoryRead": false,
+    "evidence": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/probe-result.json",
+    "reportedExitCode": 0,
+    "exitCodeSource": "main_thread_report; probe-result.json contains no exit code",
+    "scope": "Historical authorized single probe from the previous stage; currentOfflineInvestigation has this turn's actions."
+  },
+  "pending": [
+    "Current profile binding, raw-value unit/range equivalence to product MHz contract, and separate Office/Gaming offsets",
+    "Disk-save and actual hardware-application confirmation; notifications and atomic expected-state equivalence",
+    "Trusted local Source/store, compliant fresh session/token/ConcurrencyVerified snapshots and real adapter",
+    "Any later real write validation requires an explicitly defined scope"
+  ],
+  "notes": [
+    "cached service fields are not hardware or save confirmation",
+    "No product adapter enabled or offset failure hidden",
+    "No commit, push, outside worktree, new package, or new tool installation",
+    "OperatingMode raw value 2 is Turbo（狂飙）; GPU offset 150 is current Turbo/currentProfile only.",
+    "Source hash matches are file checks, separate from the previous 41 offline cases.",
+    "Current turn: static UI/service/GPU byte evidence only; the previous single probe is historical and preserved. Full original product scope retained."
+  ],
+  "staticPreparationRecordedAt": "2026-11-19T16:06:55.894Z",
+  "reviewsScope": "保留前阶段独立静态审查记录；另一代理当前协议只读复核未在本次文档同步中宣告完成。",
+  "sourceHashesScope": "原 8 项静态证据/源码哈希；主线程本次已独立回读核对均匹配，详见 postProbeFileChecks，不表示重跑测试。",
+  "unchangedDevCodeScope": "前阶段静态准备时与当时基线比较的历史记录；本次未重跑产品验证。",
+  "historicalTailsScope": "前阶段记录的历史尾哈希保持；本次前置新节后，原根文档完整字节哈希见 documentationUpdate.preservedRootDocuments。",
+  "runtimeActionsBeforeLivePermission": {
+    "officialGuiStarted": false,
+    "probeExecuted": false,
+    "gcuConnected": false,
+    "hostProcessQuery": false,
+    "portQuery": false,
+    "registryQuery": false,
+    "driverCall": false,
+    "hardwareWrite": false,
+    "processMemoryRead": false
+  },
+  "liveProbe": {
+    "authorization": {
+      "userText": "允许",
+      "confirmedAndExecutedBy": "main_thread",
+      "scope": "One GETSTATUS with fixed official file/version/hash, listener/client ownership, Registry64 CustomizeTarget/AppType and in-memory registered-identity gate; no settings/mode commands, EC/driver/process-memory reads, load or retry"
+    },
+    "evidencePath": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/probe-result.json",
+    "evidenceSha256": "4DBD886ED3A03EAB2804BB6F50961D7C73BD109DC29740E7EC2B75F9FF8B74F5",
+    "startedAt": "2026-11-20T00:14:23.40811+08:00",
+    "finishedAt": "2026-11-20T00:14:25.6175185+08:00",
+    "result": {
+      "schemaVersion": 1,
+      "code": "cached_status_received",
+      "queryAttempted": true,
+      "authenticated": true,
+      "queryHandshakeCompleted": true,
+      "stateSource": "official_service_cached_profile",
+      "hardwareVerified": false,
+      "writable": false,
+      "OperatingMode": 2,
+      "GamingProfileIndex": 0,
+      "OfficeProfileIndex": 0,
+      "TurboProfileIndex": 0,
+      "GPU_CoreClockOffset": 150,
+      "GPU_CoreClockOffsetMaximum": 200,
+      "GPU_CoreClockOffsetMinimum": 0
+    },
+    "modeMapping": {
+      "kind": "service_OperatingMode",
+      "mapping": {
+        "0": "Office",
+        "1": "Gaming",
+        "2": "Turbo"
+      },
+      "observedRawValue": 2,
+      "observedLabel": "Turbo",
+      "observedDisplayName": "狂飙",
+      "sources": [
+        {
+          "path": ".tools/ui-check/gcu-mode-switch/Preflight.ps1",
+          "line": 97
+        },
+        {
+          "path": ".tools/ui-check/gcu-mode-switch/MqttMode.ps1",
+          "line": 98
+        },
+        {
+          "path": ".tools/official-read-investigation/gcu-auth-status-2026-11-19/mode-label-correction.json",
+          "jsonKey": "serviceOperatingMode",
+          "note": "Historical Game label is Gaming in Dev code"
+        }
+      ],
+      "correction": "主线程已向用户更正此前“游戏”的口误；原始 OperatingMode=2 不改"
+    },
+    "offsetScope": "GPU_CoreClockOffset=150 belongs only to this frame current Turbo/currentProfile. All three ProfileIndex values are 0; this does not establish 150 for all modes. Office/Gaming offsets remain unknown.",
+    "limits": [
+      "Service cache only; not disk-save or hardware-application confirmation",
+      "No atomic expected-state/fresh-session/token guarantee established",
+      "Raw evidence unchanged"
+    ]
+  },
+  "postProbeFileChecks": {
+    "kind": "file_readback_and_hash_only_not_test_rerun",
+    "probeResult": {
+      "sha256": "4DBD886ED3A03EAB2804BB6F50961D7C73BD109DC29740E7EC2B75F9FF8B74F5",
+      "mainThreadMatch": true,
+      "documentationWorkerMatch": true
+    },
+    "previousSourceHashes": {
+      "checkedBy": "main_thread",
+      "total": 8,
+      "matched": 8,
+      "allMatch": true
+    },
+    "offlineTestsRerun": false
+  },
+  "productGaps": {
+    "fixed": false,
+    "adapterWiringChangedByThisUpdate": false,
+    "store": {
+      "value": null,
+      "path": "src/PerformanceTuner.App/MainViewModel.cs",
+      "line": 42
+    },
+    "officialOffsetSession": {
+      "value": "UnavailableOfficialOffsetSession",
+      "path": "src/PerformanceTuner.App/MainViewModel.cs",
+      "line": 46
+    },
+    "canEditOffset": {
+      "path": "src/PerformanceTuner.App/MainViewModel.cs",
+      "line": 114,
+      "requires": "Trusted _store.Source and existing edit/recovery/run gates plus eligible offset view"
+    },
+    "guard": {
+      "path": "src/PerformanceTuner.Core/OfficialOffsetContracts.cs",
+      "line": 99,
+      "invokedBy": {
+        "path": "src/PerformanceTuner.Core/OffsetSyncCoordinator.cs",
+        "line": 534
+      },
+      "requires": [
+        "Valid Evidence for requested mode and known ActualMode",
+        "IsFresh",
+        "Valid SessionId and StateToken",
+        "ConcurrencyVerified",
+        "Confirmed MHz range containing offset"
+      ]
+    },
+    "note": "A single cached status cannot satisfy the guard or enable editing by replacing one class."
+  },
+  "documentationUpdate": {
+    "allowedWriteSet": [
+      "README.md",
+      "AGENTS.md",
+      "docs/official-offset-access-2026-11-20.md",
+      "docs/official-offset-access-2026-11-20-verification.json",
+      "docs/superpowers/plans/2026-11-19-official-offset-access.md",
+      ".tools/official-read-investigation/gcu-offset-access-2026-11-19/README.md"
+    ],
+    "testsRun": false,
+    "buildRun": false,
+    "probeExecuted": false,
+    "hostOrServiceQueriesPerformed": false,
+    "productWiringChanged": false,
+    "commit": false,
+    "push": false,
+    "worktreeCreated": false,
+    "preservedRootDocuments": [
+      {
+        "path": "README.md",
+        "method": "prepend_new_section_and_preserve_entire_previous_document_as_exact_suffix",
+        "originalByteLength": 167300,
+        "sha256": "4A8BF732A4A5BB3C62F5F039DAAC92B64E3233F096C7C19ABB2874B79253B6C6",
+        "prefixByteLength": 2822
+      },
+      {
+        "path": "AGENTS.md",
+        "method": "prepend_new_section_and_preserve_entire_previous_document_as_exact_suffix",
+        "originalByteLength": 173585,
+        "sha256": "E2DD9643C8D907A95EC8316304CDC4DFE4787C15B658648364F00C35872128AB",
+        "prefixByteLength": 2822
+      }
+    ],
+    "finalizedBy": "main_thread",
+    "currentStageScope": "Current offline file investigation; historical runtimeActionsThisStage describes the previous single authorized probe.",
+    "productTestsRun": false,
+    "productBuildRun": false,
+    "docReviewPending": false,
+    "currentDocumentPaths": [
+      "README.md",
+      "AGENTS.md",
+      "docs/official-offset-access-2026-11-20.md",
+      "docs/official-offset-access-2026-11-20-verification.json",
+      "docs/superpowers/plans/2026-11-19-official-offset-access.md",
+      ".tools/official-read-investigation/gcu-offset-access-2026-11-19/README.md"
+    ]
+  },
+  "pairedProfileStaticRecovery": {
+    "sourceSha256": "6D310D08F5BFE852C430A0562035591057950672BEFEFCB9FBF25CC8A8F18BCE",
+    "methods": [
+      {
+        "token": "0x06001397",
+        "name": "SetPairedProfileIndex",
+        "bytes": 681,
+        "matches": true,
+        "allBranchTargetsValid": true
+      },
+      {
+        "token": "0x060013A4",
+        "name": "RefreshMode",
+        "bytes": 516,
+        "matches": true,
+        "allBranchTargetsValid": true
+      }
+    ],
+    "methodCount": 2,
+    "decodeFailures": 0,
+    "officialAssemblyExecuted": false,
+    "serviceQueryPerformed": false,
+    "mainThreadRegionComparison": {
+      "matches": 2,
+      "total": 2,
+      "fileWrites": false
+    },
+    "mainThreadSyntax": {
+      "powerShellAstErrors": 0,
+      "nodeCheckExitCode": 0
+    },
+    "conclusions": [
+      "SetPairedProfileIndex reapplies current profile for zero argument; nonzero changes GamingProfileIndex and reapplies Gaming profile. It does not provide non-active single-field saving without selection changes.",
+      "RefreshMode resets multiple CPU/GPU/fan/profile fields, including core offset to zero; it is not a single-field persistent save endpoint.",
+      "Neither candidate closes saved/applied/atomic Expected evidence gaps; uninvestigated service entries remain unknown."
+    ],
+    "sourceHashes": [
+      {
+        "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/recover-paired-profile.mjs",
+        "sha256": "51823AD75D2C38FCEA2550B0FB4691843DFC3838DB92F303810395FB20A3C862"
+      },
+      {
+        "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/Read-PairedProfileIL.ps1",
+        "sha256": "EA45B9036022B32B480C01FC9A01BA9AE32D2293879E908B9F9458BC19E1DC55"
+      },
+      {
+        "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/paired-profile-regions.json",
+        "sha256": "D03DDAFDB3235FD039AD3F08E4C10D6B17347FB7A08A014A5870CA2E9AB16744"
+      },
+      {
+        "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/paired-profile-il.txt",
+        "sha256": "DD312F52DF307CBF3A62003374AC720A32A033317B7DF10953541D6D8A8D2113"
+      }
+    ]
+  },
+  "finalMainThreadVerification": {
+    "recordedAt": "2026-11-19T17:33:44.861Z",
+    "jsonParsed": true,
+    "newEvidenceFilesHashed": 50,
+    "delegatedArtifactHashesChecked": 36,
+    "allDelegatedHashesMatch": true,
+    "preservedPriorFilesChecked": 15,
+    "allPreservedFileHashesMatch": true,
+    "officialSourceIdentitiesRechecked": 3,
+    "uiSourceFunctionsCompared": 7,
+    "serviceMethodRegionsCompared": 18,
+    "gpuRangesCompared": 10,
+    "rootHistoricalChecks": [
+      {
+        "path": "README.md",
+        "historyBytes": 167300,
+        "matches": true
+      },
+      {
+        "path": "AGENTS.md",
+        "historyBytes": 173585,
+        "matches": true
+      }
+    ],
+    "originalProbeEvidencePreserved": true,
+    "rootHistoricalFullDocumentSuffixesPreserved": true,
+    "powerShellSyntaxFiles": 10,
+    "powerShellAstErrors": 0,
+    "nodeSyntaxFiles": 4,
+    "nodeSyntaxErrors": 0,
+    "pythonSyntaxFiles": 3,
+    "pythonAstErrors": 0,
+    "independentUiReviewBlockingIssues": 0,
+    "appCoreBuildOrTestsRerun": false,
+    "currentTurnReadOnlyQueryCount": 0,
+    "cumulativeAuthorizedProbeCount": 1,
+    "parameterWritesPerformed": false,
+    "hostHardwareTestsPerformed": false,
+    "productFixed": false
+  },
+  "productScopeProposal": {
+    "status": "not_adopted_full_original_design_retained",
+    "reportPath": "docs/official-offset-access-2026-11-20.md",
+    "scope": "current active mode only; one known official field command; separate unconfirmed save/application states",
+    "missingGuarantees": [
+      "non-active background save",
+      "service-side atomic Expected check",
+      "independent save/application proof"
+    ],
+    "realWritePermissionGranted": false,
+    "implemented": false
+  },
+  "productScopeDecision": {
+    "status": "user_confirmed_full_original_design",
+    "nonActiveModeSaveWithoutSelectionOrHardwareSwitch": true,
+    "separateSavedAndHardwareAppliedConfirmation": true,
+    "trustedStoreAndExpectedStateChecksRetained": true
+  },
+  "currentOfflineInvestigation": {
+    "startedAfterExistingProbe": true,
+    "serviceQueries": 0,
+    "parameterWrites": 0,
+    "hostTests": false,
+    "hardwareCalls": false,
+    "processMemoryRead": false,
+    "uiFunctions": 7,
+    "serviceMethods": 18,
+    "gpuNewRanges": 4,
+    "gpuReusedRanges": 6,
+    "productWiringChanged": false,
+    "filesInsideWorkspaceOnly": true,
+    "recordedAt": "2026-11-19T17:25:56.586Z",
+    "scriptSyntax": {
+      "mainThreadPowerShellFiles": 10,
+      "powerShellAstErrors": 0,
+      "nodeFiles": 4,
+      "nodeExitCodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "pythonFiles": 3,
+      "pythonAstErrors": 0
+    },
+    "staticScopeConcluded": true,
+    "productFixed": false
+  },
+  "uiSenderStaticRecovery": {
+    "sourceSha256": "1DFDEF17B561D6A461DCC5CDF79182878D725504714DE26417A082AAF6C035C4",
+    "functions": 7,
+    "bytes": 21403,
+    "instructions": 4437,
+    "mainThreadIndependentChecks": [
+      {
+        "label": "offset_property_setter",
+        "hashMatches": true,
+        "bytesMatch": true,
+        "internalBranchBoundariesValid": true,
+        "exactRuntimeRange": true
+      },
+      {
+        "label": "offset_setter_direct_caller",
+        "hashMatches": true,
+        "bytesMatch": true,
+        "internalBranchBoundariesValid": true,
+        "exactRuntimeRange": true
+      },
+      {
+        "label": "offset_anonymous_format_1",
+        "hashMatches": true,
+        "bytesMatch": true,
+        "internalBranchBoundariesValid": true,
+        "exactRuntimeRange": true
+      },
+      {
+        "label": "offset_anonymous_format_2",
+        "hashMatches": true,
+        "bytesMatch": true,
+        "internalBranchBoundariesValid": true,
+        "exactRuntimeRange": true
+      },
+      {
+        "label": "slider_name_dispatch_candidate",
+        "hashMatches": true,
+        "bytesMatch": true,
+        "internalBranchBoundariesValid": true,
+        "exactRuntimeRange": true
+      },
+      {
+        "label": "anonymous_request_constructor",
+        "hashMatches": true,
+        "bytesMatch": true,
+        "internalBranchBoundariesValid": true,
+        "exactRuntimeRange": true
+      },
+      {
+        "label": "request_forwarder",
+        "hashMatches": true,
+        "bytesMatch": true,
+        "internalBranchBoundariesValid": true,
+        "exactRuntimeRange": true
+      }
+    ],
+    "stringChecks": 4,
+    "review": {
+      "agentId": "01a1f4cd-c337-7221-8c2e-b4ffa88d3dcb",
+      "mode": "independent_read_only_source_bytes_and_existing_iced_redecode",
+      "blockingIssues": 0,
+      "functions": 7,
+      "instructions": 4437,
+      "sourceHashesMatch": true,
+      "scope": "Local UI native chain only; includes conditional send branch, not final topic/serializer/enum9 mapping."
+    },
+    "sendConditional": true,
+    "missing": [
+      "enum9 exact string mapping",
+      "actual topic",
+      "final serializer",
+      "save/application/Expected guarantees"
+    ]
+  },
+  "serviceProfileRouteStaticRecovery": {
+    "sourceSha256": "6D310D08F5BFE852C430A0562035591057950672BEFEFCB9FBF25CC8A8F18BCE",
+    "methods": 14,
+    "ilBytes": 7508,
+    "mainThreadRegionComparison": {
+      "matched": 14,
+      "total": 14
+    },
+    "decodeChecks": [
+      {
+        "file": "service-profile-route-il.txt",
+        "completeMethods": 9,
+        "allBranchTargetsValid": true
+      },
+      {
+        "file": "service-profile-route-followup-il.txt",
+        "completeMethods": 5,
+        "allBranchTargetsValid": true
+      }
+    ],
+    "topLevelTopics": 14,
+    "ramFanActions": 17,
+    "otherSubroutesExhausted": false,
+    "findings": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-findings.txt"
+  },
+  "gpuReadbackStaticRecovery": {
+    "sourceSha256": "28B7C6889EB45E0D62C07B293958F145F794A060056C5D48D96E67087A320FB5",
+    "newRanges": 4,
+    "newBytes": 380,
+    "newInstructions": 85,
+    "previousRanges": 6,
+    "mainThreadByteChecks": [
+      {
+        "startRva": 29600,
+        "endRva": 29823,
+        "matches": true
+      },
+      {
+        "startRva": 1643952,
+        "endRva": 1643985,
+        "matches": true
+      },
+      {
+        "startRva": 11168,
+        "endRva": 11455,
+        "matches": true
+      },
+      {
+        "startRva": 7584,
+        "endRva": 7625,
+        "matches": true
+      },
+      {
+        "startRva": 7625,
+        "endRva": 7760,
+        "matches": true
+      },
+      {
+        "startRva": 7760,
+        "endRva": 7779,
+        "matches": true
+      },
+      {
+        "startRva": 1645668,
+        "endRva": 1645877,
+        "matches": true
+      },
+      {
+        "startRva": 1645616,
+        "endRva": 1645668,
+        "matches": true
+      },
+      {
+        "startRva": 1646168,
+        "endRva": 1646281,
+        "matches": true
+      },
+      {
+        "startRva": 1647536,
+        "endRva": 1647542,
+        "matches": true
+      }
+    ],
+    "offlineEvidenceAssertions": {
+      "passed": 16,
+      "failed": 0,
+      "source": "gpu-readback-abi-verification.json; delegated stage, independently reviewed bytes by main thread"
+    },
+    "conclusion": "Final core query failure status can reach a true exit; normal return tail closed, still not a reliable hardware confirmation source",
+    "findings": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-readback-abi-findings.json"
+  },
+  "currentStaticEvidenceHashes": [
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-readback-abi-baseline.json",
+      "bytes": 7248,
+      "sha256": "76088F243A9BCBE608D319E19BA7A1111A0AF97E30D4A433F19B93207978C44D"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-readback-abi-findings.json",
+      "bytes": 8121,
+      "sha256": "B298883DA48AF9226FE7B32EEC9D1C4F086479171CA436C8089DD8A2339E82FE"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-readback-abi-managed.json",
+      "bytes": 6878,
+      "sha256": "20145ED4ED3AB4E1A3C4D0FCE1FCC56F96DA55644035727E33ECE0E7F692E661"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-readback-abi-managed.ps1",
+      "bytes": 6767,
+      "sha256": "931F425785CA127EE78178C5DC9E5CFA103A0926B7383B25C67894211620E7C9"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-readback-abi-native.json",
+      "bytes": 33885,
+      "sha256": "B05EABE055F4176986129B6DF5FB61949883071A2408C7529C4B5D7DCD5C9FC7"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-readback-abi-native.py",
+      "bytes": 11071,
+      "sha256": "8F0F75A3E9E76B0A27AFB90311D0284BE8BD02637DD68CA09818318FF731BD16"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-readback-abi-native.txt",
+      "bytes": 11713,
+      "sha256": "FEF20FA13232BFDB260C811BAFF8296265857DB98BFE0318420B0400A5687ED7"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-readback-abi-verification.json",
+      "bytes": 4787,
+      "sha256": "22AD9CA1540554263D7AD15BBC2A0B58A4E5A44ABFBAFCF99E3C0DAB9949B225"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-readback-abi-verify.py",
+      "bytes": 10390,
+      "sha256": "49380432F139D6DB20B576B5C5ED40421D230458BB320EC089472BB23028FEAD"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-findings.txt",
+      "bytes": 8346,
+      "sha256": "60B1C7E98ABCDFE3AB5A1E865243CC0A0CABB332A4D269E05A0CE9A645C19308"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-followup-il.txt",
+      "bytes": 14195,
+      "sha256": "132239CA7B1758C5A973CAFD716E60E084E6DB15A2EB7465C1423B11CA7A4194"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-followup-metadata.json",
+      "bytes": 30799,
+      "sha256": "FE729826DF6AB3A9455727FCF29309952A03B5117FD1F486DCFC196DE54544BF"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-followup-metadata.ps1",
+      "bytes": 730,
+      "sha256": "F0AB2597DB065CC96BBBA015314C4A5B559785B72A1FAF0EF3B4C855206BE44C"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-followup-read-il.ps1",
+      "bytes": 3524,
+      "sha256": "2338EDCA9A42EEFFAE5F8F00C4CF1E9B62ED2D79E3D11737D3DDA05A02DBDA71"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-followup-recover.mjs",
+      "bytes": 1582,
+      "sha256": "A0BE528DB064528B606AFDD5BD5CC84622AA443249132BC68BDA1913DFD845DF"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-followup-regions.json",
+      "bytes": 3271,
+      "sha256": "EB651CF23460D2E4BAD126E24FA8AC069150C6C43A996D9720C2D73F3F845D77"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-il.txt",
+      "bytes": 101814,
+      "sha256": "9FAAE9AE315958898CD02D96E30449C2B89CE9531FB87B12796D16C489D5C1A0"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-literals.json",
+      "bytes": 86551,
+      "sha256": "32E9B59CA02391630CB31117D2B0C50B9E5A4A6D7728D13A3A26CE47280FF30F"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-metadata.json",
+      "bytes": 189974,
+      "sha256": "BDD16999015088E2A3B07A6F65DE07FA03E1F5AC8510352B79F2D53DA408D0B0"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-metadata.ps1",
+      "bytes": 2974,
+      "sha256": "BA464A9684264762CA83794762A308D5BCDD9A70E8BD7DD4397283EE007BF3BD"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-read-il.ps1",
+      "bytes": 3989,
+      "sha256": "BCDCC8CE88D038C5C61FCA45BA753B8A43AFFF5E1CF88AC9D5758C9C3AE23908"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-read-literals.ps1",
+      "bytes": 2465,
+      "sha256": "DF1BF19EFCD672441A1844C23B1E01E1F8F9253FDC30D329CEE0A42A4B196339"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-recover.mjs",
+      "bytes": 2112,
+      "sha256": "96640369193E56091A1E5F0FF27DCDBFD68DC29DE02BA95E63ED7F26453C906C"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-regions.json",
+      "bytes": 16703,
+      "sha256": "B72B51DC9A13A373B62C2F3B7092E1A548CCA9803FF55FF945332ABB11F29BAB"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-profile-route-verification.json",
+      "bytes": 9631,
+      "sha256": "CDD2129C23980D2FA8AAF14CAF6EF2781B71BF4A917ADD3ABB2237051E3FABDC"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-entry-il.txt",
+      "bytes": 1693,
+      "sha256": "0A05429D68627E092BB67110ECF76DB64FEF0AEA1F471EC4F4B485BD043AE16B"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-entry-read-il.ps1",
+      "bytes": 3114,
+      "sha256": "AC9F472E5C653AEAF04D3606A115F2AF5C4E83635437937B9E68E32CD9556D56"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-entry-recover.mjs",
+      "bytes": 1133,
+      "sha256": "289357C3D977C55643643115A5BB11D95191F645FD6AD5FDFE9BB23595C23FFA"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-entry-regions.json",
+      "bytes": 809,
+      "sha256": "C7E6D13365D56C9F102033C0BFC85A7F5735AB126B01571622DBD916D15FCDC8"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-findings.txt",
+      "bytes": 19282,
+      "sha256": "2A2F93BF2DDE409468FC97A5669410B47C9D78F739F47DEB107CE46594047302"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-literals.json",
+      "bytes": 20037,
+      "sha256": "5B08E26387B3CBCBF8E2F92E6BBE2BC9B5BF83F933087AF360A5CEBB3EFED19F"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-metadata.json",
+      "bytes": 87015,
+      "sha256": "45EF159C41D5C7AAC5CA3E79E56D95303095998F4245688B48D9214DD57757C4"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-metadata.ps1",
+      "bytes": 2233,
+      "sha256": "43F1E09972A249621E9CEA33B035EA7DD80317A8A6A81CC952C917A26D6E1883"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-read-literals.ps1",
+      "bytes": 1770,
+      "sha256": "FB2193798570A32ED9FBA6366014DD601BEC6A330A3CFE87066BA60C952438BB"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-receiver-il.txt",
+      "bytes": 59755,
+      "sha256": "905A6899C37A3D21C4A5D70900D38D8B1E1F1300F7705058A4751069D9B69798"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-receiver-read-il.ps1",
+      "bytes": 3145,
+      "sha256": "97BF540DED832B4511C970FB5B8B487B70D29855AAF0622E81763B38795A255C"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-receiver-recover.mjs",
+      "bytes": 1161,
+      "sha256": "874008EA2CFD80B8ECA71F7462B00E1AF553ECF3DB9C271730D9CDE5361C892D"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-receiver-regions.json",
+      "bytes": 10455,
+      "sha256": "7876AB4C3C5C499BEC1BD63F7CA0C23CBE6B31C9B0C4E624175418188F8A6AE8"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-verification.json",
+      "bytes": 52332,
+      "sha256": "01FFE090865EE947F0FD40A7B3A1A325FA3630C3B6465280C261A71AAA9D7DE3"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-offset-send-findings.json",
+      "bytes": 7020,
+      "sha256": "D2ECBC1C7CB5990C126D81CFEE141D54B568C336CB5310CC2680CDE4FA536423"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-offset-send-reader.py",
+      "bytes": 2521,
+      "sha256": "FBA313F6B60FBFB42A4363EA11BB2A12D0D7D983BD31DD12E4E628D9593F1653"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-offset-send-stage1.json",
+      "bytes": 146896,
+      "sha256": "86C7FBD3114D22A69C3A11E60F83D51E458497BC5F460EABAF03EFE3D21DF81E"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-offset-send-stage1.txt",
+      "bytes": 46846,
+      "sha256": "D5267FC0FEA3D1E0E2FC2F187C48B8F3B6A73F0887DB4DBB872B2BD9546EC0DB"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-offset-send-stage2.json",
+      "bytes": 24874,
+      "sha256": "97570E89AE7583A5A5F7DA8115726645D81D949D6A24BC274818CAE32D3DEE1A"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-offset-send-stage2.txt",
+      "bytes": 8068,
+      "sha256": "A326B68BD2470A9FA7D5E48200FEBC0018D5CB0C97548B56CD595188956CB5E1"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-offset-send-stage3.json",
+      "bytes": 608061,
+      "sha256": "696C09D9542C94246B8CD82926F6EB0E43914C5D0821545D83EF7EB8DA7D22DD"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-offset-send-stage3.txt",
+      "bytes": 205082,
+      "sha256": "43A517F897DCE06B5B1C55FA9977F07092412DBE382558DBDF9239F1C9F89039"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-offset-send-stage4.json",
+      "bytes": 8454,
+      "sha256": "DA68EF2E0BE822391FA83A34EA552D966E382611545512BBD19105A440959D3F"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-offset-send-stage4.txt",
+      "bytes": 2673,
+      "sha256": "12F0DDA042515F84486E50B48028A94CF56D9BEEEF8F8B4E040753B22D4E0200"
+    },
+    {
+      "path": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/ui-offset-send-verification.json",
+      "bytes": 1594,
+      "sha256": "FD21EFC0805ADDE9125B5A76254C95DFEE4B6610A6EA2BA36987964EC6F8EE09"
+    }
+  ],
+  "currentStaticEvidenceScope": "New analytical tools and raw evidence; excludes current docs/self to avoid circular hashes. No official query/hardware execution.",
+  "settingRouteStaticRecovery": {
+    "sourceSha256": "6D310D08F5BFE852C430A0562035591057950672BEFEFCB9FBF25CC8A8F18BCE",
+    "methods": 4,
+    "ilBytes": 4901,
+    "instructions": 1445,
+    "actions": 49,
+    "mainThreadRegionComparison": {
+      "matches": 4,
+      "total": 4
+    },
+    "settingLeafMethodsExpanded": false,
+    "conclusion": "Reviewed Setting bodies do not provide performance ModeProfile/core-offset target read/save; ICC Profile is display color calibration",
+    "findings": ".tools/official-read-investigation/gcu-offset-access-2026-11-19/service-settings-route-findings.txt"
+  }
+}

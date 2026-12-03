@@ -1,0 +1,63 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderGamePl1Stage.cs" Link="BlenderGamePl1Stage.cs" />
+    <EmbeddedResource Include="Fixtures/BlenderOpenData/5.2.0-lts-cpu-warmup.json" LogicalName="PerformanceTuner.Core.Tests.Fixtures.BlenderOpenData.5.2.0-lts-cpu-warmup.json" />
+    <EmbeddedResource Include="Fixtures/OfficialSpc/*.json" LogicalName="%(Filename)%(Extension)" />
+    <Compile Include="../../src/PerformanceTuner.App/NvmlGpuTelemetryReader.cs" Link="NvmlGpuTelemetryReader.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/EmiCpuPowerReader.cs" Link="EmiCpuPowerReader.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/BenchmarkTelemetrySampler.cs" Link="BenchmarkTelemetrySampler.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/gpu-calibration/GpuCalibrationCapture.cs" Link="GpuCalibrationCapture.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/gpu-calibration/GpuStageReport.cs" Link="GpuStageReport.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/gpu-calibration/GpuCalibrationEntry.cs" Link="GpuCalibrationEntry.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/gpu-calibration/GpuStage.cs" Link="GpuStage.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/gpu-calibration/GpuAppStage.cs" Link="GpuAppStage.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/gpu-calibration/Direct3DCalibrationLoad.cs" Link="Direct3DCalibrationLoad.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/CpuHashLoad.cs" Link="CpuHashLoad.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/CpuCalibrationCapture.cs" Link="CpuCalibrationCapture.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/CpuSustainedCapture.cs" Link="CpuSustainedCapture.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/CpuSustainedCaptureLog.cs" Link="CpuSustainedCaptureLog.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderOpenDataRuntime.cs" Link="BlenderOpenDataRuntime.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderOpenDataProcess.cs" Link="BlenderOpenDataProcess.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderOpenDataResultParser.cs" Link="BlenderOpenDataResultParser.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/EtwSessionClockQuery.cs" Link="EtwSessionClockQuery.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderOpenDataCapture.cs" Link="BlenderOpenDataCapture.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderOpenDataCaptureEntry.cs" Link="BlenderOpenDataCaptureEntry.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderOpenDataCaptureLog.cs" Link="BlenderOpenDataCaptureLog.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderCpuStage.cs" Link="BlenderCpuStage.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderRenderAssets.cs" Link="BlenderRenderAssets.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderRenderProtocol.cs" Link="BlenderRenderProtocol.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderRenderCapture.cs" Link="BlenderRenderCapture.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderRawCounterReader.cs" Link="BlenderRawCounterReader.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderSceneTiming.cs" Link="BlenderSceneTiming.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderScoreClock.cs" Link="BlenderScoreClock.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderScoreCounterCoverage.cs" Link="BlenderScoreCounterCoverage.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-temperature/CpuCapabilityProbe.cs" Link="CpuCapabilityProbe.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderCpuStageReport.cs" Link="BlenderCpuStageReport.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/CpuThermalRun.cs" Link="CpuThermalRun.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/CpuCalibrationEntry.cs" Link="CpuCalibrationEntry.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/CpuSustainedCaptureEntry.cs" Link="CpuSustainedCaptureEntry.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-temperature/DtsReader.cs" Link="DtsReader.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-temperature/NativePawnIo.cs" Link="NativePawnIo.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-temperature/HostEligibility.cs" Link="HostEligibility.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/CpuShortLoadRunner.cs" Link="CpuShortLoadRunner.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/MainViewModel.cs" Link="MainViewModel.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/MainViewModel.CpuGpu.cs" Link="MainViewModel.CpuGpu.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/CpuGpuMeasurementRunner.cs" Link="CpuGpuMeasurementRunner.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/CpuGpuRecoveryReview.cs" Link="CpuGpuRecoveryReview.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/CurrentSourceReader.cs" Link="CurrentSourceReader.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/WindowsDeviceModels.cs" Link="WindowsDeviceModels.cs" />
+    <Compile Include="../../src/PerformanceTuner.CpuControl.Windows/CpuDriverIdentity.cs" Link="CpuDriverIdentity.cs" />
+    <Compile Include="../../src/PerformanceTuner.CpuControl.Windows/OfficialPlWindowIdentity.cs" Link="OfficialPlWindowIdentity.cs" />
+    <Compile Include="../../src/PerformanceTuner.CpuControl.Windows/OfficialSpcPage.cs" Link="OfficialSpcPage.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/ModeCardPresentation.cs" Link="ModeCardPresentation.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/ParameterGridLayout.cs" Link="ParameterGridLayout.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/DevDiagnosticLog.cs" Link="DevDiagnosticLog.cs" />
+    <Compile Include="../../src/PerformanceTuner.App/DevModeSwitchClient.cs" Link="DevModeSwitchClient.cs" />
+    <ProjectReference Include="../../src/PerformanceTuner.Core/PerformanceTuner.Core.csproj" />
+  </ItemGroup>
+</Project>

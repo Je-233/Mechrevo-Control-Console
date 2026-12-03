@@ -1,0 +1,159 @@
+{
+  "date": "2026-11-19",
+  "task": "Task 3 - offset sync transaction and recommendation invalidation",
+  "scope": "Task 3 Core/test source, isolated offline build and regression verification, documentation; Task 4/5 not executed",
+  "staticChecks": {
+    "balancedDelimiters": {
+      "files": [
+        "src/PerformanceTuner.Core/OffsetSyncCoordinator.cs",
+        "src/PerformanceTuner.Core/ModeApplicationCoordinator.cs",
+        "tests/PerformanceTuner.Core.Tests/OffsetSyncTests.cs",
+        "tests/PerformanceTuner.Core.Tests/ModeApplicationTests.cs",
+        "tests/PerformanceTuner.Core.Tests/Program.cs"
+      ],
+      "result": "balanced outside comments and quoted literals"
+    },
+    "testRegistration": {
+      "offsetSync": {
+        "registered": 14,
+        "unique": 14,
+        "missingDeclarations": 0,
+        "unregisteredDeclarations": 0
+      },
+      "modeApplication": {
+        "registered": 48,
+        "unique": 48,
+        "missingDeclarations": 0,
+        "unregisteredDeclarations": 0
+      },
+      "programIncludesBoth": true
+    },
+    "literalEscapedNewline": {
+      "checkedFiles": 5,
+      "found": false
+    },
+    "successConfirmation": "Coordinator explicitly checks Saved=Confirmed, Applied matches readback active mode, readback mode, and requested offset before returning success.",
+    "failedConfirmation": "On failure responses with trusted readback, inconsistent confirmed save target or applied state becomes Conflict with Saved/Applied Unknown and PendingVerification; valid partial NotApplicable is retained only for a non-active profile.",
+    "regressionCoverage": "FailureConfirmationMustMatchReadback covers confirmed-save/old-offset and confirmed-applied/non-active target, asserts result and view confirmations become Unknown, and preserves a valid non-active NotApplicable partial response; reverse NotApplicable-on-active contradiction is prevented by the result constructor and existing ConfirmationRejectsContradictions source test.",
+    "independentReview": "No definite method-signature/type mismatch found. Session changes are read back before forwarding or invalidating; mismatched sessions remain Unknown. Hardware restore still requires adapter-side atomic expected-state validation."
+  },
+  "execution": {
+    "compiled": true,
+    "testsRun": true,
+    "productProgramRun": false,
+    "officialApplicationOrServiceStarted": false,
+    "hardwareCalled": false,
+    "hostQueried": false,
+    "networkAccessed": false,
+    "sdkVersion": "10.0.404",
+    "build": "Final isolated Tests Release BuildOnly; 0 errors, 0 warnings (an earlier incremental build surfaced CS0649, absent on final rebuild)",
+    "targetedTest": "FailureConfirmationMustMatchReadback: 1/1 passed",
+    "fullSuite": "204/204 passed",
+    "unknownFilter": "NoSuchCase returned nonzero as expected",
+    "firstAttempt": "A preliminary direct dotnet run isolated DOTNET_CLI_HOME only, emitted the ASP.NET Core development-certificate message, and did not redirect TEMP/TMP. No certificate trust command was run. External side effects of that preliminary attempt cannot be ruled out; final build and tests were rerun using the workspace-isolated scripts."
+  },
+  "files": [
+    {
+      "path": "src/PerformanceTuner.Core/OffsetSyncCoordinator.cs",
+      "bytes": 32804,
+      "sha256": "F4F523F971FCA8BA857E34D7BF787D1B0A292A447FC6CDF00FF6CF6265229E20"
+    },
+    {
+      "path": "src/PerformanceTuner.Core/ModeApplicationCoordinator.cs",
+      "bytes": 24001,
+      "sha256": "C8CD37A8B5E5B96523DEDC9C7C389CD8468147FB155E640687BA92CDC9EE2BBB"
+    },
+    {
+      "path": "src/PerformanceTuner.Core/OfficialOffsetContracts.cs",
+      "bytes": 7056,
+      "sha256": "2F1887A28E2A2B956618EB13523DC6152CBACE55EA7FAE9995AEB3A37EA22464"
+    },
+    {
+      "path": "tests/PerformanceTuner.Core.Tests/OffsetSyncTests.cs",
+      "bytes": 27743,
+      "sha256": "F56D941827FADC6B7EB2B133B86D05AEF2EFA4F5D649414921D37170CF520B2E"
+    },
+    {
+      "path": "tests/PerformanceTuner.Core.Tests/ModeApplicationTests.cs",
+      "bytes": 52573,
+      "sha256": "F9740BD729A1517C3092E29AF15C5691C61FA3183BFA7874BE4476613E8CC84F"
+    },
+    {
+      "path": "tests/PerformanceTuner.Core.Tests/OfficialOffsetTests.cs",
+      "bytes": 25465,
+      "sha256": "469DAB7F6E77CE7AA8696F2A8E47BCD5E898F7CEAF072C9936B5573B80FEE845"
+    },
+    {
+      "path": "tests/PerformanceTuner.Core.Tests/Program.cs",
+      "bytes": 1291,
+      "sha256": "DDC4B982D8308EFDC1005CA561777404B76C3D7FECB917782D69ECD32BED3712"
+    },
+    {
+      "path": "README.md",
+      "bytes": 156727,
+      "sha256": "2F64F3C34EAA6B6C6DB1B6AE64D82917AA4EC5063E42243533ABBE597ED30F89"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 163012,
+      "sha256": "48BB4488D57CB2F533D55731F630708B407790F1D9C1E2B620AD645BB3059281"
+    },
+    {
+      "path": "docs/superpowers/plans/2026-11-16-official-core-offset-sync-plan.md",
+      "bytes": 23985,
+      "sha256": "C1621C52F2A7649B7AAEAA7385B3871C26B48F014484D7E6B75991AA275D0EA0"
+    },
+    {
+      "path": "docs/official-enabled-intent-task3-2026-11-19.md",
+      "bytes": 4978,
+      "sha256": "BF2765776248ACF8DDA3B9040B5C8B300E1054ABDC98F54D337C81640583EB11"
+    },
+    {
+      "path": "src/PerformanceTuner.Core/JsonStore.cs",
+      "bytes": 20418,
+      "sha256": "E222A01B8EAE4EDDDB3151FA96F2F7A88FBB63B02788F6C0CBFAA2D851EE792E"
+    },
+    {
+      "path": "tests/PerformanceTuner.Core.Tests/StoreTests.cs",
+      "bytes": 61155,
+      "sha256": "021DFD573616E310C82CFFC81A98056A3D86CD3EBB716505A2EFB7410E1B322F"
+    },
+    {
+      "path": ".tools/build-environment/RunOfflineTests.ps1",
+      "bytes": 3494,
+      "sha256": "094982DBB02A69B5DC6FEDD01D1DC374B759552E8FCAB9E9A0B62AD5DC4937FD"
+    },
+    {
+      "path": ".tools/build-environment/CompileOnly.ps1",
+      "bytes": 3158,
+      "sha256": "BFCECC1F8BB88CC8A3C6BE0DA7D13B85D2854BCE47FF9A322882A3464B4170BB"
+    },
+    {
+      "path": ".tools/build-environment/logs/Tests-build.log",
+      "bytes": 470,
+      "sha256": "08A9A97E45E2B72C224854D1FE1CE665AC17EF94B5CE255921B5A8ED9FAF5AFE"
+    },
+    {
+      "path": ".tools/build-environment/logs/Tests-offline-all.log",
+      "bytes": 9148,
+      "sha256": "D14744D572F71A8CF19FF8FA62E7C5BBBD219FB27A57A01332880978BD2B8463"
+    },
+    {
+      "path": ".tools/build-environment/logs/Tests-offline-FailureConfirmationMustMatchReadback.log",
+      "bytes": 56,
+      "sha256": "CC7FE26483AE3689A728B0F2F8157733D3C62E8BE8E90ABCA546F0C125261A59"
+    },
+    {
+      "path": ".tools/build-environment/logs/Tests-offline-NoSuchCase.log",
+      "bytes": 29,
+      "sha256": "5A37B88E7E228E65E1D785785CFAEFD84FA51EFF419032A2ED525AAD9E89D98B"
+    }
+  ],
+  "artifacts": {
+    "buildLog": ".tools/build-environment/logs/Tests-build.log",
+    "fullTestLog": ".tools/build-environment/logs/Tests-offline-all.log",
+    "targetedTestLog": ".tools/build-environment/logs/Tests-offline-FailureConfirmationMustMatchReadback.log",
+    "unknownFilterLog": ".tools/build-environment/logs/Tests-offline-NoSuchCase.log",
+    "testEntry": ".tools/build-environment/RunOfflineTests.ps1"
+  }
+}

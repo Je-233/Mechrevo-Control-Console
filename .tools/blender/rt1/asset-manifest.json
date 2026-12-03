@@ -1,0 +1,95 @@
+{
+  "version": "3.3.0+b52.render1",
+  "files": [
+    {
+      "path": "local-launcher-render-v1/benchmark-launcher-cli.exe",
+      "sizeBytes": 15898624,
+      "sha256": "DE8FDEBCAEEF17B4A4E25150976EE2203EAF7BBB50BBFFE412A3EEF883F0B262"
+    },
+    {
+      "path": "local-launcher-render-v1/LICENSE",
+      "sizeBytes": 35149,
+      "sha256": "3972DC9744F6499F0F9B2DBF76696F2AE7AD8AF9B23DDE66D6AF86C9DFB36986"
+    },
+    {
+      "path": "rt1/info.py",
+      "sizeBytes": 4839,
+      "sha256": "F5BE506FBB3B5141A6563A6116ACEFA41B7A326AAFEDB35CB8C0EA950987FEF1"
+    },
+    {
+      "path": "rt1/LICENSE",
+      "sizeBytes": 35149,
+      "sha256": "3972DC9744F6499F0F9B2DBF76696F2AE7AD8AF9B23DDE66D6AF86C9DFB36986"
+    },
+    {
+      "path": "rt1/main.py",
+      "sizeBytes": 2950,
+      "sha256": "3F9D8171BE84C6791B4ED0B730150EB2A7B723CF931255C16128C73A127BF875"
+    },
+    {
+      "path": "rt1/PKG-INFO",
+      "sizeBytes": 176,
+      "sha256": "54CB2F301E4CFF2BFD62A1FCA69B7735339950888AB87B278A08136DF98DB8D8"
+    },
+    {
+      "path": "rt1/pyproject.toml",
+      "sizeBytes": 535,
+      "sha256": "A5EE870D7AEBD64158C6B445C5DA98A3733F4E8BD8B63E7112F85095447BB9B4"
+    },
+    {
+      "path": "rt1/render_telemetry.py",
+      "sizeBytes": 3099,
+      "sha256": "CACA6FEF58E2E63ACE25EA559590D4CC33FC334DE962A1679DE4E2E815163464"
+    },
+    {
+      "path": "rt1/render.py",
+      "sizeBytes": 4561,
+      "sha256": "C41D89F0DCB7F55CCA79E7D6549ED3C2CF1BB909EB46E0458FACF3954D84A97E"
+    },
+    {
+      "path": "rt1/setup.cfg",
+      "sizeBytes": 38,
+      "sha256": "1C473CBAEE8DA5FC46E7F0158794AF5CEA4414C34A3CF3F180C2001F5E38BD3E"
+    },
+    {
+      "path": "rt1/USAGE.md",
+      "sizeBytes": 681,
+      "sha256": "8D0138F1329D00F4412C480A93A20A32BD7709FFBD132828AED4CAB29B9290D9"
+    },
+    {
+      "path": "rt1/vendor/__init__.py",
+      "sizeBytes": 0,
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "path": "rt1/vendor/cpu_cores/__init__.py",
+      "sizeBytes": 259,
+      "sha256": "FBA532C841E77598327C3ABFEE141DEB3AED4274F47A56C3F61C248E0003847C"
+    },
+    {
+      "path": "rt1/vendor/cpu_cores/common.py",
+      "sizeBytes": 1518,
+      "sha256": "20C7210E1A31EAC254FCD7DFFBE601DF46D743F98A1FA041B847EAEAC9A9812A"
+    },
+    {
+      "path": "rt1/vendor/cpu_cores/darwin.py",
+      "sizeBytes": 1903,
+      "sha256": "967A5308E1E4B698EC92D7F75853E9BE63823AF5BF05D85AFEF4A5146936B99A"
+    },
+    {
+      "path": "rt1/vendor/cpu_cores/linux.py",
+      "sizeBytes": 2210,
+      "sha256": "ABAA06C5A81ABD778EC0C5FA91EF387AC121F60D61E9FEFC256E5D296A9AE75A"
+    },
+    {
+      "path": "rt1/vendor/cpu_cores/windows.py",
+      "sizeBytes": 2239,
+      "sha256": "23F73B2FB4FAF098FCBAE0BB748A5EE5389997ADA79E47A2DB74BB502E7BB413"
+    },
+    {
+      "path": "rt1/vendor/distro.py",
+      "sizeBytes": 42426,
+      "sha256": "2C9D5EBEC66BC8D61EB6C6E5128F3C34D7998C98335444DB9C5A04E0A7DE732D"
+    }
+  ]
+}

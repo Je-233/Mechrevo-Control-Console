@@ -1,0 +1,126 @@
+{
+  "date": "2026-11-20",
+  "status": "main_workflow_wired_real_hardware_integration_incomplete",
+  "tests": {
+    "passed": 264,
+    "total": 264,
+    "newCases": 16,
+    "uiHarness": "Real MainViewModel with fixture-only dispatcher and in-memory hardware/workload/recovery/official boundary",
+    "log": ".tools/build-environment/logs/main-workflow-offline-all-final.log"
+  },
+  "builds": {
+    "Tests": {
+      "exitCode": 0,
+      "warnings": 0,
+      "errors": 0
+    },
+    "AppDev": {
+      "exitCode": 0,
+      "warnings": 0,
+      "errors": 0
+    }
+  },
+  "realExecution": {
+    "gui": false,
+    "benchmarks": false,
+    "gcu": false,
+    "gpu": true,
+    "ec": false,
+    "processMemory": false,
+    "gpuScope": "one_authorized_read_only_nvml_probe_no_control_or_workload"
+  },
+  "review": {
+    "status": "three_initial_findings_fixed_and_rechecked_no_remaining_findings",
+    "findings": [
+      "cancel_before_waiting_for_offsets_shutdown",
+      "invalidate_baseline_and_notify_intent_properties",
+      "display_checked_read_only_baseline"
+    ],
+    "regressionFailuresReproduced": true
+  },
+  "changedFiles": {
+    "src/PerformanceTuner.Core/ScanPlan.cs": "DFCACE331E067C26231A517EF20E9A6FCC0CD709CAECFE992EB5701F974FA34E",
+    "src/PerformanceTuner.Core/RunController.cs": "F406DDB64CCE39E54D5F117540C4BD27AABBC73CA31FD350F01990817D22903C",
+    "src/PerformanceTuner.Core/RecommendationEligibility.cs": "83A05E7B7771B3AAA1E26E59B0AB132643AB828A8C2916207A1A8B7689152A94",
+    "src/PerformanceTuner.App/MainViewModel.cs": "F0BB5A44C287DB2644D094EFAE59CB3812B551179D5655ACE8112D9ABFE47585",
+    "src/PerformanceTuner.App/MainWindow.xaml": "C53FEFD113E2E7D6A66C42879EEAB0F216CF95BDE4B7514F844EC198084BFA85",
+    "src/PerformanceTuner.App/MainWindow.xaml.cs": "DD656DAD45DF42DEE3C598686852155825EAEEB4E8018F6C32D3FAF70B02D9A9",
+    "src/PerformanceTuner.App/PerformanceChart.xaml.cs": "16AA2430350EC9E3A1E682E176E7648203DF45CD09A820AF5F131954ED9D70D6",
+    "tests/PerformanceTuner.Core.Tests/MainViewModelTests.cs": "AAFFA989670DD46B7F92C18AF0D2D92F01FC6200E90BEDDF7FE86DB35E787C97",
+    "tests/PerformanceTuner.Core.Tests/MainViewModelTestHost.cs": "26A91AD0A3396936731E851559AFFE23D356C52829ECF29EC986047D3D739A4A",
+    "tests/PerformanceTuner.Core.Tests/RunProgressTests.cs": "4EB1F0E2C0CFE297F2BA3D4180957E0FF359C7220AC39E7E58E9B2689A3E6621",
+    "tests/PerformanceTuner.Core.Tests/ScanPlanTests.cs": "5E6AE97B8529DA89801E181D32EC6F1B2C5BAB9408CC5787C60B10BBD66DAAAE",
+    "tests/PerformanceTuner.Core.Tests/Program.cs": "6E233D798CE45C4C72EE41A7C13909F128604E67B4A3C0CB91DAAF1C4CCCD2E3",
+    "tests/PerformanceTuner.Core.Tests/PerformanceTuner.Core.Tests.csproj": "C4C818D08E12761E68261BF0B9F3786DDE203FE7330092D6B78E314F976A6866"
+  },
+  "preservedFiles": {
+    ".tools/official-read-investigation/gcu-offset-access-2026-11-19/probe-result.json": "4DBD886ED3A03EAB2804BB6F50961D7C73BD109DC29740E7EC2B75F9FF8B74F5",
+    ".tools/official-read-investigation/gcu-offset-access-2026-11-19/gpu-channel-probe-result.json": "5DE5524C87E80426F092834C0E0D4AC80819C3BEE7730C837CDAF3009EC86B79",
+    "src/PerformanceTuner.Core/OfficialOffsetContracts.cs": "2F1887A28E2A2B956618EB13523DC6152CBACE55EA7FAE9995AEB3A37EA22464",
+    "src/PerformanceTuner.Core/OffsetSyncCoordinator.cs": "67570CC14BF9FCD86A08766FE8167F33A0D2810978EB53BB0B0F735364F8B58B",
+    "src/PerformanceTuner.App/DevModeSwitchClient.cs": "52EE8E1CA8100B8E3339766E716062EA7F6D3FE8E44AA8D378DEDAF68BD258BC"
+  },
+  "nvmlProbe": {
+    "status": "executed_once_read_only_success",
+    "testsPassed": 9,
+    "testsTotal": 9,
+    "script": ".tools/main-measurement-2026-11-20/nvml_power_probe.py",
+    "sha256": "342D27778E2174D4C0772D0FDD80B895D1639312DB7B3570253C2BF1EFC6C50C",
+    "resultExists": true,
+    "review": "independent_static_review_no_findings",
+    "authorizationConsumed": true,
+    "executionCount": 1,
+    "exitCode": 0,
+    "result": ".tools/main-measurement-2026-11-20/nvml-power-result.json",
+    "resultSha256": "6C1DDB453EB360B2B9E251968F3F9E33470F8EBA040D13969C8FA1ED37E05AD1",
+    "rawReadings": {
+      "source": "nvml_read_only_once",
+      "hardware_control_verified": false,
+      "init_status": 0,
+      "shutdown_status": 0,
+      "power_mw": 15831,
+      "power_w": 15.831,
+      "graphics_clock_mhz": 1740,
+      "temperature_c": 49,
+      "count_status": 0,
+      "device_count": 1,
+      "handle_status": 0,
+      "pci_status": 0,
+      "pci": {
+        "domain": 0,
+        "bus": 1,
+        "device": 0,
+        "pciDeviceId": 631378142,
+        "pciSubSystemId": 289414405
+      },
+      "power_mw_status": 0,
+      "graphics_clock_mhz_status": 0,
+      "temperature_c_status": 0,
+      "power_scope": "GPU and associated circuitry; Ampere except GA100: approximately 1-second average"
+    },
+    "scope": "data_source_readability_only_not_window_calibration_or_hardware_control"
+  },
+  "git": {
+    "committed": false,
+    "pushed": false,
+    "newWorktree": false
+  },
+  "intelTelemetry": {
+    "report": "docs/main-measurement-intel-telemetry-2026-11-20.md",
+    "sha256": "0F3C96B85A4526A27CEABF35D246C402C16B6AD25A93678F21B4542A8F78CBB9",
+    "methodMetadataOnly": true,
+    "realSampling": false
+  },
+  "latestFollowUp": {
+    "date": "2026-11-20",
+    "productSourceChanged": false,
+    "buildsOrTestsRerun": false,
+    "action": "user_authorized_one_read_only_nvml_probe_and_documentation_update",
+    "integrityChecks": {
+      "unchangedSourceAndOriginalEvidenceFiles": 20,
+      "resultStatusesSuccessful": 8,
+      "pciMatched": true,
+      "powerUnitConversionMatched": true
+    }
+  }
+}
