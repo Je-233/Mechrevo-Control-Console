@@ -1,0 +1,16 @@
+[
+  {
+    "source": "README.md",
+    "destination": "docs/history/20261207-070235-a820651b/README-before.md",
+    "bytes": 581273,
+    "sha256": "155EB37142B5B07CE4131555F150FB6E420AF4EF67B1B8E4CDA8A079EDA6192E",
+    "matched": true
+  },
+  {
+    "source": "AGENTS.md",
+    "destination": "docs/history/20261207-070235-a820651b/AGENTS-before.md",
+    "bytes": 637095,
+    "sha256": "521BA263414EF2B4D270B7078CA777DB401C76BCF29FC99777B7500E33F5A3EB",
+    "matched": true
+  }
+]
