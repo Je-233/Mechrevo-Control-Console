@@ -199,7 +199,7 @@ internal static class CurrentIdentityTests
     {
         var f = new ControllerFixture(); var report = TestData.Report();
         f.Store.Reports[report.Request.RunId] = TestData.Copy(report, identity: report.Identity with { OfficialDriverVersion = "foreign" });
-        var model = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, f.Official);
+        var model = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, f.Official, workspaceRoot: f.WorkspaceRoot);
         model.ReportId = report.Request.RunId.ToString(); await model.LoadReportAsync();
         TestAssert.True(model.DisplayReport is null && !model.CanApply && model.ReportMessage.Contains("官方驱动版本"));
     }

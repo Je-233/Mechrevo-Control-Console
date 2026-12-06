@@ -30,7 +30,7 @@ internal static class GamePl1ViewModelTests
 
     private static MainViewModel Create(ControllerFixture f, Func<bool, CancellationToken, Task<GamePl1Result>>? stage = null,
         ICpuShortLoadRunner? shortLoad = null) =>
-        new(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, f.Official, shortLoad, gamePl1Run: stage);
+        new(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, f.Official, shortLoad, gamePl1Run: stage, workspaceRoot: f.WorkspaceRoot);
 
     private static GamePl1RunRecord RecordFixture(GamePl1Measurement measurement)
     {
@@ -252,7 +252,7 @@ internal static class GamePl1ViewModelTests
         var result = new GamePl1Result(WorkStarted: false, Cancelled: false, WriteAttempted: true,
             Recovery: new(RecoveryStatus.Failed, reason), Error: "fixture firmware read failure");
         var vm = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, official,
-            gamePl1Run: (_, _) => Task.FromResult(result));
+            gamePl1Run: (_, _) => Task.FromResult(result), workspaceRoot: f.WorkspaceRoot);
         vm.SelectedModeIndex = (int)OperatingMode.Gaming;
         await vm.RequestGamePl1Async(false);
         var diagnostic = vm.GamePl1Text;
@@ -293,7 +293,7 @@ internal static class GamePl1ViewModelTests
         var stage = new PendingStage();
         var shortLoad = new PendingShortLoad();
         var vm = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, official,
-            shortLoad, stage.RunAsync);
+            shortLoad, stage.RunAsync, workspaceRoot: f.WorkspaceRoot);
         vm.SelectedModeIndex = (int)OperatingMode.Gaming;
         var run = vm.RequestGamePl1Async(false);
         await stage.Started.Task;
@@ -348,7 +348,7 @@ internal static class GamePl1ViewModelTests
         var official = new TrackingOfficialSession(f.Official);
         var stage = new PendingStage();
         var vm = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, official,
-            gamePl1Run: stage.RunAsync);
+            gamePl1Run: stage.RunAsync, workspaceRoot: f.WorkspaceRoot);
         vm.SelectedModeIndex = (int)OperatingMode.Gaming;
         var run = vm.RequestGamePl1Async(true);
         await stage.Started.Task;

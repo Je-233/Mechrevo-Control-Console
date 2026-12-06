@@ -4,6 +4,12 @@ using PerformanceTuner.Core;
 using PerformanceTuner.CpuCalibration;
 
 Console.OutputEncoding = new UTF8Encoding(false);
+if (BlenderGcuDiagnostic.RunManifestCommand(args, JsonStore.AllowedWorkspaceRoot, Console.Out) is int manifestExitCode)
+    return manifestExitCode;
+if (await BlenderGcuDiagnostic.RunHistoryCommandAsync(args, JsonStore.AllowedWorkspaceRoot, Console.Out) is int historyExitCode)
+    return historyExitCode;
+if (await BlenderGcuDiagnostic.RunCommandAsync(args) is int gcuExitCode)
+    return gcuExitCode;
 if (args.Contains(BlenderCpuStage.ReadFlag, StringComparer.Ordinal))
     return BlenderCpuStageReport.Run(args);
 if (EtwSessionClockQueryEntry.TryRun(args, Console.Out, Console.Error) is int queryExitCode)

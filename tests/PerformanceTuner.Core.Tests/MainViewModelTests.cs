@@ -25,7 +25,7 @@ internal static class MainViewModelTests
         (nameof(CpuShortLoadExitWaitsForCleanup), ControllerFixture.Case(CpuShortLoadExitWaitsForCleanup))
     };
     private static MainViewModel Create(ControllerFixture f, ICpuShortLoadRunner? cpuShortLoadRunner = null) =>
-        new(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, f.Official, cpuShortLoadRunner);
+        new(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, f.Official, cpuShortLoadRunner, workspaceRoot: f.WorkspaceRoot);
     private static async Task MeasurementUiRunsAndDisplaysWithoutAutoApply()
     {
         var f = new ControllerFixture(); var vm = Create(f);
@@ -67,7 +67,7 @@ internal static class MainViewModelTests
             historyStarted.SetResult(token);
             return finishHistory.Task;
         };
-        var vm = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, official);
+        var vm = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, official, workspaceRoot: f.WorkspaceRoot);
         var startup = vm.InitializeAsync();
         var historyToken = await historyStarted.Task;
         var exit = vm.StopForExitAsync();
@@ -90,7 +90,7 @@ internal static class MainViewModelTests
     {
         var f = new ControllerFixture();
         var official = new BlockingReadSession(f.Official) { Block = true };
-        var vm = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, official);
+        var vm = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, official, workspaceRoot: f.WorkspaceRoot);
         var readiness = vm.RefreshReadinessAsync();
         await official.Entered.Task;
         TestAssert.True(await vm.StopForExitAsync());
@@ -106,7 +106,7 @@ internal static class MainViewModelTests
         TestAssert.Equal(StorageStatus.Success, (await store.SaveSettingsAsync(ModeSettings.CreateDefault(), default)).Status);
         TestAssert.Equal(StorageStatus.Success, (await store.SaveRecoveryAsync(new(1, old, OperatingMode.Office, TestData.Identity,
             "original", "applied", new(RecoveryStatus.Restored)), default)).Status);
-        var vm = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, store, f.Official);
+        var vm = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, store, f.Official, workspaceRoot: root);
         vm.CpuDraft = "45"; vm.GpuDraft = "1200";
         await vm.InitializeAsync(); TestAssert.True(vm.CanStart);
         var path = Path.Combine(root, "outputs", "recovery", $"{old:D}.json");
@@ -193,7 +193,7 @@ internal static class MainViewModelTests
     private static async Task MeasurementUiExitCancelsBaselineRead()
     {
         var f = new ControllerFixture(); var official = new BlockingReadSession(f.Official);
-        var vm = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, official);
+        var vm = new MainViewModel(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, official, workspaceRoot: f.WorkspaceRoot);
         vm.CpuDraft = "45"; vm.GpuDraft = "1200"; await vm.InitializeAsync(); official.Block = true;
         var running = vm.RequestStartAsync(); await official.Entered.Task;
         var exit = vm.StopForExitAsync(); await exit; await running;

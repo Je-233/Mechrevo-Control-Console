@@ -56,15 +56,16 @@ internal sealed class BlenderRenderCapture(BlenderRenderAssets assets, BlenderRa
         return counters.Close().Ok;
     }
     public BlenderRenderPipe StartSuite(EmiCpuPowerReader power, IReadOnlyList<BlenderSceneIdentity> scenes,
-        List<BlenderRenderWindow> windows, CancellationToken token, (Guid RunId, Guid CaptureId, string Phase, int Index)? identity)
-        => new(scenes, windows, time, start =>
+        List<BlenderRenderWindow> windows, CancellationToken token, (Guid RunId, Guid CaptureId, string Phase, int Index)? identity,
+        BlenderMonsterProbe? probe = null)
+        => new(probe is null ? scenes : [scenes.Single(scene => assets.SceneLabels[scene.CacheKey] == "monster")], windows, time, start =>
         {
             // Keep the first counter sweep before the call, and the second sweep after it.
             BlenderRawCounterSnapshot? first = start ? counters.ReadSnapshot() : null;
-            var energy = power.ReadSnapshot();
+            var energy = probe is null ? power.ReadSnapshot() : probe.ReadRenderSnapshot();
             var raw = first ?? counters.ReadSnapshot();
             return new(energy.Status == ControlStatus.Success ? energy.Value : null, energy.Reason, raw);
-        }, token, identity, assets.SceneLabels);
+        }, token, identity, assets.SceneLabels, probe is null ? null : probe.BeginReceived);
 }
 
 internal sealed class BlenderRenderPipe : IDisposable
@@ -78,7 +79,8 @@ internal sealed class BlenderRenderPipe : IDisposable
 
     internal BlenderRenderPipe(IReadOnlyList<BlenderSceneIdentity> scenes, List<BlenderRenderWindow> windows,
         TimeProvider time, Func<bool, BlenderRenderSample> sample, CancellationToken token,
-        (Guid RunId, Guid CaptureId, string Phase, int Index)? identity = null, IReadOnlyDictionary<string,string>? sceneLabels = null)
+        (Guid RunId, Guid CaptureId, string Phase, int Index)? identity = null, IReadOnlyDictionary<string,string>? sceneLabels = null,
+        Action<long>? beginReceived = null)
     {
         string prefix = identity is { } suite ? $"{suite.RunId:D}.{suite.CaptureId:D}.{suite.Phase}.{suite.Index}." : "";
         Name = $"PerformanceTuner.Render.{prefix}{Guid.NewGuid():N}";
@@ -106,6 +108,7 @@ internal sealed class BlenderRenderPipe : IDisposable
                     TimestampFrequency = time.TimestampFrequency, BeginReceivedTimestamp = time.GetTimestamp()
                 };
                 windows.Add(window);
+                beginReceived?.Invoke(window.BeginReceivedTimestamp);
                 try
                 {
                     await CompleteWindowAsync(_pipe, window, time, sample, _stop.Token).ConfigureAwait(false);

@@ -5,6 +5,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/PerformanceTuner.CpuControl.Windows/GcuCpuAppStage.cs" Link="GcuCpuAppStage.cs" />
+    <Compile Include="../../src/PerformanceTuner.CpuControl.Windows/GcuCpuPackageHost.cs" Link="GcuCpuPackageHost.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderGcuDiagnostic.cs" Link="BlenderGcuDiagnostic.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderMonsterProbe.cs" Link="BlenderMonsterProbe.cs" />
     <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderGamePl1Stage.cs" Link="BlenderGamePl1Stage.cs" />
     <EmbeddedResource Include="Fixtures/BlenderOpenData/5.2.0-lts-cpu-warmup.json" LogicalName="PerformanceTuner.Core.Tests.Fixtures.BlenderOpenData.5.2.0-lts-cpu-warmup.json" />
     <EmbeddedResource Include="Fixtures/OfficialSpc/*.json" LogicalName="%(Filename)%(Extension)" />
