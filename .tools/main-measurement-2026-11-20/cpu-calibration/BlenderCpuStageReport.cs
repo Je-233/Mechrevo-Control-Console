@@ -47,98 +47,39 @@ internal static class BlenderCpuStageReport
     }
 
     internal static string Format(JsonElement manifest, string path, string hash)
+        => Format(manifest, path, hash, out _);
+
+    internal static string Format(JsonElement manifest, string path, string hash, out bool completeRecord)
     {
-        if (manifest.GetProperty("schemaVersion").GetInt32() != 1) throw new JsonException("Unknown manifest schemaVersion.");
+        var read = CpuStageManifestReader.Read(manifest, path);
         var trace = manifest.GetProperty("captureTrace");
-        var identity = trace.GetProperty("stageContext");
-        GamePl1SettingsEvidence? settingsEvidence = null;
-        if (identity.TryGetProperty("settingsEvidence", out var savedEvidence) && savedEvidence.ValueKind != JsonValueKind.Null)
+        var context = new BlenderCpuStageContext(read.RunId, read.Mode, read.RequestedPowerLimitW,
+            Enum.Parse<BlenderCpuStagePhase>(read.Stage, ignoreCase: true), read.MeasurementIndex)
         {
-            settingsEvidence = savedEvidence.Deserialize<GamePl1SettingsEvidence>(SettingsJsonOptions)
-                ?? throw new JsonException("Invalid CPU settings evidence.");
-            if (savedEvidence.TryGetProperty("verified", out var verified) && verified.GetBoolean() != settingsEvidence.Verified)
-                throw new JsonException("CPU settings verification conflicts with raw readbacks.");
-        }
-        var context = new BlenderCpuStageContext(identity.GetProperty("runId").GetGuid(),
-            Text(identity, "mode") switch
-            {
-                "office" => OperatingMode.Office, "gaming" => OperatingMode.Gaming, "turbo" => OperatingMode.Turbo,
-                _ => throw new JsonException("Unknown CPU stage mode.")
-            }, Number(identity.GetProperty("requestedPowerLimitW"), positive: true),
-            Text(identity, "stage") switch
-            {
-                "scan" => BlenderCpuStagePhase.Scan, "candidateRetest" => BlenderCpuStagePhase.CandidateRetest,
-                "combinedValidation" => BlenderCpuStagePhase.CombinedValidation,
-                _ => throw new JsonException("Unknown CPU stage phase.")
-            }, identity.GetProperty("measurementIndex").GetInt32())
-        {
-            SettingsEvidence = settingsEvidence,
-            ScoreClock = identity.TryGetProperty("scoreClock", out var scoreClock) && scoreClock.GetBoolean()
+            SettingsEvidence = read.SettingsEvidence, ScoreClock = read.ScoreClock,
+            DiagnosticSource = read.DiagnosticSource is { } source
+                ? new(source.Kind, source.RunId, source.EvidenceRelativePath, source.EvidenceSha256) : null
         };
-        if (context.RunId == Guid.Empty || context.MeasurementIndex <= 0
-            || Text(identity, "workloadId") != context.WorkloadId
-            || Text(identity, "profileLabel") != context.ProfileLabel
-            || Text(trace, "confirmedProfile") != context.ProfileLabel
-            || identity.GetProperty("controlVerified").GetBoolean() != context.ControlVerified
-            || identity.GetProperty("formalEligible").GetBoolean()
-            || identity.GetProperty("actualAverageClockMHz").ValueKind != JsonValueKind.Null)
-            throw new JsonException("Missing or conflicting CPU stage identity/availability fields.");
-
-        string status = Text(trace, "status");
-        if (status is not ("capture_completed" or "capture_incomplete")) throw new JsonException("Unknown capture status.");
-        bool cancelled = trace.GetProperty("cancelled").GetBoolean();
-        string[] errors = trace.GetProperty("errors").EnumerateArray()
-            .Select(error => error.GetString() ?? throw new JsonException("Invalid trace error.")).ToArray();
-        var rounds = new List<Round>();
-        int previousOrdinal = -1;
-        foreach (var suite in trace.GetProperty("suites").EnumerateArray())
+        var measurement = read.Measurement;
+        string status = measurement.Status;
+        bool cancelled = measurement.Cancelled;
+        string[] errors = measurement.Errors.ToArray();
+        var rounds = trace.GetProperty("suites").EnumerateArray().Zip(measurement.Rounds).Select(pair =>
         {
-            string phase = Text(suite, "phase");
-            int index = suite.GetProperty("index").GetInt32();
-            int maxIndex = phase switch { "warmup" => 4, "scoring" => 3, _ => throw new JsonException("Unknown round phase.") };
-            int ordinal = phase == "warmup" ? index - 1 : index + 3;
-            if (index <= 0 || index > maxIndex || ordinal <= previousOrdinal)
-                throw new JsonException("Conflicting, duplicate or out-of-order round identity.");
-            previousOrdinal = ordinal;
-            if (Text(suite, "confirmedProfile") != context.ProfileLabel) throw new JsonException("Round profile conflicts with stage mode.");
-            string roundStatus = Text(suite, "status");
-            var scores = new double?[3];
-            var seen = new HashSet<int>();
-            foreach (var scene in suite.GetProperty("scenes").EnumerateArray())
-            {
-                int sceneIndex = Array.IndexOf(SceneNames, Text(scene, "scene"));
-                if (sceneIndex < 0 || !seen.Add(sceneIndex)) throw new JsonException("Unknown or duplicate scene.");
-                if (Text(scene, "deviceType") != "CPU" || Text(scene, "blenderVersion") is not ("5.2.0" or "5.2.0 LTS"))
-                    throw new JsonException("Scene workload identity conflicts with CPU stage.");
-                scores[sceneIndex] = PositiveField(scene, "samplesPerMinute");
-                if (scores[sceneIndex] is null && !context.ScoreClock) throw new JsonException("Expected a positive scene score.");
-            }
-            double? total = NullableNumber(suite.GetProperty("totalSamplesPerMinute"));
-            double? power = NullableNumber(suite.GetProperty("averagePackagePowerW"));
-            int? exit = NullableInt(suite.GetProperty("exitCode"));
-            int? active = NullableInt(suite.GetProperty("activeProcessCount"));
+            var (suite, round) = pair;
+            int? exit = NullableInt(suite.GetProperty("exitCode")), active = NullableInt(suite.GetProperty("activeProcessCount"));
             string? error = suite.GetProperty("error").GetString();
-            bool complete = roundStatus == "complete" && exit == 0 && active == 0 && error is null
-                && scores.All(score => score.HasValue) && total is > 0
-                && !(suite.TryGetProperty("thermalStop",out var thermalStop) && thermalStop.ValueKind != JsonValueKind.Null);
-            rounds.Add(new(phase, index, roundStatus, scores, total, power, exit, active, error, complete));
-        }
-
+            double?[] scores = SceneNames.Select(name => round.Scenes.FirstOrDefault(scene => scene.Scene == name)?.SamplesPerMinute).ToArray();
+            return new Round(round.Phase, round.Index, round.Status, scores, round.TotalSamplesPerMinute,
+                round.AveragePackagePowerW, exit, active, error, round.Status == "complete" && exit == 0 && active == 0
+                    && error is null && scores.All(score => score.HasValue) && round.TotalSamplesPerMinute > 0 && round.ThermalStop is null);
+        }).ToList();
         BlenderOpenDataCaptureSummary? summary = null;
         var savedSummary = trace.GetProperty("summary");
         if (savedSummary.ValueKind != JsonValueKind.Null)
-        {
-            var sceneScores = new Dictionary<string, BlenderScoreRange>();
-            foreach (var scene in savedSummary.GetProperty("sceneScores").EnumerateObject())
-            {
-                if (!SceneNames.Contains(scene.Name, StringComparer.Ordinal) || !sceneScores.TryAdd(scene.Name, Range(scene.Value)))
-                    throw new JsonException("Unknown or duplicate summary scene.");
-            }
-            if (sceneScores.Count != 3) throw new JsonException("Missing summary scene.");
-            summary = new(sceneScores, Range(savedSummary.GetProperty("suiteTotals")));
-        }
-        bool completeRecord = status == "capture_completed" && !cancelled && errors.Length == 0
-            && rounds.Count == 7 && rounds.All(round => round.Complete) && summary is not null;
+            summary = new(savedSummary.GetProperty("sceneScores").EnumerateObject().ToDictionary(scene => scene.Name, scene => Range(scene.Value)),
+                Range(savedSummary.GetProperty("suiteTotals")));
+        completeRecord = read.Complete;
         var text = new StringBuilder();
         text.AppendLine("# Blender 内部 CPU 阶段逐轮报告");
         text.AppendLine();
@@ -147,7 +88,25 @@ internal static class BlenderCpuStageReport
         text.AppendLine($"输入 SHA-256：{hash}");
         text.AppendLine($"RunId：{context.RunId:D}；阶段：{context.Stage}；测量序号：{context.MeasurementIndex}");
         text.AppendLine($"工作负载：{context.WorkloadId}");
-        text.AppendLine($"档位：{context.ProfileLabel}（{(context.ControlVerified ? "保存的官方界面与 EC 设置读回一致" : "用户声明，未确认设置读回")}）");
+        text.AppendLine($"档位：{context.ProfileLabel}（{(context.DiagnosticSource is not null ? "后台诊断来源关联" : context.ControlVerified ? "保存的官方界面与 EC 设置读回一致" : "用户声明，未确认设置读回")}）");
+        if (context.DiagnosticSource is { } diagnosticSource)
+        {
+            text.AppendLine($"独立诊断来源：{diagnosticSource.Kind}；RunId={diagnosticSource.RunId:D}。");
+            text.AppendLine($"Applied 证据：{Escape(diagnosticSource.EvidenceRelativePath)}；SHA-256={diagnosticSource.EvidenceSha256}。");
+            text.AppendLine("来源只用于关联，不证明服务缓存新鲜、全程保持75 W或官方窗口控制已验证。");
+        }
+        if (context.DiagnosticSource is not null && trace.TryGetProperty("cleanup", out var cleanup) && cleanup.ValueKind != JsonValueKind.Null)
+        {
+            var savedTrace = trace.Deserialize<BlenderOpenDataCaptureTrace>(new JsonSerializerOptions(SettingsJsonOptions)
+            {
+                PreferredObjectCreationHandling = System.Text.Json.Serialization.JsonObjectCreationHandling.Populate,
+                Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+            }) ?? throw new JsonException("Invalid cleanup trace.");
+            var cleanupErrors = BlenderGcuDiagnostic.CleanupErrors(savedTrace);
+            text.AppendLine($"清理确认：{(cleanupErrors.Count == 0 ? "已确认" : "未确认")}。");
+            foreach (string error in cleanupErrors) text.AppendLine("清理问题：" + Escape(error));
+        }
+        else text.AppendLine("清理确认：未知（旧记录无清理事实）。");
         text.AppendLine($"请求功耗设置：{F(context.RequestedPowerLimitW)} W。");
         text.AppendLine($"ControlVerified={context.ControlVerified.ToString().ToLowerInvariant()}；FormalEligible=false；ActualAverageClockMHz=null（未知频率，MHz）。");
         text.AppendLine("EC 设置确认不等于实测功耗，不要求负载持续达到设置值。");
@@ -159,8 +118,7 @@ internal static class BlenderCpuStageReport
             double instant = Number(policy.GetProperty("instantStopTemperatureCelsius"),positive:true);
             int? sustained = NullableInt(policy.GetProperty("sustainedTemperatureCelsius"));
             int? duration = NullableInt(policy.GetProperty("sustainedDurationMilliseconds"));
-            if (sustained.HasValue != duration.HasValue || sustained <= 0 || duration <= 0)
-                throw new JsonException("Invalid sustained thermal policy.");
+
             text.AppendLine($"温度策略：{Escape(version)}；首套起温上限 {F(starting)}°C；即时停止≥{F(instant)}°C；" +
                 (sustained.HasValue ? $"持续高温≥{F(sustained)}°C 达 {F(duration)} ms；" : "未启用持续高温判据；") +
                 $"监测范围：{Escape(scope)}。");
@@ -398,7 +356,7 @@ internal static class BlenderCpuStageReport
             text.AppendLine("该记录未包含渲染调用遥测；不能从套级功耗倒推逐场景功耗或频率。");
             return;
         }
-        if (Text(telemetry, "scope") != "render-call-with-synchronization") throw new JsonException("Unknown render telemetry scope.");
+
         text.AppendLine("官方样本/分保持原算法。调用耗时包含同步开销；功耗由调用外侧两端能耗快照计算，包含通信与采样外延，尚未现场验证精确对应关系。");
         text.AppendLine("逐逻辑处理器的原始 APERF/MPERF 和各自时间边界保存在 manifest；顺序采样不冒充共同端点，平均频率仍为未知。");
         text.AppendLine();
@@ -410,12 +368,9 @@ internal static class BlenderCpuStageReport
             foreach (var window in windows.EnumerateArray())
             {
                 long? frequency = IntegerField(window, "timestampFrequency");
-                if (Text(window, "scope") != "render-call-with-synchronization"
-                    || Text(window, "powerScope") != "energy-snapshots-bracketing-render-call"
-                    || window.GetProperty("actualAverageClockMHz").ValueKind != JsonValueKind.Null)
-                    throw new JsonException("Invalid render telemetry identity or clock.");
+
                 string? scene = window.GetProperty("scene").GetString();
-                if (scene is not null && !SceneNames.Contains(scene, StringComparer.Ordinal)) throw new JsonException("Unknown render scene.");
+
                 long? start = IntegerField(window, "startedTimestamp"), end = IntegerField(window, "endedTimestamp");
                 double? seconds = start is >= 0 && end >= start && frequency is > 0 ? (end - start) / (double?)frequency : null;
                 var first = Field(window, "start");
@@ -427,7 +382,7 @@ internal static class BlenderCpuStageReport
                 ulong? firstTime = DeviceTime(first), lastTime = DeviceTime(last);
                 double? deviceSeconds = firstTime is not null && lastTime >= firstTime ? (lastTime - firstTime) * 1e-7 : null;
                 string status = Text(window, "status");
-                if (status is not ("complete" or "incomplete")) throw new JsonException("Unknown render window status.");
+
                 string? error = window.GetProperty("error").GetString();
                 text.AppendLine($"| {Escape(Text(suite, "phase"))}/{suite.GetProperty("index").GetInt32()} | {Escape(scene ?? Text(window, "sceneCacheKey"))} | " +
                     $"{F(seconds)} | {F(deviceSeconds)} | {F(NullableNumber(window.GetProperty("averagePackagePowerW")))} | {Count(first)?.ToString() ?? "未知"}/{Count(last)?.ToString() ?? "未知"} | 未知 | " +

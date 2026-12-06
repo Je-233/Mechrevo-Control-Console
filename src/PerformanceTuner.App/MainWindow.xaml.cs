@@ -31,7 +31,7 @@ public sealed partial class MainWindow : Window
             new UnavailableRecoveryMonitor(), null, new UnavailableOfficialOffsetSession(),
             new CpuShortLoadRunner(temperatureDirectory, evidenceDirectory), gamePl1Run: GamePl1AppStage.RunAsync,
             readCurrentSource: token => CurrentSourceReader.ReadAsync(WindowsDeviceModels.Read, hardware, runner, GamePl1AppStage.CpuStageWorkloadId, token),
-            cpuGpuRunner: new CpuGpuMeasurementRunner(CpuGpuStageHost.RunCpuAsync, CpuGpuStageHost.RunGpuAsync,
+            cpuGpuRunner: new CpuGpuMeasurementRunner(CpuGpuStageHost.RunGcuCpuAsync, CpuGpuStageHost.RunGpuAsync,
                 reviewCpu: CpuRecoveryReviewHost.ReviewAsync));
         if (App.DevDiagnosticsEnabled)
         {

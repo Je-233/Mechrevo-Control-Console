@@ -1,0 +1,47 @@
+[
+  {
+    "member": "Old/.tools/official-read-investigation/gcu-auth-status-2026-11-19/MqttStatus.ps1",
+    "originalSha256": "8213AF614B5E05C0B325B1AB967E3E6F50841333833C68D6EB3FD81B2898AEAF",
+    "destination": "MqttStatus.ps1",
+    "restoredSha256": "8213AF614B5E05C0B325B1AB967E3E6F50841333833C68D6EB3FD81B2898AEAF",
+    "changes": "verbatim",
+    "currentSha256": "5CA06658581C0A4B87736D28ED2351D21041525E0D7AF279B504C8A413F3795B",
+    "currentChanges": "Task1: preserve ProfileName as string/null with DateKind String (PowerShell 7.5+); parse CPU_AmdSPL/CPU_AmdSPPT as strict invariant Int32/null; project all three fields through status selection; protocol actions unchanged."
+  },
+  {
+    "member": "Old/.tools/official-read-investigation/gcu-auth-status-2026-11-19/MqttStatus.Tests.ps1",
+    "originalSha256": "B0415EEFC18A8449AF045417C55571D698D648F3BC5FE2B95393B01C093D9680",
+    "destination": "MqttStatus.Tests.ps1",
+    "restoredSha256": "B0415EEFC18A8449AF045417C55571D698D648F3BC5FE2B95393B01C093D9680",
+    "changes": "verbatim",
+    "currentSha256": "5A19C8C0067C67B81C6751DC4025E3CB8B3776DCB84154F4F2156E6498F34018",
+    "currentChanges": "Task1: extend integer, null, type rejection and cached-field replacement regressions; add ProfileName string/null, wrong-type and date-shaped string coverage."
+  },
+  {
+    "member": "Old/.tools/official-read-investigation/gcu-offset-access-2026-11-19/OffsetProbe.ps1",
+    "originalSha256": "7E22035B2D97E017ADDB720C4D4968D223E4A43E6C16417338D19522E64DEB26",
+    "destination": "OffsetProbe.ps1",
+    "restoredSha256": "7E22035B2D97E017ADDB720C4D4968D223E4A43E6C16417338D19522E64DEB26",
+    "changes": "verbatim",
+    "currentSha256": "920D6090812D50DF5E1D767E5907C38C3EBED6C633472AC322E71D2819A4CA91",
+    "currentChanges": "Task1: project ProfileName/CPU_AmdSPL/CPU_AmdSPPT only in the CPU PL branch, preserving the original completeness and status code."
+  },
+  {
+    "member": "Old/.tools/official-read-investigation/gcu-offset-access-2026-11-19/OffsetProbe.Tests.ps1",
+    "originalSha256": "E93BA93471E35BD439F0BE11FE5B716CFEF1C627548A738DF3CADADE18E237A1",
+    "destination": "OffsetProbe.Tests.ps1",
+    "restoredSha256": "43C46FBEC7F03FF294071139B2227C9CB5945BEEB1DE20F6A7A4B8B95C1499DE",
+    "changes": "relative dependency paths only",
+    "currentSha256": "223B9F82006FA88FEEE5F24C23A12F0164A758B7B60E268C8F56260E080B93E4",
+    "currentChanges": "Task1: add parsed-frame simulated query to read-only report, missing control fields and unconfirmed-query regressions."
+  },
+  {
+    "member": "Old/.tools/ui-check/gcu-mode-switch/Preflight.ps1",
+    "originalSha256": "5F76FF9BB095AA7A2BC8530F98DB79A61A670BC5299958C479A0538122030BA9",
+    "destination": "Preflight.ReadOnly.ps1",
+    "restoredSha256": "FDFB3E4A3C0007CDEEFCA8E4572006C57AC453F158CD7B13BA7A12759260AF4A",
+    "changes": "AST extraction: source manifest, session gate, identity selection, five read-only native callbacks; excludes EC and mode controls",
+    "currentSha256": "FDFB3E4A3C0007CDEEFCA8E4572006C57AC453F158CD7B13BA7A12759260AF4A",
+    "currentChanges": "No post-restoration changes in Task1."
+  }
+]

@@ -5,7 +5,10 @@ cases = [.. cases, .. GamePl1ControlTests.Cases, .. GamePl1ViewModelTests.Cases,
 string? filter = null;
 cases = [.. cases, .. BlenderSceneTimingTests.Cases, .. BlenderScoreClockTests.Cases, .. BlenderScoreCounterCoverageTests.Cases,
     .. BlenderScoreRuntimeTests.Cases, .. BlenderSceneTimingReportTests.Cases, .. BlenderScoreCallBoundaryTests.Cases, .. GpuStageTests.Cases,
-    .. CpuGpuMeasurementTests.Cases, .. CpuGpuViewModelTests.Cases, .. CpuRecoveryReviewTests.Cases];
+    .. CpuGpuMeasurementTests.Cases, .. CpuGpuViewModelTests.Cases, .. CpuRecoveryReviewTests.Cases,
+    .. BlenderGcuDiagnosticTests.Cases, .. GcuDiagnosticHistoryTests.Cases, .. GcuRecoveryHistoryTests.Cases, .. CpuStageManifestReaderTests.Cases,
+    .. GcuCpuStageReaderTests.Cases, .. GcuCpuGpuMeasurementTests.Cases, .. GcuCpuHostTests.Cases, .. GcuCpuGpuRunnerTests.Cases,
+    .. GcuCpuGpuIntegrationTests.Cases, .. GcuMonsterProbeHistoryTests.Cases, .. BlenderMonsterProbeTests.Cases];
 if (args.Length != 0)
 {
     if (args.Length != 2 || args[0] != "--filter" || string.IsNullOrWhiteSpace(args[1]))

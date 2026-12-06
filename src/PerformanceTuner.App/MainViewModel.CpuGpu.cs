@@ -14,12 +14,14 @@ public sealed partial class MainViewModel
     private string? _cpuGpuRecoveryText;
     private string? _cpuGpuRecoveryWarning;
     private string _cpuGpuRunId = "";
+    private Guid? _cpuGpuBackendRunId;
     public bool CanRunCpuGpu => _cpuGpuRunner is not null && _cpuGpuHistoryChecked && IsGamingSelected && CanSelectMode
         && _recommendationOperations == 0 && _runs.Phase != RunPhase.RecoveryBlocked && _modes.HistoryBlockReason is null;
     public bool CanLoadCpuGpu => _cpuGpuRunner is not null && IsOperationIdle && _recommendationOperations == 0;
     public bool CanStopCpuGpu => !_exiting && _cpuGpuCancellation is { IsCancellationRequested: false };
     public bool CanReviewCpuRecovery => _cpuGpuRunner?.CanReviewRecovery == true && _cpuGpuHistoryChecked
-        && IsOperationIdle && _recommendationOperations == 0;
+        && IsOperationIdle && _recommendationOperations == 0
+        && (!Guid.TryParse(_cpuGpuRunId, out var id) || _cpuGpuBackendRunId != id);
     public Task ReviewCpuRecoveryAsync()
     {
         if (_cpuRecoveryReviewCancellation is not null) return _cpuRecoveryReviewTask;
@@ -32,7 +34,7 @@ public sealed partial class MainViewModel
         }
         var cancellation = new CancellationTokenSource();
         _cpuRecoveryReviewCancellation = cancellation;
-        CpuGpuText = "正在只读复核游戏 Profile-1 原功耗；请保持 SPC 页面可见，等待页面与固件读取完成。";
+        CpuGpuText = "正在核对旧窗口来源和原功耗复核记录。";
         _cpuRecoveryReviewTask = ExecuteRecoveryReviewAsync(runId, cancellation);
         Refresh();
         return _cpuRecoveryReviewTask;
@@ -79,22 +81,36 @@ public sealed partial class MainViewModel
 
     private async Task CheckCpuGpuRecoveryHistoryAsync(CancellationToken token)
     {
-        if (_cpuGpuRunner is null) return;
         _cpuGpuHistoryChecked = false;
         string? reason;
-        try { reason = await _cpuGpuRunner.CheckRecoveryHistoryAsync(token); }
+        try
+        {
+            reason = _cpuGpuRunner is null
+                ? await new CpuGpuHistoryReader(_workspaceRoot).CheckAsync(token)
+                : await _cpuGpuRunner.CheckRecoveryHistoryAsync(token);
+            reason ??= await GcuDiagnosticHistory.CheckAsync(_workspaceRoot, token);
+        }
         catch (Exception error) when (!token.IsCancellationRequested)
         {
-            reason = $"共同测量历史无法确认恢复，请先人工核对。{error.Message}";
+            reason = $"测量历史无法确认恢复，请先人工核对。{error.Message}";
         }
         token.ThrowIfCancellationRequested();
         _cpuGpuHistoryChecked = true;
         if (reason is null) return;
         _cpuGpuRecoveryBlocked = true;
-        _cpuGpuRecoveryText = "上次共同测量的恢复尚未确认，请人工核对原功耗设置。";
+        _cpuGpuRecoveryText = "上次测量的恢复尚未确认，请人工核对原功耗设置。";
         _cpuGpuRecoveryWarning ??= reason;
         CpuGpuText = _cpuGpuRecoveryText;
         _modes.Block(CpuGpuText);
+    }
+
+    private async Task<bool> CheckHistoryBeforeWriteAsync(CancellationToken token)
+    {
+        await CheckCpuGpuRecoveryHistoryAsync(token);
+        if (!_cpuGpuRecoveryBlocked) return true;
+        _actionText = CpuGpuText;
+        Refresh();
+        return false;
     }
 
     public Task RequestCpuGpuAsync()
@@ -119,6 +135,7 @@ public sealed partial class MainViewModel
         await Task.Yield();
         try
         {
+            if (!await CheckHistoryBeforeWriteAsync(cancellation.Token)) return;
             var result = await _cpuGpuRunner!.RunAsync(runId, message => OnUi(() =>
             {
                 CpuGpuText = message;
@@ -145,6 +162,7 @@ public sealed partial class MainViewModel
 
     private void ShowCpuGpuResult(CpuGpuRunResult result, string path)
     {
+        if (result.GcuCpu is not null) _cpuGpuBackendRunId = result.Request.RunId;
         CpuGpuText = CpuGpuMeasurementText.Describe(result, path);
         bool unresolved = result.RecoveryBlocked && result.RecoveryReview is null;
         _cpuGpuRecoveryBlocked |= unresolved;
@@ -152,6 +170,10 @@ public sealed partial class MainViewModel
             _cpuGpuRecoveryWarning ??= $"共同测量 {result.Request.RunId:D} 的恢复尚未确认，请人工核对原功耗设置。{result.Cpu?.Recovery.Reason ?? result.Error}";
         _cpuGpuRecoveryText = _cpuGpuRecoveryBlocked ? _cpuGpuRecoveryWarning
             : result.RecoveryReview is not null ? "上次失败保持，当前原功耗已经独立复核。"
+            : result.GcuCpu is not null ? result.GcuValidation?.IndependentRecoveryCheckId is not null
+                ? "后台原失败保持，独立恢复原件已核实。"
+                : result.GcuValidation?.RecoverySafe != true ? "后台CPU恢复尚未确认。"
+                : result.GcuValidation.NoPowerWriteAttempted ? "本次未调节CPU功耗，无需恢复。" : "后台CPU清理与恢复安全已确认。"
             : result.Cpu is not { } cpu ? "未取得 CPU 恢复结果。"
             : !cpu.WriteAttempted && cpu.Recovery.Status == RecoveryStatus.NotAttempted ? "本次未调节 CPU 功耗，无需恢复。"
             : PresentationState.DescribeRecovery(cpu.Recovery);

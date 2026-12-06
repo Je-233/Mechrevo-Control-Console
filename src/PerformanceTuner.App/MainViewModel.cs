@@ -406,6 +406,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         if (!CanEditOffset) return;
         try
         {
+            if (!await CheckHistoryBeforeWriteAsync(CancellationToken.None)) return;
             var commit = _offsetEditor.CommitAsync();
             if (!commit.IsCompleted) RefreshOffset();
             await commit;
@@ -435,7 +436,17 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     private async Task SwitchModeCoreAsync(OperatingMode requested)
     {
         DevModeSwitchResult result;
-        try { result = await _devModeSwitch!.SwitchAsync(requested); }
+        try
+        {
+            if (!await CheckHistoryBeforeWriteAsync(CancellationToken.None))
+            {
+                _switchingMode = false;
+                _modeSwitchText = CpuGpuText;
+                Refresh();
+                return;
+            }
+            result = await _devModeSwitch!.SwitchAsync(requested);
+        }
         catch { result = new(true, null, null, "unexpected_error"); }
         OnUi(() =>
         {
@@ -479,6 +490,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     {
         try
         {
+            if (!await CheckHistoryBeforeWriteAsync(cancellation.Token)) return;
             var result = await _cpuShortLoadRunner!.RunAsync(cancellation.Token);
             OnUi(() =>
             {
@@ -541,6 +553,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         await Task.Yield();
         try
         {
+            if (!await CheckHistoryBeforeWriteAsync(cancellation.Token)) { GamePl1Text = CpuGpuText; return; }
             var result = await _gamePl1Run!(withBlender, cancellation.Token);
             var recovery = result.Recovery;
             var restored = recovery.Status == RecoveryStatus.Restored && string.IsNullOrWhiteSpace(recovery.Reason);
@@ -668,6 +681,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
     {
         try
         {
+            if (!await CheckHistoryBeforeWriteAsync(cancellation.Token)) return;
             var report = await Task.Run(() => _runs.StartAsync(request, cancellation.Token));
             OnUi(() =>
             {
@@ -712,6 +726,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         _recommendationOperations++; _gamePl1RecoveryText = null; Refresh();
         try
         {
+            if (!await CheckHistoryBeforeWriteAsync(CancellationToken.None)) return;
             var result = await _modes.EnableForModeAsync(mode, report, CancellationToken.None);
             OnUi(() => { _actionText = PresentationState.DescribeControl(result, false); Refresh(); });
         }
@@ -725,6 +740,7 @@ public sealed partial class MainViewModel : INotifyPropertyChanged
         _recommendationOperations++; _gamePl1RecoveryText = null; Refresh();
         try
         {
+            if (!await CheckHistoryBeforeWriteAsync(CancellationToken.None)) return;
             var result = await _modes.DisableForModeAsync(mode, CancellationToken.None);
             OnUi(() => { _actionRecovery = result.Recovery; _actionText = PresentationState.DescribeControl(result, true); Refresh(); });
         }

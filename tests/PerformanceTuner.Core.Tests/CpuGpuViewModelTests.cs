@@ -11,6 +11,7 @@ internal static class CpuGpuViewModelTests
         (nameof(CpuGpuUiRequiresGamingAndExplicitStart), ControllerFixture.Case(CpuGpuUiRequiresGamingAndExplicitStart)),
         (nameof(CpuGpuUiWaitsForStopAndBlocksOtherRuns), ControllerFixture.Case(CpuGpuUiWaitsForStopAndBlocksOtherRuns)),
         (nameof(CpuGpuUiExitWaitsForCleanup), ControllerFixture.Case(CpuGpuUiExitWaitsForCleanup)),
+        (nameof(CpuGpuUiBackendStopWaitsAndNeverCallsWindowReview), ControllerFixture.Case(CpuGpuUiBackendStopWaitsAndNeverCallsWindowReview)),
         (nameof(CpuGpuUiRecoveryFailureRequiresExitAcknowledgement), ControllerFixture.Case(CpuGpuUiRecoveryFailureRequiresExitAcknowledgement)),
         (nameof(CpuGpuUiReadsSavedResultWithoutRunning), ControllerFixture.Case(CpuGpuUiReadsSavedResultWithoutRunning)),
         (nameof(CpuGpuUiLoadIsExclusiveAndExitWaits), ControllerFixture.Case(CpuGpuUiLoadIsExclusiveAndExitWaits)),
@@ -22,16 +23,48 @@ internal static class CpuGpuViewModelTests
         (nameof(CpuRecoveryUiExitWaitsForReadonlyHelper), ControllerFixture.Case(CpuRecoveryUiExitWaitsForReadonlyHelper)),
         (nameof(CpuRecoveryUiReopenedReviewedFailureDoesNotRelock), ControllerFixture.Case(CpuRecoveryUiReopenedReviewedFailureDoesNotRelock)),
         (nameof(CpuRecoveryUiFailedRepeatRelocksWrites), ControllerFixture.Case(CpuRecoveryUiFailedRepeatRelocksWrites)),
-        (nameof(CpuRecoveryUiUnreadableHistoryAfterReviewExceptionBlocksWrites), ControllerFixture.Case(CpuRecoveryUiUnreadableHistoryAfterReviewExceptionBlocksWrites))
+        (nameof(CpuRecoveryUiUnreadableHistoryAfterReviewExceptionBlocksWrites), ControllerFixture.Case(CpuRecoveryUiUnreadableHistoryAfterReviewExceptionBlocksWrites)),
+        (nameof(CpuGpuUiRejectedBaselineKeepsPriorRecoveryWarning), ControllerFixture.Case(CpuGpuUiRejectedBaselineKeepsPriorRecoveryWarning))
     ];
 
     private static MainViewModel Create(ICpuGpuMeasurementRunner? runner, ControllerFixture? fixture = null,
-        string workspaceRoot = JsonStore.AllowedWorkspaceRoot)
+        string? workspaceRoot = null)
     {
         var f = fixture ?? new ControllerFixture();
         return new(new DispatcherQueue(), f.Hardware, f.Runner, f.Monitor, f.Store, f.Official,
             gamePl1Run: (_, _) => throw new InvalidOperationException("must not start another CPU run"),
-            workspaceRoot: workspaceRoot, cpuGpuRunner: runner);
+            workspaceRoot: workspaceRoot ?? f.WorkspaceRoot, cpuGpuRunner: runner);
+    }
+
+    private static async Task CpuGpuUiRejectedBaselineKeepsPriorRecoveryWarning()
+    {
+        var f = GcuCpuStageReaderTests.Rejected();
+        var cpu = await GcuCpuGpuMeasurementTests.ReadCpu(f);
+        var result = new CpuGpuRunResult(new(f.Id, OperatingMode.Gaming), "failed", null, null, cpu.Stage.Error)
+            { GcuCpu = cpu.Stage, GcuValidation = cpu.Validation };
+        foreach (bool priorWarning in new[] { false, true })
+        {
+            var priorId = Guid.NewGuid();
+            var runner = new PendingRunner { History = Task.FromResult<string?>(priorWarning ? $"未确认恢复：{priorId:D}" : null) };
+            var vm = Create(runner, workspaceRoot: f.Root);
+            vm.SelectedModeIndex = (int)OperatingMode.Gaming;
+            await vm.InitializeAsync();
+            vm.CpuGpuRunId = f.Id.ToString("D"); runner.ReadResult.SetResult(result);
+            await vm.LoadCpuGpuAsync();
+            TestAssert.Equal(0, runner.Calls);
+            TestAssert.Equal(1, runner.ReadCalls);
+            if (priorWarning)
+            {
+                TestAssert.True(vm.RecoveryText.Contains(priorId.ToString("D")) && !vm.CanSelectMode);
+                TestAssert.True(await vm.StopForExitAsync(reason => Task.FromResult(reason.Contains(priorId.ToString("D")))));
+            }
+            else
+            {
+                TestAssert.True(vm.RecoveryText.Contains("无需恢复") && vm.CanSelectMode);
+                TestAssert.True(vm.CpuGpuText.Contains("办公模式") && !vm.CanReviewCpuRecovery);
+                TestAssert.True(await vm.StopForExitAsync());
+            }
+        }
     }
 
     private static async Task CpuGpuUiRequiresGamingAndExplicitStart()
@@ -88,6 +121,62 @@ internal static class CpuGpuViewModelTests
         TestAssert.True(await exit);
         await run;
         TestAssert.True(!vm.CanRunCpuGpu);
+    }
+
+    private static async Task CpuGpuUiBackendStopWaitsAndNeverCallsWindowReview()
+    {
+        var runner = new PendingRunner();
+        var vm = Create(runner);
+        vm.SelectedModeIndex = (int)OperatingMode.Gaming;
+        await vm.InitializeAsync();
+        var run = vm.RequestCpuGpuAsync();
+        await runner.Started.Task;
+        var stop = vm.StopRunAsync();
+        TestAssert.True(runner.Token.IsCancellationRequested && !run.IsCompleted && !stop.IsCompleted);
+        TestAssert.True(ReferenceEquals(run, vm.RequestCpuGpuAsync()));
+        TestAssert.True(vm.CpuGpuText.Contains("等待") && !vm.CanStopCpuGpu && !vm.CanRunCpuGpu);
+        var exit = vm.StopForExitAsync();
+        TestAssert.True(!exit.IsCompleted && !run.IsCompleted && !stop.IsCompleted);
+        runner.Result.SetResult(new(new(runner.RunId, OperatingMode.Gaming), "cancelled", null, null, "GPU 未启动")
+        {
+            GcuCpu = new GcuCpuStageResult(runner.RunId, new string('A', 64), Guid.NewGuid(),
+                "verified", "diagnostic_failed", "observed_original", true, true, null, [], null, "用户停止"),
+            GcuValidation = new(false, true, null, null)
+        });
+        await Task.WhenAll(run, stop);
+        TestAssert.True(await exit);
+        TestAssert.Equal(1, runner.Calls);
+        TestAssert.Equal(0, runner.ReviewCalls);
+        TestAssert.True(!vm.CanRunCpuGpu && !vm.CanStopCpuGpu);
+        TestAssert.True(vm.CpuGpuText.Contains("清理：已确认") && vm.CpuGpuText.Contains("原恢复：observed_original"));
+        TestAssert.True(!vm.CpuGpuText.Contains("SPC", StringComparison.OrdinalIgnoreCase));
+
+        var failedId = Guid.NewGuid();
+        var reloadedRunner = new PendingRunner();
+        var reloaded = Create(reloadedRunner);
+        reloaded.SelectedModeIndex = (int)OperatingMode.Gaming;
+        await reloaded.InitializeAsync();
+        reloaded.CpuGpuRunId = failedId.ToString("D");
+        reloadedRunner.ReadResult.SetResult(new(new(failedId, OperatingMode.Gaming), "failed", null, null, "GPU 未启动")
+        {
+            GcuCpu = new GcuCpuStageResult(failedId, new string('B', 64), Guid.NewGuid(),
+                "verified", "diagnostic_failed", "unconfirmed", true, false, null, [], null, "原恢复未确认"),
+            GcuValidation = new(false, false, null, "原恢复未确认")
+        });
+        await reloaded.LoadCpuGpuAsync();
+        bool canReview = reloaded.CanReviewCpuRecovery;
+        string backendText = reloaded.CpuGpuText;
+        reloadedRunner.ReviewResult.SetResult(new(failedId, Guid.NewGuid(), false, false, "不应进入旧窗口复核", null));
+        await reloaded.ReviewCpuRecoveryAsync();
+        TestAssert.Equal(0, reloadedRunner.ReviewCalls);
+        TestAssert.True(!canReview && !reloaded.CanReviewCpuRecovery);
+        TestAssert.Equal(backendText, reloaded.CpuGpuText);
+        TestAssert.True(backendText.Contains("后台") && backendText.Contains(failedId.ToString("D")));
+        TestAssert.True(backendText.Contains("清理：已确认") && backendText.Contains("原恢复：unconfirmed"));
+        TestAssert.True(!backendText.Contains("SPC", StringComparison.OrdinalIgnoreCase));
+        TestAssert.True(!reloaded.CanRunCpuGpu && !reloaded.CanRunGamePl1 && !reloaded.CanSelectMode && !reloaded.CanApply);
+        TestAssert.Equal(1, reloadedRunner.ReadCalls);
+        TestAssert.Equal(0, reloadedRunner.Calls);
     }
 
     private static async Task CpuGpuUiRecoveryFailureRequiresExitAcknowledgement()

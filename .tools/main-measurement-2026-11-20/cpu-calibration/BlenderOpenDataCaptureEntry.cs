@@ -62,6 +62,49 @@ internal static class BlenderOpenDataCaptureEntry
 
     internal static string ResultDirectoryName(Guid id) => $"blender-cpu-reference-{id:N}";
 
+    internal static int RunGcuMonsterProbe(Guid runId, Guid captureId, GcuDiagnosticSource source,
+        Action<BlenderOpenDataCaptureTrace,string?> completed, CancellationToken stop, GcuMonsterProbeKind kind = GcuMonsterProbeKind.Gaming75)
+    {
+        string calibration = Path.Combine(JsonStore.AllowedWorkspaceRoot, CalibrationRelativePath);
+        return RunGcuMonsterProbe(runId, captureId, source, completed, stop, calibration,
+            (trace, _, path, token, mode) => CollectCoreAsync(trace, calibration, path, trace.ConfirmedProfile!, token, mode), kind);
+    }
+
+    internal static int RunGcuMonsterProbe(Guid runId, Guid captureId, GcuDiagnosticSource source,
+        Action<BlenderOpenDataCaptureTrace,string?> completed, CancellationToken stop, string calibrationDirectory,
+        Func<BlenderOpenDataCaptureTrace, string, string, CancellationToken, BlenderCaptureMode, Task> capture,
+        GcuMonsterProbeKind kind = GcuMonsterProbeKind.Gaming75)
+    {
+        var identity = GcuMonsterProbeManifest.Identity(kind);
+        var mode = kind == GcuMonsterProbeKind.Gaming60 ? BlenderCaptureMode.Gaming60MonsterProbe : BlenderCaptureMode.Gaming75MonsterProbe;
+        var stage = new BlenderCpuStageContext(runId, OperatingMode.Gaming, identity.Power, BlenderCpuStagePhase.Diagnostic, 1)
+            { DiagnosticSource = source, ScoreClock = true };
+        return RunValidated(calibrationDirectory, stage.ProfileLabel,
+            (trace, root, path, token) => capture(trace, root, path, token, mode),
+            () => captureId, BlenderPaths.IsLink, stage, externalStop: stop, completed: completed,
+            mode: mode);
+    }
+
+    internal static int RunGcuGaming75Diagnostic(Guid runId, Guid captureId, GcuDiagnosticSource source,
+        Action<BlenderOpenDataCaptureTrace,string?> completed, CancellationToken stop)
+    {
+        string calibration = Path.Combine(JsonStore.AllowedWorkspaceRoot, CalibrationRelativePath);
+        return RunGcuGaming75Diagnostic(runId, captureId, source, completed, stop, calibration,
+            (trace, _, path, token, mode) => CollectCoreAsync(trace, calibration, path, trace.ConfirmedProfile!, token, mode));
+    }
+
+    internal static int RunGcuGaming75Diagnostic(Guid runId, Guid captureId, GcuDiagnosticSource source,
+        Action<BlenderOpenDataCaptureTrace,string?> completed, CancellationToken stop, string calibrationDirectory,
+        Func<BlenderOpenDataCaptureTrace, string, string, CancellationToken, BlenderCaptureMode, Task> capture)
+    {
+        var stage = new BlenderCpuStageContext(runId, OperatingMode.Gaming, 75, BlenderCpuStagePhase.Scan, 1)
+            { DiagnosticSource = source, ScoreClock = true };
+        return RunValidated(calibrationDirectory, stage.ProfileLabel,
+            (trace, root, path, token) => capture(trace, root, path, token, BlenderCaptureMode.Gaming75),
+            () => captureId, BlenderPaths.IsLink, stage, externalStop: stop, completed: completed,
+            mode: BlenderCaptureMode.Gaming75);
+    }
+
     internal static int RunGaming75(Guid runId, Guid captureId, GamePl1SettingsEvidence settings,
         Action<BlenderOpenDataCaptureTrace,string?> completed, CancellationToken stop)
     {
@@ -111,9 +154,12 @@ internal static class BlenderOpenDataCaptureEntry
         bool createdRunDirectory = false;
         var trace = new BlenderOpenDataCaptureTrace
         {
+            Cleanup = new(),
             ConfirmedProfile = profile, StageContext = stageContext, TelemetryCheckRunId = telemetryCheckRunId,
-            ThermalPolicy = mode == BlenderCaptureMode.Gaming75
-                ? BlenderOpenDataCapture.Gaming75ThermalPolicy : BlenderOpenDataCapture.LegacyThermalPolicy
+            ThermalPolicy = mode is BlenderCaptureMode.Gaming75 or BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe
+                ? BlenderOpenDataCapture.Gaming75ThermalPolicy : BlenderOpenDataCapture.LegacyThermalPolicy,
+            MonsterProbe = mode is BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe
+                ? new() { Kind = mode == BlenderCaptureMode.Gaming60MonsterProbe ? GcuMonsterProbeManifest.Kind60 : GcuMonsterProbeManifest.Kind } : null
         };
         var time = TimeProvider.System;
         DateTimeOffset startedUtc = time.GetUtcNow();
@@ -178,6 +224,7 @@ internal static class BlenderOpenDataCaptureEntry
             }
             finally
             {
+                trace.Cleanup.CaptureReturned = true;
                 if (!externalStop.HasValue) Console.CancelKeyPress -= stop;
                 trace.EndedUtc = time.GetUtcNow();
                 if (trace.Status != "capture_completed") trace.Summary = null;
@@ -200,6 +247,7 @@ internal static class BlenderOpenDataCaptureEntry
             trace.EndedUtc = time.GetUtcNow();
             trace.Errors.Add(error.ToString());
             Console.Error.WriteLine($"Blender Open Data capture entry failed: {error}");
+            trace.Cleanup.CaptureReturned = true;
 
             if (createdRunDirectory && resultDirectory is not null && Directory.Exists(resultDirectory))
             {
@@ -261,14 +309,23 @@ internal static class BlenderOpenDataCaptureEntry
 
         string temperatureDirectory = Path.GetFullPath(Path.Combine(calibrationDirectory, "..", "cpu-temperature"));
         byte[] module = NativePawnIo.ReadVerifiedModule(temperatureDirectory);
-        using var api = NativePawnIo.LoadVerified(temperatureDirectory);
-        var time = TimeProvider.System;
-        var temperatureReader = new DtsReader(api, module, time);
-        var renderCapture = renderAssets is null ? null : new BlenderRenderCapture(renderAssets,
-            new BlenderRawCounterReader(api, module, new WindowsCpuCapabilityPlatform(), time), time);
-        await BlenderOpenDataCapture.ExecuteAsync(trace, temperatureReader, time, CpuCalibrationEntry.OnAc,
-            EmiCpuPowerReader.Open, new BlenderOpenDataProcess(), new BlenderOpenDataRuntime(scoreClock), profile,
-            resultDirectory, token, mode, renderCapture).ConfigureAwait(false);
+        trace.Cleanup!.NativeLibraryLoadAttempted = true;
+        var api = NativePawnIo.LoadVerified(temperatureDirectory);
+        try
+        {
+            var time = TimeProvider.System;
+            var temperatureReader = new DtsReader(api, module, time);
+            var renderCapture = renderAssets is null ? null : new BlenderRenderCapture(renderAssets,
+                new BlenderRawCounterReader(api, module, new WindowsCpuCapabilityPlatform(), time), time);
+            await BlenderOpenDataCapture.ExecuteAsync(trace, temperatureReader, time, CpuCalibrationEntry.OnAc,
+                EmiCpuPowerReader.Open, new BlenderOpenDataProcess(), new BlenderOpenDataRuntime(scoreClock), profile,
+                resultDirectory, token, mode, renderCapture).ConfigureAwait(false);
+        }
+        finally
+        {
+            api.Dispose();
+            trace.Cleanup.NativeLibraryReleased = true;
+        }
     }
 
     private static void RejectReparseChain(string path, Func<string, bool> isReparsePoint)

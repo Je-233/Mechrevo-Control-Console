@@ -6,6 +6,9 @@ using PerformanceTuner.Core;
 using PerformanceTuner.CpuCalibration;
 using PerformanceTuner.CpuControl.Windows;
 
+if (await GcuCpuPackageHost.RunCommandAsync(args) is int gcuExitCode)
+    return gcuExitCode;
+
 if (CpuDriverIdentity.RunCommand(args, CpuDriverWmi.Inspect, Console.Out) is int identityExitCode)
     return identityExitCode;
 

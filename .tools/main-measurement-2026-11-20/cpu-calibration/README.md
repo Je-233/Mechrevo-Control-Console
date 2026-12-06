@@ -1,3 +1,71 @@
+## 60 W候选现场已结束：服务报告办公模式，写功耗前拒绝（2026-12-07）
+
+唯一候选bdeca850-f050-4826-a7da-3eb9c3888d8e已执行结束。北京时间00:28:39普通包装启动，00:29:02自动Verify通过6,526输入；00:29:35–36服务前后均报告OperatingMode=0、Mode2_Profile1，目标为游戏1/Mode1_Profile1；服务AMD35/35与目标档案55/55也不符。三路PL1/2/4同为80/80/165 W不能替代完整模式/档案匹配，基线valid=false而rejected。用户已确认界面条件，但与服务报告差异的原因未证，requestCorrelated/serviceFreshnessConfirmed仍false，不指认用户误操作或服务新鲜状态。
+
+applyAttempted=false、restoreAttempted=false，未发60/80 W请求；无CPU request/worker/CaptureId/温度能量采集、无GPU或共同JSON。cleanupConfirmed=false为CPU未启动的原始投影，不是清理失败；本次无写入，无需恢复。closed/evidenceComplete=true、errors=[]、sessionError=null；00:29:38完整退出exit1，随后纯文件历史exit0/allowed=true/reasons=[]，相关测量进程为空。诊断数据目标未达到，60 W停止/恢复和温升原因仍未验证；本次launch及许可已消费，不补跑，基准cc2f仍未执行。
+
+工程为WinUI3/C#性能测算：src产品、tests回归、docs范围、outputs历史；后台.tools/gcu-pl1-control，CPU采集.tools/main-measurement-2026-11-20/cpu-calibration。本次授权、条件确认、五份before、57,727项开工保护、16份原件摘要（含既有候选包）、历史/原件核对及[执行报告](../../gcu-monster-60w-package-20261206/acceptance/result-report.md)位于.tools/gcu-monster-60w-package-20261206/acceptance。助手自写仅本D盘工程，固定控制链读取及官方服务C盘副作用在已批准范围内；无额外设备读回、GUI截图/Windows输入、重试、产品/构建修改、Prepare、测试、提交推送、删除或新工作树。UAC批准人和准确时刻未观察，助手未操作UAC。
+
+下一步先另定一次只读模式一致性核对，同步对照官方界面与服务报告，查清差异后再决定新60 W范围；不继续负载重跑、不放宽模式门槛。以下完整保留此前阶段原文。
+## 固定60 W短诊断基准、候选与一次范围已离线准备（2026-12-06）
+
+新独立基准cc2f1a88-fe15-49cf-917f-1961af89a338，原包SHA-256为9649C4F949A948A629170A06E2F67D90D1ED5A95080492E1BA5150F3501BA5C8；唯一候选bdeca850-f050-4826-a7da-3eb9c3888d8e，SHA-256为5479BCD729974AF90CDC00288F1393D7F4253666382F5537AF973EE7793A1E50。每包Prepare一次，各1,361,477字节/schema3/6,526输入，正式Gaming60 Verify已通过，runtime/scope/完整输入一致；746部署文件与上轮g60交付相同，rr四组件只文件摘要匹配。g60纯文件历史exit0/allowed=true/reasons=[]，不代表当前设备状态。两包仍prepared，均无launch/results/包装运行目录/共同JSON。
+
+仅新增monster60-input-baseline.json绑定新60基准，旧共同app-input-baseline.json和75 W monster-input-baseline.json保持原字节。[一次范围](../../../docs/gcu-monster-60w-probe-scope-2026-12-06.md)明确：普通权限独立包装Gaming60自动Verify后唯一UAC；原80/80/165→最多一次60 W→清理确认后条件80 W，一次monster预热及full尝试，原80/95/90°C温控与5/20秒请求停止预算保持。60不是瞬时上限或已证安全值；不产七套成绩、不运行GPU，恢复未知继续阻止且不能借旧75回执。历史支架/满风扇/交流供电不是当前确认，获准现场后再核对；负载期间只读文件，避免设备操作动效干扰。
+
+工程为WinUI3/C#性能测算：src产品、tests回归、docs设计与范围、outputs历史；后台.tools/gcu-pl1-control，CPU采集.tools/main-measurement-2026-11-20/cpu-calibration。本轮[交付报告](../../gcu-monster-60w-package-20261206/result-report.md)、四份before备份、57,677项开工保护、Prepare/Verify/部署/历史与一次独立范围核对位于.tools/gcu-monster-60w-package-20261206；独立核对未发现确切阻断，主代理已全文核对，代理已关闭。保留旧产品/构建/包/真实现场原件及四份说明原字节后缀。
+
+本轮仅本D盘工程文件准备，无App/UAC/服务设备/当前官方档案凭据/真实负载，无产品修改、构建或重复测试、提交推送、删除或新工作树。新60现场许可尚未取得，acceptance未创建；60实机停止/恢复、物理升温原因和完整CPU→GPU成功仍未验证。下一步确认具名候选的一次范围后，再核对当前条件并执行唯一短诊断；以下完整保留此前阶段原文。
+## 固定60 W monster短诊断已离线实现并核验（2026-12-06）
+
+新增精确Gaming60选择及独立kind/workload，默认75保持；包、请求、worker、总结、清单必须是同一类型。已核验目标贯通一次60 W和条件80 W恢复，完整档案/服务/固件、清理与冲突规则保持；证据Request投影同步补齐60。原80/95/90°C温控、5/20秒请求停止预算及250ms目标EMI不变；60不是瞬时功率上限或已证安全值。
+
+95个不同C#精确用例、17组278项PowerShell、15份PS AST及四项目Release通过，746部署文件/22必需项/4组DLL一致；新g60只文件旧历史exit0/allowed=true。一次独立限定审查0 Critical/0 Important/0 Minor，主代理已全文核对。新60真实类型假采集清单通过正式只文件入口，但无full BEGIN；60实机设置、停止/恢复、物理温升原因和完整CPU→GPU成功仍未验证。短诊断不产七套成绩/GPU，60恢复未知继续阻止，不能借旧75独立回执解锁。
+
+工程为WinUI3/C#性能测算：src产品、tests回归、docs设计/计划、outputs历史，后台.tools/gcu-pl1-control，CPU采集.tools/main-measurement-2026-11-20/cpu-calibration。本轮[交付报告](../../gcu-monster-60w-implementation-20261206/result-report.md)、219份before、红绿/构建/审查与43,589项保护资料位于.tools/gcu-monster-60w-implementation-20261206；43,563项未变、26项预期变化，零缺失/意外变化/新增生产原件，四份旧说明保留before全部原字节。
+
+新构建.build/g60，环境.build/g60e；旧构建/包/基准/现场原件保留。只写本D盘工程，无App/UAC/服务设备/当前官方档案凭据或真实负载、正式Prepare/基准刷新、提交推送、删除或工作树；最多主代理加一人，代理均已关闭。monster60-input-baseline.json及正式60基准/候选尚未创建，旧指针不能代表g60输入。下一步先离线固定独立60 W基准、候选和一次具名现场范围，再确认真实短诊断；以下完整保留此前阶段原文。
+
+## 固定60 W monster对照方案已离线制定（2026-12-06）
+
+已制定[固定60 W设计](../../../docs/superpowers/specs/2026-12-06-monster-60w-comparison-design.md)：新增独立kind/workload，复用现有包装的精确Gaming60开关及短诊断采集；包schema3、请求/worker schema2保持字段形状，旧75和共同七套语义保持。最多一次60 W、条件80 W恢复，5/20秒预算、原80/95/90°C温控及250ms目标EMI不变。PL2=80/PL4=165保持，60 W不是瞬时功率上限或已证安全值；不预设温度下降。
+
+源码核对确认目标75同时存在于协议、状态、档案和历史，后续需从已核验kind传递60/75，60档案数值沿用规范化number:6e1。普通会话内的条件60→80是必做接线；独立恢复Source当前仅适配两个旧编号及旧75版本，本设计不扩通用Source。若60正常恢复未知，保留阻止，按真实失败来源另定恢复方案，不借旧回执解锁。尚无60实现、构建、基准、候选或实机，完整CPU→GPU成功与物理温升原因仍未完成。
+
+此前a10的75短诊断已有合法full BEGIN、5.006秒预算停止、退出清理和本轮80 W恢复证据；本轮仅据已有记录设计60对照，不重跑。工程为WinUI3/C#性能测算：src产品、tests回归、docs设计范围、outputs历史，后台.tools/gcu-pl1-control，CPU采集在.tools/main-measurement-2026-11-20/cpu-calibration。本轮[交付报告](../../gcu-monster-60w-design-20261206/result-report.md)、C#/PS契约核对、独立方案检查、四份说明before及43,573项保护资料位于.tools/gcu-monster-60w-design-20261206。
+
+助手只写本D盘工程的方案和说明，四份说明保留before完整旧字节；不改产品、温控、固定输入、包、构建或旧现场，不App/UAC/服务设备/当前官方档案凭据/负载、构建回归、Prepare或产品CLI、提交推送、删除或新工作树。最多主代理加一人。下一步按设计完成最小离线实施与必要定向验证，再固定60 W基准、候选和具名一次现场范围；本轮没有新现场许可。以下完整保留此前阶段原文。
+
+## 固定monster短诊断已离线实现并完成核验（2026-12-06）
+
+新增独立monster诊断：一次外层diagnostic/1、一次内部单样本预热及full尝试；CPU本地20秒总预算/合法BEGIN后5秒取先到，250ms目标EMI序列与DTS时间范围对应。原80/95/90°C温控、清理及PS条件80 W恢复保持。5/20秒仅为请求停止预算，不保证物理退出或全流程硬时限；缺口不补0 W、无END不造端点。新包schema3、请求/worker schema2，measurementCompleted恒false，不产生七套成绩或GPU阶段。
+
+78个不同C#精确用例、10组92项PowerShell及四项目Release通过，746部署文件/22必需项/4组DLL一致；旧真实历史只文件CLI exit0/allowed=true。一次独立限定审查0 Critical/0 Important/0 Minor，主代理已全文核对，无第二轮审查。真实类型的假采集清单经正式只文件入口通过，但没有full BEGIN；有效BEGIN后整条真实采集、短诊断实机停止/恢复、物理升温原因和完整CPU→GPU成功仍未验证。
+
+工程为WinUI3/C#性能测算：src产品、tests回归、docs设计/计划、outputs历史；后台.tools/gcu-pl1-control，采集.tools/main-measurement-2026-11-20/cpu-calibration。本轮[交付报告](../../gcu-monster-probe-20261206/result-report.md)及211份备份、20,124项保护、红绿/构建/审查资料位于.tools/gcu-monster-probe-20261206。20,105项未变、19项计划内变化，零缺失/意外变化/新生产原件；四份旧说明保留before全部原字节。
+
+新构建.build/gmp、环境.build/gmpe、子任务临时构建.build/gmpa；旧gfd/gb/gu/gj/grh/rr及包/现场原件保留。只在当前D盘工程写，无本次App/UAC/服务设备/当前官方档案凭据或真实负载、正式Prepare、基准刷新、提交推送、删除或新工作树；最多主代理加一人，代理均已关闭。独立monster基准尚未创建，共同旧基准不代表本轮新输入。下一步先离线固定独立monster基准/候选包及一次现场范围，再确认真实短诊断；以下完整保留此前阶段原文。
+
+## 后台CPU共同入口共享读取与新构建已完成（2026-12-05）
+
+本目录报告/manifest CLI复用Core/CpuStageManifestReader，CPU和历史CLI使用.build/gj；App实际部署中的同组CPU/Core/Host/GPU DLL摘要已核对。共同后台接线48项C#、138项PS及四项目Release通过，见[实施报告](../../gcu-joint-entry-20261205/result-report.md)。QPC/逐核覆盖仍按既有诊断处理；采集/温控不改，旧grh/rr及原件保留。当前仅完成离线接线，旧11c单次CPU成功不代替新CPU→GPU现场验收。以下为历史进展。
+
+## CPU清单共享读取已离线接入（2026-12-05）
+
+报告和manifest校验CLI现在共享Core/CpuStageManifestReader的身份与完整性解析；计分QPC及逐核覆盖继续是原有诊断，不增加成绩门槛。定向10/10通过，Tests Release零警告错误，尚在实施共同入口。此前11c单次后台CPU完整成功见根README，旧6eba未恢复段落属于历史时点。当前新构建gj/gje，旧grh/rr及原件保留；没有新现场操作。
+
+## 后台GCU的独立CPU工作进程（2026-12-04）
+
+新增内部`--capture-gcu-gaming75 <cpu-request.json绝对路径> <SHA256>`分支，由后台PowerShell父进程在75 W证据确认后启动；不自行设置或恢复功耗，不打开官方窗口。复用Gaming75、4预热+3计分、三场景、计分时钟和原温控/AC策略。父退出或本轮命名事件只请求取消，沿用原负载终止、线程排空和资源关闭顺序。
+
+请求/worker结果位于`.tools/gcu-pl1-control/results/<RunId无横线>/`，采集清单位于`.tools/blender/results/blender-cpu-stage-<CaptureId无横线>/`。worker在清理返回后独占写结果，分别报告measurementCompleted/cleanupConfirmed及错误；不能凭退出码推断清理成功。相对manifestPath按工程根解析，摘要绑定请求与采集原件。
+
+来源为`gcu_service_diagnostic`，SettingsEvidence为空，旧ControlVerified不能被此来源满足；只读报告展示后台来源和清理事实，旧清单缺字段显示未知。`--check-measurement-history`是严格无其他参数的纯文件检查，在设备初始化前组合正式恢复、旧CPU/GPU及后台历史，输出allowed/reasons，退出0为允许、1为阻止、2为参数错误。
+
+`--validate-gcu-cpu-manifest <绝对manifest路径> <SHA256> <RunId> <CaptureId> <Applied相对路径> <Applied-SHA256>`是另一个纯文件入口，复用既有报告的完整七轮判据，核对采集/来源身份及Applied摘要。输出identityMatched（true/false/null）、measurementCompleted与errors；退出0为通过、1为核对不通过、2为参数错误。父端先绑定worker的包/请求/来源，明确身份错配不采纳清理；仅测量证据不完整时，保留独立清理事实供条件恢复判断。旧UIA manifest读取路径保持兼容。
+
+此前离线实现、修复及复审已完成，133个不同C#精确用例按当时最后结果通过；后台完整七轮尚未通过现场验收。07a35393模拟残留已获准迁档，随后6eba6d12单次现场在首套渲染前失败、恢复未确认。2026-12-04再次运行本入口纯文件历史检查，唯一阻止原因仍为6eba，见[当前核对](../../gcu-independent-recovery-20261204/continuation/history-check.json)。现有构建`.build/gci/`、环境`.build/gcie/`保留，本轮没有重建；测试只用精确名称，不能无过滤运行整个测试程序或无参数启动校准器。见[原实现报告](../../gcu-cpu-integration-20261204/result-report.md)。以下保留历史阶段说明及链接。
+
 ## 逐场景计分时间（2026-12-02）
 
 在内部阶段命令的末尾加 `--score-clock` 可选择单独的诊断负载版本。这个入口核对诊断版 Blender、场景成绩和同进程时钟标记，在采集清单的 `suites[].scenes[].scoreTiming` 保存配对结果。已有 `--read-blender-cpu-stage` 入口能读取新旧清单，逐项显示缺标记、错配和计数覆盖范围。[诊断脚本](../../blender/score-stage-v1/README.md) · [离线验收](../../../docs/superpowers/plans/2026-12-02-blender-scene-score-timing.md)

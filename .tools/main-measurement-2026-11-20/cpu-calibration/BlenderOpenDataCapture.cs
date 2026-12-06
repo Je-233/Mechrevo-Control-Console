@@ -20,7 +20,31 @@ internal sealed record BlenderPreparationAttempt(
     long EndedTimestamp,
     int? ExitCode,
     int? ActiveProcessCount,
-    string? Error);
+    string? Error)
+{
+    public BlenderProcessCleanup? Cleanup { get; init; }
+}
+
+internal sealed class BlenderProcessCleanup
+{
+    public bool StartAttempted { get; set; }
+    public bool StartReturned { get; set; }
+    public bool CompletionObserved { get; set; }
+    public bool TerminationAttempted { get; set; }
+    public bool TerminationSucceeded { get; set; }
+    public bool SessionDisposed { get; set; }
+}
+
+internal sealed class BlenderCaptureCleanup
+{
+    public bool CaptureReturned { get; set; }
+    public bool NativeLibraryLoadAttempted { get; set; }
+    public bool NativeLibraryReleased { get; set; }
+    public bool TemperatureOpenAttempted { get; set; }
+    public bool EmiOpenAttempted { get; set; }
+    public bool EmiClosed { get; set; }
+    public bool CountersOpenAttempted { get; set; }
+}
 
 internal sealed record BlenderScoreRange(double MeanSamplesPerMinute, double MinimumSamplesPerMinute,
     double MaximumSamplesPerMinute, double RangeSamplesPerMinute);
@@ -44,6 +68,10 @@ internal sealed class BlenderSafetyCheckTiming
 
 internal sealed class BlenderOpenDataSuiteTrace
 {
+    public BlenderProcessCleanup? Cleanup { get; set; }
+    public bool? WorkerJoined { get; set; }
+    public bool RenderPipeStartAttempted { get; set; }
+    public bool RenderPipeClosed { get; set; }
     public string? RenderPipeName { get; set; }
     public string Phase { get; set; } = "warmup";
     public uint? SafetyWorkerOsThreadId { get; set; }
@@ -109,6 +137,7 @@ internal sealed class BlenderOpenDataSuiteTrace
 
 internal sealed class BlenderOpenDataCaptureTrace
 {
+    public BlenderCaptureCleanup? Cleanup { get; set; }
     public Guid? CaptureId { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public BlenderCpuStageContext? StageContext { get; init; }
@@ -135,6 +164,8 @@ internal sealed class BlenderOpenDataCaptureTrace
     public BlenderScriptIdentity? BenchmarkScript { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public BlenderRenderCaptureTrace? RenderTelemetry { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public BlenderMonsterProbeTrace? MonsterProbe { get; set; }
     public IReadOnlyList<BlenderSceneIdentity>? BenchmarkScenes { get; set; }
     public List<BlenderPreparationAttempt> Preparation { get; } = [];
     public List<BlenderOpenDataSuiteTrace> Suites { get; } = [];
@@ -142,7 +173,7 @@ internal sealed class BlenderOpenDataCaptureTrace
     public List<string> Errors { get; } = [];
 }
 
-internal enum BlenderCaptureMode { Reference, SingleSuiteDiagnostic, SingleSuiteTelemetryCheck, MonsterRepeatDiagnostic, Gaming75 }
+internal enum BlenderCaptureMode { Reference, SingleSuiteDiagnostic, SingleSuiteTelemetryCheck, MonsterRepeatDiagnostic, Gaming75, Gaming75MonsterProbe, Gaming60MonsterProbe }
 
 internal static class BlenderOpenDataCapture
 {
@@ -172,7 +203,9 @@ internal static class BlenderOpenDataCapture
         IBlenderBenchmarkProcess process, IBlenderOpenDataRuntime runtime, string confirmedProfile,
         string resultDirectory, CancellationToken token, BlenderCaptureMode mode, BlenderRenderCapture? renderCapture = null)
     {
-        trace.ThermalPolicy = mode == BlenderCaptureMode.Gaming75 ? Gaming75ThermalPolicy : LegacyThermalPolicy;
+        trace.ThermalPolicy = mode is BlenderCaptureMode.Gaming75 or BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe ? Gaming75ThermalPolicy : LegacyThermalPolicy;
+        if (mode is BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe)
+            trace.MonsterProbe ??= new() { Kind = mode == BlenderCaptureMode.Gaming60MonsterProbe ? GcuMonsterProbeManifest.Kind60 : GcuMonsterProbeManifest.Kind };
         trace.StartedUtc = time.GetUtcNow();
         trace.TimestampFrequency = time.TimestampFrequency;
         trace.TimestampSource = ReferenceEquals(time, TimeProvider.System)
@@ -225,7 +258,8 @@ internal static class BlenderOpenDataCapture
         Func<uint>? getOsThreadId = null, BlenderRenderCapture? renderCapture = null)
     {
         ArgumentNullException.ThrowIfNull(trace);
-        trace.ThermalPolicy = mode == BlenderCaptureMode.Gaming75 ? Gaming75ThermalPolicy : LegacyThermalPolicy;
+        trace.Cleanup ??= new();
+        trace.ThermalPolicy = mode is BlenderCaptureMode.Gaming75 or BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe ? Gaming75ThermalPolicy : LegacyThermalPolicy;
         trace.StartedUtc = time.GetUtcNow();
         trace.TimestampFrequency = time.TimestampFrequency;
         trace.TimestampSource = ReferenceEquals(time, TimeProvider.System)
@@ -235,14 +269,17 @@ internal static class BlenderOpenDataCapture
         wait ??= static (milliseconds, cancellation) => cancellation.WaitHandle.WaitOne(milliseconds);
         getOsThreadId ??= GetCurrentThreadId;
         EmiCpuPowerReader? power = null;
+        BlenderMonsterProbe? probe = null;
         trace.RenderTelemetry = renderCapture?.Trace;
         bool diagnosticCompleted = false;
         bool singleSuiteDiagnostic = mode == BlenderCaptureMode.SingleSuiteDiagnostic;
         bool telemetryCheck = mode == BlenderCaptureMode.SingleSuiteTelemetryCheck;
         bool monsterRepeatDiagnostic = mode == BlenderCaptureMode.MonsterRepeatDiagnostic;
-        bool oneSuite = singleSuiteDiagnostic || telemetryCheck;
+        bool monsterProbe = mode is BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe;
+        if (monsterProbe) trace.MonsterProbe ??= new() { Kind = mode == BlenderCaptureMode.Gaming60MonsterProbe ? GcuMonsterProbeManifest.Kind60 : GcuMonsterProbeManifest.Kind };
+        bool oneSuite = singleSuiteDiagnostic || telemetryCheck || monsterProbe;
         bool diagnostic = oneSuite || monsterRepeatDiagnostic;
-        string[] scenes = monsterRepeatDiagnostic ? MonsterScenes : Scenes;
+        string[] scenes = monsterRepeatDiagnostic || monsterProbe ? MonsterScenes : Scenes;
         int warmupSuites = monsterRepeatDiagnostic ? 1 : WarmupSuites;
         try
         {
@@ -282,18 +319,25 @@ internal static class BlenderOpenDataCapture
             AddPreflightAc(trace, time, onAc);
             if (!trace.PreflightAcChecks[^1].OnAc) throw new InvalidOperationException("交流供电不可用，停止 Blender CPU 基准。");
 
+            trace.Cleanup.TemperatureOpenAttempted = true;
             trace.TemperatureOpen = temperatureReader.Open();
             if (!trace.TemperatureOpen.Ok) throw new InvalidOperationException(trace.TemperatureOpen.Error ?? "CPU 温度读取器打开失败。");
             if (trace.TemperatureOpen.TargetCelsius != TemperatureTargetCelsius)
                 throw new InvalidOperationException("CPU 温度参考不是已验证的 100°C，停止基准。");
 
             token.ThrowIfCancellationRequested();
+            trace.Cleanup.EmiOpenAttempted = true;
             var opened = openPower();
             trace.EmiOpenStatus = opened.Status;
             if (opened.Status != ControlStatus.Success || opened.Value is null)
                 throw new InvalidOperationException(opened.Reason ?? "CPU 封装能耗接口未打开。");
             power = opened.Value;
-            renderCapture?.Open();
+            if (monsterProbe) probe = new(trace, time, power, token);
+            if (renderCapture is not null)
+            {
+                trace.Cleanup.CountersOpenAttempted = true;
+                renderCapture.Open();
+            }
 
             trace.Blender = ResolveBlender(cacheRoot, runtime);
             for (int suiteNumber = 0; suiteNumber < (oneSuite ? 1 : warmupSuites + ScoringSuites); suiteNumber++)
@@ -303,6 +347,7 @@ internal static class BlenderOpenDataCapture
                 int index = scoring ? suiteNumber - warmupSuites + 1 : suiteNumber + 1;
                 var suite = new BlenderOpenDataSuiteTrace
                 {
+                    Cleanup = new(),
                     Phase = oneSuite ? "diagnostic"
                         : monsterRepeatDiagnostic ? scoring ? "diagnostic" : "diagnostic_warmup"
                         : scoring ? "scoring" : "warmup",
@@ -319,7 +364,7 @@ internal static class BlenderOpenDataCapture
                 };
                 trace.Suites.Add(suite);
                 if (!await RunSuiteAsync(trace, suite, time, onAc, temperatureReader, power,
-                        process, runtime, cacheRoot, results, scenes, suiteNumber == 0, token, wait, getOsThreadId, renderCapture).ConfigureAwait(false))
+                        process, runtime, cacheRoot, results, scenes, suiteNumber == 0, token, wait, getOsThreadId, renderCapture, probe).ConfigureAwait(false))
                     return;
             }
 
@@ -340,6 +385,7 @@ internal static class BlenderOpenDataCapture
         catch (Exception error)
         {
             trace.Cancelled = error is OperationCanceledException && token.IsCancellationRequested;
+            probe?.RequestStop(trace.Cancelled ? "manual_or_parent" : "telemetry_error");
             trace.Errors.Add(error.ToString());
         }
         finally
@@ -351,7 +397,11 @@ internal static class BlenderOpenDataCapture
             }
             if (power is not null)
             {
-                try { power.Dispose(); }
+                try
+                {
+                    if (probe is not null) probe.Dispose(); else power.Dispose();
+                    trace.Cleanup.EmiClosed = true;
+                }
                 catch (Exception error)
                 {
                     trace.EmiCloseError = error.ToString();
@@ -374,10 +424,12 @@ internal static class BlenderOpenDataCapture
                 trace.Summary = null;
             }
             else if (diagnostic && diagnosticCompleted)
-                trace.Status = monsterRepeatDiagnostic ? "monster_repeat_diagnostic_completed" : "single_suite_diagnostic_completed";
+                trace.Status = monsterProbe ? "monster_probe_completed"
+                    : monsterRepeatDiagnostic ? "monster_repeat_diagnostic_completed" : "single_suite_diagnostic_completed";
             if (diagnostic) trace.Summary = null;
             if (token.IsCancellationRequested) trace.Cancelled = true;
             trace.EndedUtc = time.GetUtcNow();
+            trace.Cleanup.CaptureReturned = true;
         }
     }
 
@@ -432,16 +484,19 @@ internal static class BlenderOpenDataCapture
         long startedTimestamp = time.GetTimestamp();
         var attempt = new BlenderPreparationAttempt(stage, arguments.ToArray(),
             Path.Combine(directory, stage + ".stdout.txt"), Path.Combine(directory, stage + ".stderr.txt"),
-            startedUtc, startedUtc, startedTimestamp, startedTimestamp, null, null, null);
+            startedUtc, startedUtc, startedTimestamp, startedTimestamp, null, null, null) { Cleanup = new() };
         trace.Preparation.Add(attempt);
         IBlenderBenchmarkSession? session = null;
         bool succeeded = false;
         try
         {
             token.ThrowIfCancellationRequested();
+            attempt.Cleanup.StartAttempted = true;
             session = process.Start(new(launcher.LauncherPath, arguments, Path.GetDirectoryName(launcher.LauncherPath)!,
                 cacheRoot, attempt.StandardOutputPath, attempt.StandardErrorPath));
+            attempt.Cleanup.StartReturned = true;
             var result = await session.Completion.WaitAsync(token).ConfigureAwait(false);
+            attempt.Cleanup.CompletionObserved = true;
             int? active = CheckProcessCount(result.ActiveProcessCount, session.ActiveProcessCount);
             attempt = attempt with { EndedUtc = time.GetUtcNow(), EndedTimestamp = time.GetTimestamp(),
                 ExitCode = result.ExitCode, ActiveProcessCount = active };
@@ -461,7 +516,10 @@ internal static class BlenderOpenDataCapture
             {
                 try
                 {
+                    attempt.Cleanup!.TerminationAttempted = true;
                     await session.TerminateAsync(CancellationToken.None).ConfigureAwait(false);
+                    attempt.Cleanup.TerminationSucceeded = true;
+                    attempt.Cleanup.CompletionObserved = session.Completion.IsCompletedSuccessfully;
                     active = session.ActiveProcessCount;
                     if (active != 0) message += $"; contained process count is {active?.ToString() ?? "unknown"}";
                 }
@@ -480,7 +538,7 @@ internal static class BlenderOpenDataCapture
         }
         finally
         {
-            try { session?.Dispose(); }
+            try { if (session is not null) { session.Dispose(); attempt.Cleanup!.SessionDisposed = true; } }
             catch (Exception error)
             {
                 succeeded = false;
@@ -511,15 +569,16 @@ internal static class BlenderOpenDataCapture
         TimeProvider time, Func<bool> onAc, DtsReader temperatureReader, EmiCpuPowerReader power,
         IBlenderBenchmarkProcess process, IBlenderOpenDataRuntime runtime, string cacheRoot,
         string results, string[] scenes, bool firstSuite, CancellationToken token, Func<int, CancellationToken, bool> wait,
-        Func<uint> getOsThreadId, BlenderRenderCapture? renderCapture)
+        Func<uint> getOsThreadId, BlenderRenderCapture? renderCapture, BlenderMonsterProbe? probe)
     {
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        suite.WorkerJoined = false;
         var worker = new Thread(() =>
         {
             try
             {
                 completion.SetResult(RunSuite(trace, suite, time, onAc, temperatureReader, power,
-                    process, runtime, cacheRoot, results, scenes, firstSuite, token, wait, getOsThreadId, renderCapture));
+                    process, runtime, cacheRoot, results, scenes, firstSuite, token, wait, getOsThreadId, renderCapture, probe));
             }
             catch (Exception error)
             {
@@ -528,15 +587,16 @@ internal static class BlenderOpenDataCapture
         }) { Priority = ThreadPriority.AboveNormal };
         worker.Start();
         try { return await completion.Task.ConfigureAwait(false); }
-        finally { worker.Join(); }
+        finally { worker.Join(); suite.WorkerJoined = true; }
     }
 
     private static bool RunSuite(BlenderOpenDataCaptureTrace trace, BlenderOpenDataSuiteTrace suite,
         TimeProvider time, Func<bool> onAc, DtsReader temperatureReader, EmiCpuPowerReader power,
         IBlenderBenchmarkProcess process, IBlenderOpenDataRuntime runtime, string cacheRoot,
         string results, string[] scenes, bool firstSuite, CancellationToken token, Func<int, CancellationToken, bool> wait,
-        Func<uint> getOsThreadId, BlenderRenderCapture? renderCapture)
+        Func<uint> getOsThreadId, BlenderRenderCapture? renderCapture, BlenderMonsterProbe? probe)
     {
+        if (probe is not null) token = probe.Token;
         string directory = Path.Combine(results, "suites", suite.Phase, suite.Index.ToString("D2"));
         Directory.CreateDirectory(directory);
         suite.StandardOutputPath = Path.Combine(directory, "stdout.json");
@@ -553,7 +613,8 @@ internal static class BlenderOpenDataCapture
         {
             token.ThrowIfCancellationRequested();
             suite.SafetyWorkerOsThreadId = getOsThreadId();
-            var begin = power.BeginWindow(out var startReading);
+            EmiCpuEnergyReading? startReading;
+            var begin = probe is null ? power.BeginWindow(out startReading) : probe.BeginWindow(out startReading);
             if (begin.Status != ControlStatus.Success)
             {
                 suite.EmiStartError = begin.Reason ?? "EMI window did not start.";
@@ -576,15 +637,20 @@ internal static class BlenderOpenDataCapture
             if (renderCapture is not null)
             {
                 suite.RenderWindows = [];
+                suite.RenderPipeStartAttempted = true;
                 renderPipe = renderCapture.StartSuite(power, trace.BenchmarkScenes!, suite.RenderWindows, token,
                     (trace.StageContext?.RunId ?? trace.TelemetryCheckRunId) is Guid run && trace.CaptureId is Guid capture
-                        ? (run, capture, suite.Phase, suite.Index) : null);
+                        ? (run, capture, suite.Phase, suite.Index) : null, probe);
                 suite.RenderPipeName = renderPipe.Name;
                 arguments.AddRange(["--benchmark-script", renderCapture.Trace.Script.EntryPoint]);
             }
+            probe?.StartEnergySampling();
+            probe?.LoadStarting();
+            suite.Cleanup!.StartAttempted = true;
             session = process.Start(new(suite.LauncherPath, arguments,
                 Path.GetDirectoryName(suite.LauncherPath)!, cacheRoot,
                 suite.StandardOutputPath, suite.StandardErrorPath) { RenderPipeName = renderPipe?.Name });
+            suite.Cleanup.StartReturned = true;
             renderPipe?.Attach(session);
 
             long cadenceStarted = time.GetTimestamp();
@@ -629,8 +695,10 @@ internal static class BlenderOpenDataCapture
             }
 
             var result = session.Completion.GetAwaiter().GetResult();
+            suite.Cleanup.CompletionObserved = true;
             suite.ExitCode = result.ExitCode;
             suite.ActiveProcessCount = CheckProcessCount(result.ActiveProcessCount, session.ActiveProcessCount);
+            if (suite.ActiveProcessCount == 0) probe?.WorkloadExited();
             if (!File.Exists(suite.StandardOutputPath) || !File.Exists(suite.StandardErrorPath))
                 throw new IOException("Suite stdout/stderr evidence is missing.");
             if (suite.ActiveProcessCount != 0)
@@ -674,6 +742,7 @@ internal static class BlenderOpenDataCapture
         catch (Exception error)
         {
             bool cancelled = error is OperationCanceledException && token.IsCancellationRequested;
+            probe?.RequestStop(suite.ThermalStop is not null ? "thermal" : cancelled ? "manual_or_parent" : "telemetry_error");
             failure = error.ToString();
             suite.Error = failure;
             trace.Errors.Add($"{suite.Phase} suite {suite.Index}: {failure}");
@@ -683,8 +752,12 @@ internal static class BlenderOpenDataCapture
                 terminationAttempted = true;
                 try
                 {
+                    suite.Cleanup!.TerminationAttempted = true;
                     session.TerminateAsync(CancellationToken.None).GetAwaiter().GetResult();
+                    suite.Cleanup.TerminationSucceeded = true;
+                    suite.Cleanup.CompletionObserved = session.Completion.IsCompletedSuccessfully;
                     suite.ActiveProcessCount = session.ActiveProcessCount;
+                    if (suite.Cleanup.CompletionObserved && suite.ActiveProcessCount == 0) probe?.WorkloadExited();
                     if (suite.ActiveProcessCount != 0)
                     {
                         string countError = $"Contained process count after termination is {suite.ActiveProcessCount?.ToString() ?? "unknown"}.";
@@ -710,7 +783,9 @@ internal static class BlenderOpenDataCapture
         }
         finally
         {
+            probe?.JoinEnergySampling();
             renderPipe?.Dispose();
+            if (renderPipe is not null) suite.RenderPipeClosed = true;
             if (renderPipe?.Error is { } renderError && failure is null)
             {
                 suite.Status = "incomplete";
@@ -721,7 +796,8 @@ internal static class BlenderOpenDataCapture
             {
                 try
                 {
-                    var end = power.EndWindow(out var endReading);
+                    EmiCpuEnergyReading? endReading;
+                    var end = probe is null ? power.EndWindow(out endReading) : probe.EndWindow(out endReading);
                     suite.EmiEnd = endReading;
                     if (end.Status == ControlStatus.Success && end.Value is not null)
                         suite.AveragePackagePowerW = end.Value.AveragePowerW;
@@ -745,8 +821,12 @@ internal static class BlenderOpenDataCapture
             {
                 try
                 {
+                    suite.Cleanup!.TerminationAttempted = true;
                     session.TerminateAsync(CancellationToken.None).GetAwaiter().GetResult();
+                    suite.Cleanup.TerminationSucceeded = true;
+                    suite.Cleanup.CompletionObserved = session.Completion.IsCompletedSuccessfully;
                     suite.ActiveProcessCount = session.ActiveProcessCount;
+                    if (suite.Cleanup.CompletionObserved && suite.ActiveProcessCount == 0) probe?.WorkloadExited();
                     terminationAttempted = true;
                     if (suite.ActiveProcessCount != 0)
                         trace.Errors.Add($"Contained process count after cleanup termination is {suite.ActiveProcessCount?.ToString() ?? "unknown"}.");
@@ -758,7 +838,7 @@ internal static class BlenderOpenDataCapture
             }
             suite.EndedUtc = time.GetUtcNow();
             suite.EndedTimestamp = time.GetTimestamp();
-            try { session?.Dispose(); }
+            try { if (session is not null) { session.Dispose(); suite.Cleanup!.SessionDisposed = true; } }
             catch (Exception error)
             {
                 suite.Status = "incomplete";

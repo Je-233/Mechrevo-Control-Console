@@ -3,16 +3,24 @@ using PerformanceTuner.Core;
 
 namespace PerformanceTuner.CpuCalibration;
 
-internal enum BlenderCpuStagePhase { Scan, CandidateRetest, CombinedValidation }
+internal enum BlenderCpuStagePhase { Scan, CandidateRetest, CombinedValidation, Diagnostic }
 
 internal sealed record BlenderCpuStageContext(Guid RunId, OperatingMode Mode, double RequestedPowerLimitW,
     BlenderCpuStagePhase Stage, int MeasurementIndex)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public GamePl1SettingsEvidence? SettingsEvidence { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GcuDiagnosticSource? DiagnosticSource { get; init; }
     public bool ScoreClock { get; init; }
-    public string WorkloadId => ScoreClock ? BlenderCpuStage.ScoreClockWorkloadId : BlenderCpuStage.WorkloadId;
-    public bool ControlVerified => Mode == OperatingMode.Gaming && RequestedPowerLimitW == 75 && SettingsEvidence is { Verified: true };
+    public string WorkloadId => Stage == BlenderCpuStagePhase.Diagnostic ? RequestedPowerLimitW switch
+        {
+            75 => GcuMonsterProbeManifest.WorkloadId,
+            60 => GcuMonsterProbeManifest.WorkloadId60,
+            _ => throw new InvalidOperationException("Unknown monster diagnostic power.")
+        }
+        : ScoreClock ? BlenderCpuStage.ScoreClockWorkloadId : BlenderCpuStage.WorkloadId;
+    public bool ControlVerified => DiagnosticSource is null && Mode == OperatingMode.Gaming && RequestedPowerLimitW == 75 && SettingsEvidence is { Verified: true };
     public bool FormalEligible => false;
     public double? ActualAverageClockMHz => null;
     public string ProfileLabel => Mode switch
@@ -26,8 +34,8 @@ internal sealed record BlenderCpuStageContext(Guid RunId, OperatingMode Mode, do
 
 public static class BlenderCpuStage
 {
-    public static string WorkloadId => "blender-cpu-5.2.0-three-scenes-4w3s-v1";
-    public const string ScoreClockWorkloadId = "blender-cpu-5.2.0-three-scenes-4w3s-score-clock-v1";
+    public static string WorkloadId => CpuStageManifestReader.WorkloadId;
+    public const string ScoreClockWorkloadId = CpuStageManifestReader.ScoreClockWorkloadId;
     internal const string CaptureFlag = "--capture-blender-cpu-stage";
     internal const string ReadFlag = "--read-blender-cpu-stage";
 

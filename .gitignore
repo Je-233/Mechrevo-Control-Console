@@ -112,8 +112,44 @@ __pycache__/
 !/.tools/spc-detached-restore-20261203/signal-minimizer/deadline.test.mjs
 !/.tools/spc-detached-restore-20261203/signal-minimizer/README.md
 
+# Read-only GCU diagnostics; evidence and runtime stay ignored.
+!/.tools/gcu-readonly-state/
+!/.tools/gcu-readonly-state/*.ps1
+!/.tools/gcu-readonly-state/README.md
+!/.tools/gcu-readonly-state/archive-sources.json
+
+# Offline profile comparison and flow simulation; keep runtime evidence local.
+!/.tools/gcu-pl1-control/
+!/.tools/gcu-pl1-control/*.ps1
+!/.tools/gcu-pl1-control/README.md
+
 # Build diagnostics and local test runs.
+!/.tools/gcu-cpu-integration-20261204/
+!/.tools/gcu-cpu-integration-20261204/Verify.ps1
+!/.tools/gcu-cpu-integration-20261204/Verify-Interop.ps1
+!/.tools/gcu-cpu-integration-20261204/Build.props
+!/.tools/gcu-cpu-integration-20261204/README.md
 TestResults/
 *.log
 *.binlog
 *.trx
+
+# Local command-history database; keep its contents on this machine.
+/rtk/history.db
+/rtk/history.db-wal
+/rtk/history.db-shm
+
+# Offline Goal plan source and copied verification entry points, never their logs/evidence.
+!/.tools/goal-plan-20261207/
+!/.tools/goal-plan-20261207/README.md
+!/.tools/goal-plan-20261207/execution-entry-review.md
+!/.tools/gcu-monster-60w-implementation-20261206/
+!/.tools/gcu-monster-60w-implementation-20261206/README.md
+!/.tools/gcu-monster-60w-implementation-20261206/Verify.ps1
+!/.tools/gcu-monster-60w-implementation-20261206/Build.props
+!/.tools/goal-offline-20261207/
+!/.tools/goal-offline-20261207/README.md
+!/.tools/goal-offline-20261207/20261207-070235-a820651b/
+!/.tools/goal-offline-20261207/20261207-070235-a820651b/README.md
+!/.tools/goal-offline-20261207/20261207-070235-a820651b/Verify.ps1
+!/.tools/goal-offline-20261207/20261207-070235-a820651b/Build.props

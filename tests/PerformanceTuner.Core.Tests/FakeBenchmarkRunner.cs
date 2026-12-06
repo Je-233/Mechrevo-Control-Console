@@ -22,6 +22,7 @@ internal sealed class FakeBenchmarkRunner : IBenchmarkRunner
 
 internal sealed class ControllerFixture
 {
+    public readonly string WorkspaceRoot = TestData.WorkspacePath(Path.Combine(".test-data", "history-fixture", Guid.NewGuid().ToString("N")));
     public readonly MemoryPerformanceStore Store = new();
     public readonly FakeHardwareSession Hardware = new();
     public readonly FakeBenchmarkRunner Runner = new();

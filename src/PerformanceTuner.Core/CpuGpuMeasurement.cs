@@ -15,7 +15,11 @@ public sealed record CpuGpuRunResult(CpuGpuRunRequest Request, string Status, Ga
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public CpuRecoveryReviewReceipt? RecoveryReview { get; init; }
-    public bool RecoveryBlocked => Status == "running" || Cpu is { } cpu &&
+    public GcuCpuStageResult? GcuCpu { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public GcuCpuValidation? GcuValidation { get; init; }
+    public bool RecoveryBlocked => Status == "running" || GcuCpu is { } gcu &&
+        (gcu.RunId != Request.RunId || GcuValidation?.RecoverySafe != true) || Cpu is { } cpu &&
         (cpu.Record is { } record && record.RunId != Request.RunId || !CpuGpuMeasurement.RecoveryConfirmed(cpu));
     public bool Completed => Status == "completed";
     public bool FormalEligible => false;
@@ -23,6 +27,57 @@ public sealed record CpuGpuRunResult(CpuGpuRunRequest Request, string Status, Ga
 
 public static class CpuGpuMeasurement
 {
+    public static async Task<CpuGpuRunResult> RunGcuAsync(CpuGpuRunRequest request,
+        Func<Guid, Action<string>, CancellationToken, Task<GcuCpuRunOutcome>> runCpu,
+        Func<Guid, CancellationToken, Task<GpuMeasurementResult>> runGpu,
+        Func<CpuGpuRunResult, Task> save, Action<string> progress, CancellationToken token)
+    {
+        if (request.RunId == Guid.Empty || request.Mode != OperatingMode.Gaming)
+            throw new ArgumentException("共同测量需要非空运行编号和游戏模式。", nameof(request));
+        if (token.IsCancellationRequested) return new(request, "cancelled", null, null, "启动前已停止。");
+        progress("正在准备CPU后台测量。");
+        // The launcher owns startup uncertainty and must return its bound package evidence.
+        var outcome = await runCpu(request.RunId, progress, token).ConfigureAwait(false);
+        bool cancelled = token.IsCancellationRequested || outcome.Cancelled;
+        var result = new CpuGpuRunResult(request, cancelled ? "cancelled" : "failed", null, null, outcome.Error);
+        if (outcome.LaunchState == GcuCpuLaunchState.NotStarted)
+            return result with { Error = outcome.Error ?? "后台CPU未启动。" };
+        if (outcome.Evidence is not { } cpu || cpu.Stage.RunId != request.RunId)
+            throw new InvalidDataException("后台CPU未返回绑定本轮的包证据，恢复状态未知。");
+        bool complete = outcome.LaunchState == GcuCpuLaunchState.Launched && outcome.ProcessExited && outcome.Error is null
+            && cpu.Stage.EvidenceState == "verified" && cpu.Stage.CaptureId is { } capture && capture != Guid.Empty && capture != request.RunId
+            && cpu.Validation.CpuComplete && cpu.Validation.RecoverySafe;
+        result = result with { GcuCpu = cpu.Stage, GcuValidation = cpu.Validation,
+            Status = cancelled ? "cancelled" : complete ? "cpu_completed" : "failed",
+            Error = outcome.Error ?? (complete && !cancelled ? null : cancelled ? "后台CPU已停止。" : cpu.Validation.Reason ?? "后台CPU未完整退出或核验未通过。") };
+        progress("CPU清理与恢复流程已返回，正在保存CPU结果。");
+        if (!await Save().ConfigureAwait(false) || result.Status != "cpu_completed") return result;
+        if (token.IsCancellationRequested)
+        {
+            result = result with { Status = "cancelled", Error = "CPU已保存，GPU启动前已停止。" };
+            await Save().ConfigureAwait(false); return result;
+        }
+        progress("CPU完整成功并已保存，正在测量当前设置的GPU。");
+        try
+        {
+            var gpu = await runGpu(request.RunId, token).ConfigureAwait(false);
+            string? error = GpuFailure(request, cpu.Stage.CaptureId!.Value, gpu, out bool sameRun);
+            result = result with { Gpu = sameRun ? gpu : null,
+                Status = !sameRun ? "failed" : gpu.Cancelled || token.IsCancellationRequested ? "cancelled" : error is null ? "completed" : "failed", Error = error };
+        }
+        catch (Exception error)
+        { result = result with { Status = token.IsCancellationRequested ? "cancelled" : "failed", Error = $"GPU阶段失败：{error.Message}" }; }
+        progress("正在保存共同测量结果。");
+        await Save().ConfigureAwait(false); return result;
+
+        async Task<bool> Save()
+        {
+            try { await save(result).ConfigureAwait(false); return true; }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            { result = result with { Status = "failed", Error = $"共同结果保存失败：{error.Message} {result.Error}".Trim() }; return false; }
+        }
+    }
+
     public static async Task<CpuGpuRunResult> RunAsync(CpuGpuRunRequest request,
         Func<Guid, CancellationToken, Task<GamePl1Result>> runCpu,
         Func<Guid, CancellationToken, Task<GpuMeasurementResult>> runGpu,
@@ -107,7 +162,11 @@ public static class CpuGpuMeasurement
             return cpu.Error ?? "CPU 阶段未完整运行或已停止。";
         if (!record.ControlVerified) return "CPU 的 75 W 控制确认不完整。";
         if (!RecoveryConfirmed(cpu)) return cpu.Recovery.Reason ?? "CPU 恢复读回未确认。";
-        var measurement = record.Measurement;
+        return MeasurementFailure(record.Measurement);
+    }
+
+    public static string? MeasurementFailure(GamePl1Measurement? measurement)
+    {
         if (measurement is null || measurement.Status != "capture_completed" || measurement.Cancelled
             || measurement.Errors.Count != 0 || !Positive(measurement.MeanSamplesPerMinute)
             || string.IsNullOrWhiteSpace(measurement.ManifestPath) || measurement.Rounds.Count != 7)
