@@ -247,7 +247,7 @@ internal static class CpuRecoveryReviewTests
     internal sealed class Fixture
     {
         internal Guid Id = Guid.NewGuid();
-        internal string Root = Directory.CreateDirectory(Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build", "rre", "review-tests", Guid.NewGuid().ToString("N"))).FullName;
+        internal string Root = Directory.CreateDirectory(Path.Combine(Environment.GetEnvironmentVariable("TEMP")!, "review-tests", Guid.NewGuid().ToString("N"))).FullName;
         internal GamePl1Result Cpu = null!;
         internal CpuGpuMeasurementRunner Runner = null!;
         internal Func<CpuRecoveryReviewRequest, CancellationToken, Task>? Review;

@@ -42,6 +42,9 @@ internal sealed record GpuStageRecord(int FormatVersion, Guid CaptureId, GpuStag
 {
     internal const int CurrentFormatVersion = 2;
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public GpuClockWindowEvidence? ClockEvidence { get; init; }
+
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,

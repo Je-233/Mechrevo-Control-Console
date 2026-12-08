@@ -1,3 +1,9 @@
+## 当前状态：S1 实测平均频率已接通纯离线读取（2026-12-08）
+
+GPU 新增时间加权纯计算器；CPU/GPU 阶段读取与报告只在具备本轮身份、完整计分同窗和已验证区间语义证据时产出实测平均频率。CPU 按场景使用原 APERF/MPERF 计算器，GPU 按左端值代表区间并限制采样缺口；旧 V1/V2、当前瞬时 NVML、证据不足和不完整阶段仍为 null。FormalEligible=false，ControlVerified 原语义保持，未接新硬件采集或正式推荐。
+
+131 个精确离线用例通过，补充修正后的受影响回归 98/98、真实 V1/V2 文件历史读回 2/2 通过；Tests/GPU/CPU Host/App 独立 Release 均零警告零错误。工程为 WinUI3/C# 性能测算模块：src/产品与证据计算、tests/回归、docs/契约、outputs/历史、.tools/既有采集。S1 构建与验证在 .build/s1-build/，全部指定进程环境与独立包缓存在 .build/s1-env/。未启动 App/GUI/UAC/服务/硬件负载、Prepare，未 commit/push。下文是历史阶段记录，完整原字节保留。
+
 ## Direct3D GPU 内部测量阶段已完成离线接入（2026-12-03）
 
 `gpu-calibration/` 已接通阶段运行编号、模式/频率请求、计分、功耗和原始数据保存及只读报告，失败窗口保留而无有效得分。11 项新增及 50 项相关离线用例共 61/61，Tests/GPU/App Release 均 0 警告、0 错误，真实只读 CLI 合成数据 6/6。保护及采集窗口保持，独立审查的两项重要问题已修复并通过回归；本轮未运行真实设备或负载。[GPU 接入记录](../gpu-measurement-20261203/README.md) · [使用说明](gpu-calibration/README.md)。此前“GPU 不开发”是旧批次范围，已由本次选择取代；正式 CPU/GPU 自动扫描、锁频和推荐仍待完整接入。

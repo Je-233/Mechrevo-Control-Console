@@ -1,3 +1,9 @@
+## 当前状态：S1 实测平均频率已接通纯离线读取（2026-12-08）
+
+GPU 新增时间加权纯计算器；CPU/GPU 阶段读取与报告只在具备本轮身份、完整计分同窗和已验证区间语义证据时产出实测平均频率。CPU 按场景使用原 APERF/MPERF 计算器，GPU 按左端值代表区间并限制采样缺口；旧 V1/V2、当前瞬时 NVML、证据不足和不完整阶段仍为 null。FormalEligible=false，ControlVerified 原语义保持，未接新硬件采集或正式推荐。
+
+131 个精确离线用例通过，补充修正后的受影响回归 98/98、真实 V1/V2 文件历史读回 2/2 通过；Tests/GPU/CPU Host/App 独立 Release 均零警告零错误。工程为 WinUI3/C# 性能测算模块：src/产品与证据计算、tests/回归、docs/契约、outputs/历史、.tools/既有采集。S1 构建与验证在 .build/s1-build/，全部指定进程环境与独立包缓存在 .build/s1-env/。未启动 App/GUI/UAC/服务/硬件负载、Prepare，未 commit/push。下文是历史阶段记录，完整原字节保留。
+
 # Direct3D GPU 测量工具
 
 复用 Direct3D 11 固定计算负载、NVML GPU 遥测和 EMI CPU 封装能量读取。新增内部阶段入口，将共同运行编号、请求模式/频率、计分、功耗、原始采样及失败原因保存为独立 JSON，再从文件导出 Markdown。

@@ -259,6 +259,7 @@ internal static class CpuGpuMeasurementText
             text.AppendLine($"GPU 当前设置：{(gpu.Completed ? "完成" : "未完成")}；得分 {Number(gpu.BatchesPerSecond)} 批次/秒。");
             text.AppendLine($"GPU 约一秒平均功耗 {Number(gpu.GpuPowerW)} W，CPU 同窗口封装功耗 {Number(gpu.CpuPowerW)} W；最高温度 {gpu.MaximumTemperatureC?.ToString() ?? "未知"} °C。");
             text.AppendLine($"GPU 瞬时图形频率 {gpu.GraphicsClockMHz?.ToString() ?? "未知"} MHz；原件：{gpu.ResultPath}");
+            text.AppendLine($"GPU 实测平均频率 {Number(gpu.ActualAverageClockMHz)} MHz（已验证同窗证据；未知时不以瞬时值代替）。");
             foreach (var error in gpu.Errors) text.AppendLine($"GPU：{error}");
         }
         if (result.Error is not null && (result.GcuCpu is null || result.Error != displayedCpuError && result.Error != result.GcuCpu.Error))
@@ -269,7 +270,12 @@ internal static class CpuGpuMeasurementText
                 message = message[..^(displayedCpuError.Length + 1)];
             text.AppendLine(message);
         }
-        text.AppendLine("CPU 和 GPU 分别计分；实际平均频率与正式推荐未开放。");
+        var cpuMeasurement = result.GcuCpu?.Measurement ?? result.Cpu?.Record?.Measurement;
+        if (cpuMeasurement is not null)
+            foreach (var round in cpuMeasurement.Rounds)
+                foreach (var scene in round.Scenes.Where(scene => scene.ActualAverageClockMHz.HasValue))
+                    text.AppendLine($"CPU {round.Phase}/{round.Index} {scene.Scene} 实测平均频率 {Number(scene.ActualAverageClockMHz)} MHz；同窗封装功耗 {Number(scene.ScoreWindowAveragePackagePowerW)} W。");
+        text.AppendLine("CPU 和 GPU 分别计分；缺少已验证同窗时钟证据时平均频率未知，正式推荐未开放。");
         return text.ToString();
 
         static string Number(double? value) => value?.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) ?? "未知";

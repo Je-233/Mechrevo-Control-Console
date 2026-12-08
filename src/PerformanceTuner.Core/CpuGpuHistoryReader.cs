@@ -83,6 +83,17 @@ public sealed class CpuGpuHistoryReader
                     || !string.Equals(Path.GetFileName(Path.GetDirectoryName(manifest)), $"blender-cpu-stage-{captureId:N}", StringComparison.OrdinalIgnoreCase))
                     throw new JsonException("CPU 采集清单路径与采集编号不一致。");
             }
+            if (record.Measurement is { } clockMeasurement)
+            {
+                var rounds = clockMeasurement.Rounds.Select(round => round with
+                {
+                    Scenes = round.Scenes.Select(scene => scene.ClockEvidence is { } evidence
+                        && (evidence.Call.RunId != runId || evidence.Call.CaptureId != record.CaptureId
+                            || evidence.Call.Phase != round.Phase || evidence.Call.Index != round.Index)
+                        ? scene with { ClockEvidence = null } : scene).ToArray()
+                }).ToArray();
+                result = result with { Cpu = result.Cpu! with { Record = record with { Measurement = clockMeasurement with { Rounds = rounds } } } };
+            }
         }
         if (result.Gpu is { } gpu)
         {

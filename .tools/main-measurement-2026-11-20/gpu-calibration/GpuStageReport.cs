@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using PerformanceTuner.App;
+using PerformanceTuner.Core;
 
 namespace PerformanceTuner.GpuCalibration;
 
@@ -24,8 +25,8 @@ internal static class GpuStageReport
             byte[] bytes = File.ReadAllBytes(input);
             var record = JsonSerializer.Deserialize<GpuStageRecord>(bytes, GpuStageRecord.JsonOptions)
                 ?? throw new JsonException("缺少 GPU 阶段记录。");
-            Validate(record);
-            var report = Format(record, input, Convert.ToHexString(SHA256.HashData(bytes)));
+            var measurement = ReadMeasurement(record, input);
+            var report = Format(record, measurement, input, Convert.ToHexString(SHA256.HashData(bytes)));
             using (var file = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
             {
                 file.Write(Encoding.UTF8.GetBytes(report));
@@ -130,7 +131,24 @@ internal static class GpuStageReport
         public override long TimestampFrequency => frequency;
     }
 
-    private static string Format(GpuStageRecord record, string path, string hash)
+    internal static GpuMeasurementResult ReadMeasurement(GpuStageRecord record, string path)
+    {
+        Validate(record);
+        var trace = record.Trace;
+        bool completed = trace.Status == CalibrationTrace.Completed;
+        var window = completed ? trace.MeasurementWindow : null;
+        return new(record.Context.RunId, record.CaptureId, path, completed, record.Cancelled,
+            window?.BatchesPerSecond, window?.Gpu.PowerW, window?.Cpu.AveragePowerW,
+            trace.Samples.Where(frame => frame.Sensor.TemperatureC > 0).Select(frame => (uint?)frame.Sensor.TemperatureC).Max(),
+            window?.Gpu.GraphicsClockMHz, trace.WorkloadVersion, trace.Errors.ToArray())
+        {
+            ClockWindow = window is null ? null : new(window.Cpu.Start.ReadCompletedTimestamp,
+                window.Cpu.End.ReadStartedTimestamp, trace.TimestampFrequency, trace.AdapterLuid!),
+            ClockEvidence = completed && record.FormatVersion == 2 ? record.ClockEvidence : null
+        };
+    }
+
+    private static string Format(GpuStageRecord record, GpuMeasurementResult measurement, string path, string hash)
     {
         var trace = record.Trace;
         var context = record.Context;
@@ -140,7 +158,14 @@ internal static class GpuStageReport
         report.AppendLine($"- 运行编号 {context.RunId:D}");
         report.AppendLine($"- 采集编号 {record.CaptureId:D}");
         report.AppendLine($"- 请求模式 {context.OperatingMode}，{(context.RequestedClockMHz is { } clock ? $"请求目标 {clock} MHz" : "当前设置（未请求目标频率）")}，阶段 {context.Stage}，测量序号 {context.MeasurementIndex}");
-        report.AppendLine("- 模式与目标频率由调用者提供。控制核验和正式测算资格均为 false，实际平均频率为空。");
+        report.AppendLine("- 模式与目标频率由调用者提供。ControlVerified=false；FormalEligible=false。");
+        report.AppendLine(CultureInfo.InvariantCulture, $"- ActualAverageClockMHz={measurement.ActualAverageClockMHz?.ToString("G17", CultureInfo.InvariantCulture) ?? "null"}（MHz）。");
+        if (measurement.ActualAverageClockMHz.HasValue && measurement.ClockEvidence is { } evidence)
+        {
+            report.AppendLine(CultureInfo.InvariantCulture, $"- 时钟窗口 QPC {evidence.WindowStartTimestamp} 至 {evidence.WindowEndTimestamp}；时基 {evidence.TimestampFrequency} Hz；最大间隔 {evidence.MaximumSampleInterval} 刻度；样本 {evidence.Samples!.Count}。");
+            AppendEvidence($"来源 {evidence.ClockSource}；区间语义 {evidence.IntervalSemantics}；验证依据 {evidence.VerificationEvidence}");
+        }
+        else report.AppendLine("- 时钟同窗证据不足或更新语义未验证，实际平均频率为空；瞬时读数不参与均值。");
         report.AppendLine($"- 状态 {trace.Status}，取消 {YesNo(record.Cancelled)}");
         report.AppendLine($"- 末批校验 {YesNo(trace.LastBatchVerified)}，NVML 关闭 {YesNo(trace.NvmlShutdownSucceeded)}");
         report.AppendLine($"- 全部已完成批次 {trace.CompletedBatches}，原始 NVML 样本 {trace.Samples.Count}");
