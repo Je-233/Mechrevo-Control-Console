@@ -24,9 +24,9 @@ internal static class GcuCpuPackageHost
     internal static string PackagePath(Guid id) => SafePath(Path.Combine(JsonStore.AllowedWorkspaceRoot, ".tools/gcu-pl1-control/packages", id.ToString("N"), "package.json"));
     internal static void CheckDeployment()
     {
-        string expected = SafePath(Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build/g60/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64"));
+        string expected = SafePath(Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build/s4/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64"));
         if (!string.Equals(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), expected, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("后台CPU须使用本次g60构建组的App和助手。");
+            throw new IOException("后台CPU须使用本次s4构建组的App和助手。");
     }
     internal static ProcessStartInfo PowerShell(Guid id)
     {

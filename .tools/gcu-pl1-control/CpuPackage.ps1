@@ -12,7 +12,7 @@ function Get-GcuMonsterScope {
         load=$true;openOfficialUi=$false;serviceMaySaveOfficialProfileAndLogs=$true;formalEligible=$false}
 }
 function Get-GcuCpuAppPackageFiles {
-    $directory=Join-Path $script:GcuEvidenceWorkspace '.build/g60/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64'
+    $directory=Join-Path $script:GcuEvidenceWorkspace '.build/s4/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64'
     Assert-GcuEvidencePath $directory
     $pending=[Collections.Generic.Stack[string]]::new();$pending.Push($directory)
     while($pending.Count){
@@ -151,7 +151,15 @@ function Invoke-GcuPreparedCpuPackage {
     try{
         $run=& $Execute $package $ExpectedSha256.ToUpperInvariant()
         $reply.status=[string]$run.status;$reply.runPath=[string]$run.path
-    }catch{}
+    }catch{
+        $reply.launchError=[ordered]@{stage='execute';category='launch_failed';exceptionType=$_.Exception.GetType().FullName;
+            scriptFile=[IO.Path]::GetFileName($_.InvocationInfo.ScriptName);lineNumber=$_.InvocationInfo.ScriptLineNumber}
+        if($_.Exception.Data.Contains('GcuPreflightCode')){
+            $candidate=$_.Exception.Data['GcuPreflightCode']
+            if($candidate -is [string] -and $candidate -cin @('requires_admin','source_mismatch','service_unavailable','official_ui_open','client_conflict','branch_mismatch',
+                'process_instance_unavailable','process_instance_changed','query_failed','query_unconfirmed','unexpected_error')){$reply.launchError.preflightCode=$candidate}
+        }
+    }
     Write-GcuEvidenceFile (Join-Path $dir 'launch-completion.json') ([Text.Encoding]::UTF8.GetBytes(($reply|ConvertTo-Json)))
     return [pscustomobject]$reply
 }
