@@ -16,14 +16,17 @@ function Get-GcuConnectionStamp($Boundary,$Manifest,$Snapshot){
 
 function New-GcuConnectionContext {
     param([Parameter(Mandatory)][hashtable]$Boundary)
-    $identityState=@{identity=$null;credentials=$null;bridgeProcessId=0}
+    $identityState=@{identity=$null;credentials=$null;bridgeProcessId=0;preflightCode=$null}
     $identityManifest=Get-GcuSourceManifest
     $identityBoundary=$Boundary
     $wrapped=$Boundary.Clone()
     $wrapped.ReadSession={
         $snapshot=& $identityBoundary.ReadSession
-        $stamp=Get-GcuConnectionStamp $identityBoundary $identityManifest $snapshot
-        if($null -ne $identityState.identity -and $identityState.identity -cne $stamp){throw 'Process instance changed.'}
+        $gate=Get-GcuSessionGate $snapshot $identityManifest
+        if($gate.Code -cne 'ok'){$identityState.preflightCode=[string]$gate.Code;return $snapshot}
+        try{$stamp=Get-GcuConnectionStamp $identityBoundary $identityManifest $snapshot}
+        catch{$identityState.preflightCode='process_instance_unavailable';throw 'Process instance unavailable.'}
+        if($null -ne $identityState.identity -and $identityState.identity -cne $stamp){$identityState.preflightCode='process_instance_changed';throw 'Process instance changed.'}
         $identityState.identity=$stamp
         $identityState.bridgeProcessId=@($snapshot.Connections|Where-Object { $_.State -eq 'Listen' -and $_.LocalPort -eq 13688 })[0].ProcessId
         return $snapshot
@@ -34,7 +37,14 @@ function New-GcuConnectionContext {
         return @{Authenticated=$false;QueryHandshakeCompleted=$false}
     }
     $reply=Invoke-GcuOffsetProbeCore -Boundary $wrapped -CpuPl
-    if($null -eq $identityState.credentials){throw ('Connection preflight rejected: '+$reply.code)}
+    if($null -eq $identityState.credentials){
+        $preflightCode=if($null -ne $identityState.preflightCode){$identityState.preflightCode}else{[string]$reply.code}
+        if($preflightCode -cnotin @('requires_admin','source_mismatch','service_unavailable','official_ui_open','client_conflict','branch_mismatch',
+            'process_instance_unavailable','process_instance_changed','query_failed','query_unconfirmed','unexpected_error')){$preflightCode='unexpected_error'}
+        $ex=[Management.Automation.RuntimeException]::new('Connection preflight rejected: '+$preflightCode)
+        $ex.Data['GcuPreflightCode']=$preflightCode
+        throw $ex
+    }
     return [pscustomobject]@{
         boundary=$Boundary;manifest=$identityManifest;identity=$identityState.identity;bridgeProcessId=$identityState.bridgeProcessId;rejected=$false
         clientId=$identityState.credentials.clientId;username=$identityState.credentials.username;password=$identityState.credentials.password

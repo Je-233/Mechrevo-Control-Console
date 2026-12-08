@@ -64,7 +64,7 @@ Check 'probe manifest CLI binding preserves expected partial capture without acc
             [IO.File]::WriteAllText($manifestPath,($m|ConvertTo-Json -Depth 30))
             $value=@{schemaVersion=2;diagnosticKind=$request.diagnosticKind;runId=$request.runId;captureId=$request.captureId;requestSha256='B'*64;packageSha256='A'*64;inputKind='offline_simulation';measurementCompleted=$false;diagnosticUsable=$false;stopReason=$null;cancelled=$false;cleanupConfirmed=$true;errors=@();cleanupErrors=@();manifestPath=$relative;manifestSha256=$(if($fault -eq 'hash'){'D'*64}else{(Get-FileHash $manifestPath).Hash})}
             $path=Join-Path $script:GcuEvidenceWorkspace ($fault+'.json');Write-GcuEvidenceFile $path (Bytes ($value|ConvertTo-Json -Depth 10))
-            $reader=Join-Path $savedWorkspace '.build/gmp/bin/CpuCalibration/Release/net10.0/CpuCalibration.dll'
+            $reader=Join-Path $savedWorkspace '.build/s4/bin/CpuCalibration/Release/net10.0/CpuCalibration.dll'
             if($fault -eq 'none'){$r=Read-GcuCpuWorkerResult $path $request ('B'*64) -Executable $reader;Assert ($r.cleanupConfirmed -and -not $r.measurementCompleted -and $r.errors.Count -eq 0)}
             else{Assert-Rejected {Read-GcuCpuWorkerResult $path $request ('B'*64) -Executable $reader}}
         }

@@ -38,4 +38,79 @@ Check 'boundary exception text never escapes to the diagnostic caller' {
     $f=Identity-Fake;$f.boundary.ReadLiteral={throw 'never-log-secret'}
     try{New-GcuConnectionContext $f.boundary;throw 'expected rejection'}catch{Assert ($_.Exception.Message -notmatch 'never-log-secret|expected rejection')}
 }
+foreach($expected in @('requires_admin','source_mismatch','branch_mismatch','official_ui_open','client_conflict','service_unavailable','process_instance_unavailable','process_instance_changed')){
+    Check ("preflight retains $expected before any credential read") {
+        $f=Identity-Fake;$state=$f.state
+        switch($expected){
+            requires_admin {$state.admin=$false}
+            source_mismatch {$state.snapshot.Connections[0].Path='CONNECTION_FAKE_SECRET/listener.exe'}
+            branch_mismatch {$state.registry=1}
+            official_ui_open {$state.snapshot.OfficialUiOpen=$true}
+            client_conflict {$state.snapshot.Connections[1].Path='CONNECTION_FAKE_SECRET/client.exe'}
+            service_unavailable {$f.boundary.ReadSession={throw 'CONNECTION_FAKE_SECRET session path password'}}
+            process_instance_unavailable {$f.boundary.ReadProcessStart={throw 'CONNECTION_FAKE_SECRET process path password'}}
+            process_instance_changed {$f.boundary.ReadProcessStart={param($processId)if($state.calls -gt 1){'CONNECTION_FAKE_SECRET changed'}else{$state.processStart}}.GetNewClosure()}
+        }
+        $failure=$null;try{New-GcuConnectionContext $f.boundary|Out-Null}catch{$failure=$_}
+        Assert ($null -ne $failure -and $state.secrets -eq 0)
+        Assert ($failure.Exception.GetType().FullName -ceq 'System.Management.Automation.RuntimeException')
+        Assert ($failure.Exception.Data['GcuPreflightCode'] -ceq $expected)
+        Assert ($failure.Exception.Message -ceq ('Connection preflight rejected: '+$expected))
+        Assert ([IO.Path]::GetFileName($failure.InvocationInfo.ScriptName) -ceq 'ConnectionIdentity.ps1')
+        Assert (($failure.Exception.ToString()) -notmatch 'CONNECTION_FAKE_SECRET|never-log-password|fake-user')
+    }
+}
+foreach($expected in @('source_mismatch','official_ui_open','client_conflict','service_unavailable')){
+    Check ("second session gate retains $expected before credentials") {
+        $f=Identity-Fake;$state=$f.state;$code=$expected
+        $f.boundary.ReadSession={
+            $state.calls++
+            if($state.calls -eq 2){
+                switch($code){
+                    source_mismatch {$state.snapshot.Connections[0].Path='CONNECTION_FAKE_SECRET/listener.exe'}
+                    official_ui_open {$state.snapshot.OfficialUiOpen=$true}
+                    client_conflict {$state.snapshot.Connections[1].Path='CONNECTION_FAKE_SECRET/client.exe'}
+                    service_unavailable {$state.snapshot.Connections=@()}
+                }
+            }
+            $state.snapshot
+        }.GetNewClosure()
+        $failure=$null;try{New-GcuConnectionContext $f.boundary|Out-Null}catch{$failure=$_}
+        Assert ($null -ne $failure -and $state.calls -eq 2 -and $state.secrets -eq 0)
+        Assert ($failure.Exception.Data['GcuPreflightCode'] -ceq $expected)
+        Assert ($failure.Exception.Message -ceq ('Connection preflight rejected: '+$expected))
+    }
+}
+Check 'empty or blank process instance is unavailable without reading credentials' {
+    foreach($start in @($null,'',' ')){
+        $f=Identity-Fake;$f.state.processStart=$start
+        $failure=$null;try{New-GcuConnectionContext $f.boundary|Out-Null}catch{$failure=$_}
+        Assert ($null -ne $failure -and $f.state.secrets -eq 0)
+        Assert ($failure.Exception.Data['GcuPreflightCode'] -ceq 'process_instance_unavailable')
+    }
+}
+Check 'preflight sanitizes boundary failures without exposing their message' {
+    foreach($scenario in @(
+        @{boundary='IsAdministrator';code='unexpected_error'},@{boundary='ReadSource';code='source_mismatch'},
+        @{boundary='ReadRegistry';code='branch_mismatch'},@{boundary='ReadLiteral';code='source_mismatch'})){
+        $f=Identity-Fake;$f.boundary[$scenario.boundary]={throw 'CONNECTION_FAKE_SECRET C:\private\credentials.txt password'}
+        $failure=$null;try{New-GcuConnectionContext $f.boundary|Out-Null}catch{$failure=$_}
+        Assert ($null -ne $failure -and $f.state.secrets -eq 0)
+        Assert ($failure.Exception.Data['GcuPreflightCode'] -ceq $scenario.code)
+        Assert ($failure.Exception.Message -ceq ('Connection preflight rejected: '+$scenario.code))
+        Assert (($failure.Exception.ToString()) -notmatch 'CONNECTION_FAKE_SECRET|private|credentials|password')
+    }
+}
+Check 'preflight accepts only exact case whitelist reply codes' {
+    function Invoke-GcuOffsetProbeCore {param($Boundary,[switch]$CpuPl)@{code=$replyCode}}
+    foreach($replyCode in @('requires_admin','source_mismatch','service_unavailable','official_ui_open','client_conflict','branch_mismatch',
+        'process_instance_unavailable','process_instance_changed','query_failed','query_unconfirmed','unexpected_error',
+        'OFFICIAL_UI_OPEN','official_ui_open ','CONNECTION_FAKE_SECRET C:\private\credentials.txt',$null)){
+        $f=Identity-Fake;$failure=$null;try{New-GcuConnectionContext $f.boundary|Out-Null}catch{$failure=$_}
+        $wanted=if($replyCode -cin @('OFFICIAL_UI_OPEN','official_ui_open ','CONNECTION_FAKE_SECRET C:\private\credentials.txt',$null)){'unexpected_error'}else{$replyCode}
+        Assert ($null -ne $failure -and $f.state.secrets -eq 0)
+        Assert ($failure.Exception.Data['GcuPreflightCode'] -ceq $wanted)
+        Assert ($failure.Exception.Message -ceq ('Connection preflight rejected: '+$wanted))
+    }
+}
 Finish-Tests
