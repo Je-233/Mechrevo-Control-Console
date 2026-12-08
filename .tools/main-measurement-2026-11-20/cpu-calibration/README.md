@@ -1,3 +1,51 @@
+## 当前状态：S1 实测平均频率已接通纯离线读取（2026-12-08）
+
+GPU 新增时间加权纯计算器；CPU/GPU 阶段读取与报告只在具备本轮身份、完整计分同窗和已验证区间语义证据时产出实测平均频率。CPU 按场景使用原 APERF/MPERF 计算器，GPU 按左端值代表区间并限制采样缺口；旧 V1/V2、当前瞬时 NVML、证据不足和不完整阶段仍为 null。FormalEligible=false，ControlVerified 原语义保持，未接新硬件采集或正式推荐。
+
+131 个精确离线用例通过，补充修正后的受影响回归 98/98、真实 V1/V2 文件历史读回 2/2 通过；Tests/GPU/CPU Host/App 独立 Release 均零警告零错误。工程为 WinUI3/C# 性能测算模块：src/产品与证据计算、tests/回归、docs/契约、outputs/历史、.tools/既有采集。S1 构建与验证在 .build/s1-build/，全部指定进程环境与独立包缓存在 .build/s1-env/。未启动 App/GUI/UAC/服务/硬件负载、Prepare，未 commit/push。下文是历史阶段记录，完整原字节保留。
+
+## 当前状态：新版历史检查器已完成离线部署核验（2026-12-07）
+
+生产历史CLI、CPU包的App文件收集、App/助手部署检查已统一至独立gld构建。Tests/CPU/Host/App离线Release均0警告0错误；27个精确C#用例最终通过（首轮1项3秒超时，构建结束后原样单项复跑通过），19项PS回归和8份AST通过。746份App文件、22项必需资源、四组DLL及6,526项输入核对通过。实际生产Test-GcuCpuHistory正常返回，native exit0且allowed=true；这只说明文件历史可继续，不证明当前硬件状态。
+
+旧47369933处置回执及47项绑定原件保持，原launch_failed事实不改。三个固定指针仍与各自旧包一致，但当前输入均已失配；本轮未正式Prepare或刷新指针，不能直接运行旧包。没有App/GUI/UAC/服务设备/当前配置凭据/真实负载或commit/push。
+
+工程仍为src产品、tests回归、docs设计、outputs历史和.tools后台采集。本轮资料为.tools/gcu-history-deployment-20261207，新构建/环境为.build/gld与.build/glde。下一步先离线准备新的配对验收基准包、候选和范围，再单独确认实机；旧许可不续用。下面的前阶段说明按其时点保留，完整旧字节不删改。
+
+[本轮部署报告](../../gcu-history-deployment-20261207/result-report.md)。
+
+## 当前状态：启动前失败处置已记录，新历史检查通过（2026-12-07）
+
+用户已接受“生成一次处置回执并只读复核”的建议。重新check通过后，为47369933-9eb4-4dbb-8a21-0c7d1434722c保存一次pre_control_launch_failure回执，绑定47项证据；record exit0，新glh完整历史检查exit0、allowed=true、reasons=[]。原launch_failed/runPath=null及全部旧原件保持，未写恢复成功/清理成功/成绩；只说明该固定调用链未进入控制流程，不证明当前硬件状态。
+
+生产MeasurementHistory.ps1仍绑定旧g60，未部署新历史检查器；因此不能据glh检查通过就声称旧现场入口已放行。没有新现场、Prepare、源代码/构建/固定指针改动或commit/push。本次授权仅用于文件处置和复核，不续跑旧候选。
+
+工程仍为src产品、tests回归、docs设计、outputs历史、.tools后台/采集。新回执位于.tools/gcu-pl1-control/launch-failure-reviews/对应RunId目录；本次授权、三步输出、原件核对及保护报告在.tools/gcu-launch-disposition-20261207。下一步先离线准备新历史检查器的部署与输入绑定，再另定新的现场范围。以下保留上一阶段原字节。
+
+## 当前状态：启动前失败分类与处置已离线实现（2026-12-07）
+
+Core新增受支持旧monster启动失败分类、显式只文件记录及每次历史重验；固定22源/两种包装模板、47项证据绑定，原件/失败状态不改。23项精确离线测试通过，Tests/CPU新glh构建0警告0错误；一次限定审阅的问题已定向验证。
+
+真实47369933新CLI只读检查eligible=true，说明该固定调用链未进入控制流程；本轮未写正式处置回执，全局history仍blocked。该结论不证明当前硬件状态/恢复成功，也不自动启动或续75 W。生产PS仍绑定旧g60，旧构建/包/指针保持，新功能尚未部署现场。
+
+资料位于.tools/gcu-launch-history-20261207，包含result-report.md、verification.json、independent-review.md、review-followup.md及保护/写入清单；计划为docs/superpowers/plans/2026-12-07-gcu-launch-failure-history.md。工程仍为src产品、tests回归、docs设计、outputs历史、.tools后台/采集。没有现场/Prepare/commit/push。下一步先明确记录该失败处置，再做只文件历史重验；新现场仍另定范围。以下保留改前说明原字节。
+
+## 本次60 W短诊断已结束：有效诊断、预算停止与原状态恢复有据（2026-12-07）
+
+候选b996871b-cfdd-437b-8b4b-774079be2e15唯一执行已结束，16:28:57管理员PS及包装完整exit1。游戏Profile-1基线通过，服务前后/整档/固件PL1依次80→60→60→80 W，PL2/4=80/165；合法BEGIN后5.0109453秒请求停止、22.3528ms后负载退出，最高DTS87°C，未温停。19个有效full能量区间加权平均57.0456 W、覆盖4.87149秒，区间平均最高61.6390 W，不是瞬时峰值。
+
+raw status=failed/capture_incomplete、cancelled=true保留，stopReason=begin_budget；diagnosticUsable/cleanupConfirmed=true，recovery=observed_original，正式清单exit0、纯文件历史allowed=true/reasons=[]，相关进程退出。完整测量/正式资格仍false、实际平均频率null，完整服务内存恢复unconfirmed。单次预算停止不证明所有故障路径或物理温升因果，不输出七套成绩/GPU。
+
+用户已确认本次范围、现场条件并自述已批准UAC；助手未操作提权UI，精确批准时刻未观察。许可与launch已消费，不补跑、不追加读设备或直接续七套。新原件/派生分析/报告在.tools/gcu-monster-60w-renewal-20261207/acceptance；旧产品、基准、构建和原件保持，无新commit/push。固定控制链与官方C盘保存/日志在本次范围内，助手输出限工程。
+
+工程为src产品、tests回归、docs范围、outputs历史、.tools控制及采集。以下完整保留前阶段说明原字节；当前终态以本次acceptance报告为准。下一步离线比较已有60/75 W同阶段数据，不自动开始新现场。
+## 新60 W候选已离线准备，尚未执行（2026-12-07）
+
+本次模式页A/UI/B显示与服务前后报告相符后，用户授权离线准备新的60 W短诊断。新候选`b996871b-cfdd-437b-8b4b-774079be2e15`仅Prepare一次，原包SHA为`7C9986BFA29A990CBD9CA8D4F44E28940F644CE494306460289BBBD940741B97`，schema3、1,361,477字节/6,526输入；复用原cc2f独立60 W基准，不刷新三个基准指针。正式Verify通过，746项g60部署及rr四组件文件匹配，纯文件历史allowed=true/reasons=[]。新候选和基准均无launch/results/包装运行目录/共同JSON，旧bdeca候选已消费，原件保持且不复跑。
+
+新[一次范围](../../../docs/gcu-monster-60w-probe-scope-2026-12-07.md)和[准备报告](../../gcu-monster-60w-renewal-20261207/result-report.md)保留一次60 W、5/20秒请求停止预算、原温控与条件80 W恢复；本次只离线文件工作，没有App/GUI/UAC/服务设备/当前配置凭据/负载、构建测试或新commit/push。范围待现场确认，页面/缓存相符不证明硬件新鲜状态，也未解释旧办公报告。
+
+本轮证据位于.tools/gcu-monster-60w-renewal-20261207；工程仍为src产品、tests回归、docs范围、outputs历史、.tools控制及采集。以下保留本文件改前全部原字节作为历史。
 ## 60 W候选现场已结束：服务报告办公模式，写功耗前拒绝（2026-12-07）
 
 唯一候选bdeca850-f050-4826-a7da-3eb9c3888d8e已执行结束。北京时间00:28:39普通包装启动，00:29:02自动Verify通过6,526输入；00:29:35–36服务前后均报告OperatingMode=0、Mode2_Profile1，目标为游戏1/Mode1_Profile1；服务AMD35/35与目标档案55/55也不符。三路PL1/2/4同为80/80/165 W不能替代完整模式/档案匹配，基线valid=false而rejected。用户已确认界面条件，但与服务报告差异的原因未证，requestCorrelated/serviceFreshnessConfirmed仍false，不指认用户误操作或服务新鲜状态。

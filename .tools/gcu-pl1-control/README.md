@@ -1,3 +1,107 @@
+## 当前状态：启动预检码与 S4 启动前失败规则已完成纯离线补强（2026-12-08）
+
+连接预检现保留白名单拒绝码；CPU 包仅在严格匹配 11 项枚举时保存脱敏 preflightCode，普通失败仍为原五字段。历史检查新增 s4-monster-pre-control-v1，固定 S4 的 22 份源码、60/75 W 前台模板和 ConnectionIdentity.ps1:37 五字段异常位置；旧 g60 规则与 47369933 回执保持兼容。
+
+Tests/CPU 的全新 .build/slf 离线 Release 均 0 警告 0 错误，进程环境为 .build/slfe。PowerShell 8 套 80 项、C# 五类定向用例最终通过，RED 与修后定向复核均有原始日志。真实 b593a7ed 只读检查 exit0、eligible=true、classification=pre_control_launch_failure；全局历史 exit1、allowed=false，唯一原因仍为该 run 缺 runPath。未写正式处置回执、未解除门禁，不证明当前硬件状态，也不能补回历史未保存的具体预检码。
+
+工程为 WinUI3/C# 性能测算模块：src/ 产品与历史检查、tests/ 定向回归、docs/ 契约、outputs/ 既有历史、.tools/ 控制与采集。本轮归档、备份、日志、证据定位清单与交付保护记录统一在 .tools/gcu-launch-preflight-s4-20261208/。233,463 份受保护文件零变更/缺失，旧构建、包、原件、指针、MeasurementHistory.ps1 及旧回执保持。没有联网、App/GUI/UAC、服务设备/当前官方配置凭据/真实负载、正式 Prepare/RunPrepared 或 commit/push。以下完整保留本文件此前全部原始字节。
+
+## 当前状态：S4 满风扇 60/75 W 两档实机已结束（60 W 通过，75 W 启动前失败）（2026-12-08）
+
+2026-12-08，用户明确授权基于 `.build/s4` 的满风扇两档实机范围（含最多两次 UAC 与官方服务自身 C 盘整档/日志副作用）并确认游戏/Profile-1、官方窗口关闭、满风扇/支架/交流电、无明显高占用及首档前空闲 ≥10 分钟。原 60 W 候选 `8be48f01-3766-475a-8125-b57cf784dad1` 在助手隐藏隔离桌面（`WinSta0\exebox-*`）下因 `PromptOnSecureDesktop=0` 导致 UAC 不可见，经用户授权终止未提权包装，零硬件触碰且历史保持 `allowed=true`。
+
+随后离线新备并普通权限 Verify 的替代 60 W 候选 `efde0299-888e-4323-943b-45d9bd056056`（绑定 60 W 基准 `562a82d8`，6,526 输入）由用户在前台普通 PowerShell 启动并批准 UAC，`14:32:59.68` 完整退出（`exitCode=1` 预算停机正常形态）。全部 10 项继续条件通过：`stopReason=begin_budget`、`diagnosticUsable=true`、`diagnosticValidated=true`、清理确认、`recovery=observed_original`（Baseline/Restored 原字节一致，80→60→80 W）、20 份诊断原件 0 失配、历史 `allowed=true/reasons=[]`、首条有效 DTS `60 °C`（≤70°C）、全套峰温 `88 °C`、`BEGIN` 后 `0–5 s` 均温 `80.03 °C` / 峰温 `86 °C`、`BEGIN` 后 19 个完整有效 EMI 区间合并均功 `55.86 W`（全套 `36.91 W`）。
+
+第二档 75 W 候选 `b593a7ed-a2a5-46be-a2c9-d8282ca2ceef` 由用户在前台于 `14:39:34.68` 启动（距首档退出 6 分 35.0 秒，未满 10 分钟最低冷却间隔；用户自述条件未变），自动 Verify 通过后于 `14:40:19.60` 写 `launch.once`，`14:40:20.72/20.76` 管理员与包装均 `exit 1`，返回 `launch_failed`、`runPath=null`，脱敏 `launchError` 精准定位至 `ConnectionIdentity.ps1` 第 37 行（`New-GcuConnectionContext` 连接预检拒绝，早于 `results/` 创建、MQTT 建连、PL1 写入与负载启动；具体 `$reply.code` 未保存）。无 75 W 测量数据，未形成 60/75 W 配对对照；当前纯文件历史 `exit 1 / allowed=false`（`b593a7ed` 缺 `runPath`），保留全部原件与历史门禁，不补跑、不自动恢复，结论不证明当前硬件状态。
+
+本组验收与保护资料位于 `.tools/gcu-s4-deployment-20261208/acceptance/`（见 `result-report.md`、`closeout.json`、`protection-final.json`）。工程仍为 WinUI3/C# 性能测算模块：`src/` 产品及历史检查、`tests/` 回归、`docs/` 契约与编号、`outputs/` 历史、`.tools/` 控制与采集。三份基准包、三指针、原范围与编号附件及 26,624 项既有运行文件均保持，无产品/脚本改动，无 commit/push；以下完整保留本文件全部历史正文原字节。
+
+## 当前状态：S4 统一部署与三基准、60/75 W 配对新包已纯离线准备（2026-12-08）
+
+包含 S1 实测平均频率和 S2 独立恢复泛化的当前完整代码已统一部署至全新 .build/s4，独立环境及 NuGet 缓存为 .build/s4e。Tests、CPU、GPU、Host、App 五目标离线 Restore/Release 均0警告0错误；139个精确C#用例和11套164项PowerShell最终通过。启动失败矛盾测试的20组文件断言耗时约3.95秒，原3秒等待两次超时；仅该用例等待改为10秒后定向通过，产品算法、历史分类、恢复判据、包格式均未改变。
+
+746份App部署、22必需资源、四组DLL及五处Core摘要一致。三个旧指针已按原字节备份，三个新输入基准与60/75 W两个新候选各Prepare一次，五包输入/顺序/SHA/runtime一致。三指针同步刷新；两候选普通权限Verify及生产历史检查通过，底层原始JSON为allowed=true/reasons=[]。文档后再次Verify与最终文件保护结果见本轮交付报告；原launch_failed历史和处置回执保持，不证明当前硬件状态。
+
+本轮交付资料位于.tools/gcu-s4-deployment-20261208/，实际编号、SHA和未来普通权限命令见docs/gcu-monster-60-75-matched-fan-packages-2026-12-08.md。三个基准永不执行；两个候选尚未执行、尚未获现场许可。未启动App/GUI/UAC/官方服务/设备/驱动/负载，未调用Start或RunPrepared，无commit/push。
+
+工程为WinUI3/C#性能测算模块：src/产品及历史检查、tests/精确回归、docs/契约与编号、outputs/历史、.tools/控制和采集。旧构建/旧包/结果/恢复记录/处置回执及2026-12-07原范围和附件保持；以下完整保留本文件全部历史正文原字节。
+
+## 当前状态：S2 独立恢复与历史检查已完成纯离线泛化（2026-12-08）
+
+独立恢复现接受任意符合条件的非空 RunId，覆盖75 W无负载v1、CPU v2、monster及60 W monster v3。来源必须是已写入、未尝试恢复的failed/unconfirmed，连接关闭、证据完整，Baseline80 W与Applied60/75 W三路一致，CPU清理与清单原件完整。动态核对本运行阶段及快照、原包和CaptureId目录；未写入、启动前失败、已恢复、错档、缺件及路径越界拒绝。新package/source使用schemaVersion=2并显式绑定appliedPl1；旧schema1无该字段仅兼容75 W，6eba/077和c4/737原件保持。
+
+当前80 W全匹配时零写并记录observed_original_without_restore；当前仅与来源appliedPl1全匹配时，发包前复核后最多一次80 W并固定读回，其他状态冲突零写。旧失败不改，独立恢复不替代CPU清理或升级正式标志。71个精确C#离线用例、11套258项PowerShell通过；62份工具脚本与2份本轮验证脚本AST零错误，Tests及CpuControl.Windows独立Release均0警告0错误。真实工作区一次只读CheckAsync无阻止原因，投影allowed=true/reasons=[]；不证明当前硬件状态。
+
+工程为WinUI3/C#性能测算模块：src/产品与历史检查，tests/回归，docs/契约，outputs/历史，.tools/控制与采集。本轮结果与构建在.build/s2-build/，隔离环境和包缓存为.build/s2-env/，见该目录result-report.md与verification.json。旧构建、历史原件和三个基准指针保持，三个说明文件的历史正文完整原字节保留。未真实Prepare/RunPrepared、App/GUI/UAC/服务/设备/负载，无commit/push。后续输入基准刷新留给S4；以下为历史阶段记录。
+
+## 当前状态：新版历史检查器已完成离线部署核验（2026-12-07）
+
+生产历史CLI、CPU包的App文件收集、App/助手部署检查已统一至独立gld构建。Tests/CPU/Host/App离线Release均0警告0错误；27个精确C#用例最终通过（首轮1项3秒超时，构建结束后原样单项复跑通过），19项PS回归和8份AST通过。746份App文件、22项必需资源、四组DLL及6,526项输入核对通过。实际生产Test-GcuCpuHistory正常返回，native exit0且allowed=true；这只说明文件历史可继续，不证明当前硬件状态。
+
+旧47369933处置回执及47项绑定原件保持，原launch_failed事实不改。三个固定指针仍与各自旧包一致，但当前输入均已失配；本轮未正式Prepare或刷新指针，不能直接运行旧包。没有App/GUI/UAC/服务设备/当前配置凭据/真实负载或commit/push。
+
+工程仍为src产品、tests回归、docs设计、outputs历史和.tools后台采集。本轮资料为.tools/gcu-history-deployment-20261207，新构建/环境为.build/gld与.build/glde。下一步先离线准备新的配对验收基准包、候选和范围，再单独确认实机；旧许可不续用。下面的前阶段说明按其时点保留，完整旧字节不删改。
+
+[本轮部署报告](../gcu-history-deployment-20261207/result-report.md)。
+
+## 当前状态：启动前失败处置已记录，新历史检查通过（2026-12-07）
+
+用户已接受“生成一次处置回执并只读复核”的建议。重新check通过后，为47369933-9eb4-4dbb-8a21-0c7d1434722c保存一次pre_control_launch_failure回执，绑定47项证据；record exit0，新glh完整历史检查exit0、allowed=true、reasons=[]。原launch_failed/runPath=null及全部旧原件保持，未写恢复成功/清理成功/成绩；只说明该固定调用链未进入控制流程，不证明当前硬件状态。
+
+生产MeasurementHistory.ps1仍绑定旧g60，未部署新历史检查器；因此不能据glh检查通过就声称旧现场入口已放行。没有新现场、Prepare、源代码/构建/固定指针改动或commit/push。本次授权仅用于文件处置和复核，不续跑旧候选。
+
+工程仍为src产品、tests回归、docs设计、outputs历史、.tools后台/采集。新回执位于.tools/gcu-pl1-control/launch-failure-reviews/对应RunId目录；本次授权、三步输出、原件核对及保护报告在.tools/gcu-launch-disposition-20261207。下一步先离线准备新历史检查器的部署与输入绑定，再另定新的现场范围。以下保留上一阶段原字节。
+
+## 当前状态：启动前失败分类与处置已离线实现（2026-12-07）
+
+Core新增受支持旧monster启动失败分类、显式只文件记录及每次历史重验；固定22源/两种包装模板、47项证据绑定，原件/失败状态不改。23项精确离线测试通过，Tests/CPU新glh构建0警告0错误；一次限定审阅的问题已定向验证。
+
+真实47369933新CLI只读检查eligible=true，说明该固定调用链未进入控制流程；本轮未写正式处置回执，全局history仍blocked。该结论不证明当前硬件状态/恢复成功，也不自动启动或续75 W。生产PS仍绑定旧g60，旧构建/包/指针保持，新功能尚未部署现场。
+
+资料位于.tools/gcu-launch-history-20261207，包含result-report.md、verification.json、independent-review.md、review-followup.md及保护/写入清单；计划为docs/superpowers/plans/2026-12-07-gcu-launch-failure-history.md。工程仍为src产品、tests回归、docs设计、outputs历史、.tools后台/采集。没有现场/Prepare/commit/push。下一步先明确记录该失败处置，再做只文件历史重验；新现场仍另定范围。以下保留改前说明原字节。
+
+## 当前进展：启动前失败历史处置的离线设计（2026-12-07）
+
+本轮明确47369933失败的处置条件：拟以受支持的历史源码版本、完整启动/退出原件和目录保护证据进行只文件分类；核对通过并显式保存独立处置记录后，才可仅消除该run的阻止，原失败不改。设计尚未实施，本轮没有生成回执或解除历史门禁。
+
+22份历史脚本、13份原件及16项支撑关联已离线核对；具体异常仍未知，结论不代表当前硬件功耗或恢复成功。工程功能/结构不变，产品代码、旧包、构建、指针和现场原件保持。没有测试/构建/业务CLI/Prepare/设备或GUI操作，也未commit/push。见[设计](../../docs/superpowers/specs/2026-12-07-gcu-launch-failure-history-design.md)与[本轮资料](../gcu-launch-history-design-20261207/README.md)。以下保留前阶段记录。
+
+## 当前离线修正完成：CPU启动失败保留脱敏原因（2026-12-07）
+
+已在CpuPackage执行异常处新增launchError五字段（阶段、分类、异常类型、脚本文件名、行号），不保存消息/堆栈/完整路径；成功结构、单次启动、输入校验和历史保护保持。先确认旧实现按预期失败，再通过29项定向模拟/纯文件回归及6份脚本语法检查。原47369933失败仍被历史检查阻止，现场根因未确定，75 W候选未续跑。
+
+本轮只改一个生产PS、其测试及三份说明；没有新构建、正式Prepare、App/UAC/服务设备/负载或commit/push。旧包/原件/指针保留，但CpuPackage脚本改变后旧包与当前输入不再一致，不得复用。完整证据、限定审阅和保护结果见[本轮报告](../gcu-launch-error-20261207/result-report.md)。工程结构和其余有效规则见下文；下列前阶段内容只保留其时点事实。
+
+## 本组60/75 W现场已停止：首档启动失败（2026-12-07）
+
+用户已许可本组并确认条件/UAC，60 W候选47369933-9eb4-4dbb-8a21-0c7d1434722c自动Verify通过后唯一启动，18:19:13管理员及普通包装均exit1，launch_failed/runPath=null。未创建该run的CPU结果目录或CaptureId。75 W未启动，本组按失败规则结束，不续档、不补跑。
+
+当前纯文件历史allowed=false，指明缺少runPath；相关测量进程检查0。原失败/门禁保留，不删改记录或另行恢复。基准/包/固定输入保持，无新Prepare、产品/构建测试、commit/push、GUI或额外设备操作。实际终态与来源见gcu-matched-fan-package-20261207/acceptance；后续先离线查明启动异常及错误未保存的问题。以下完整保留本组之前的离线准备说明，其“待许可”或旧成功不代表本组状态。
+
+## 同g60满风扇60/75 W对照包已离线准备（2026-12-07）
+
+本轮新75 W输入基准89182c93-30bf-4542-b328-0c45c3df9212、60 W候选47369933-9eb4-4dbb-8a21-0c7d1434722c、75 W候选9e5889e7-f563-4ea4-b06a-c59772968eac各Prepare一次；原cc2f 60 W基准保留。四包6,526输入/运行时一致，746部署与22必需项、四组DLL和rr四可信组件文件匹配；两候选正式Verify及纯文件历史通过。仅monster-input-baseline.json改为新g60基准，旧gmp包和指针字节备份保留，其他两个指针未变。
+
+实际包SHA、命令、取消路径及两档继续条件见[编号附件](../../docs/gcu-monster-60-75-matched-fan-packages-2026-12-07.md)和[准备报告](../gcu-matched-fan-package-20261207/result-report.md)。两基准仅对照、两候选未运行；没有本组现场许可，不因准备成功启动包装/UAC。未来按60→恢复→至少10分钟冷却→75各一次，首档未满足全部继续条件即结束；原温控/恢复不变，无GPU或七套。
+
+工程结构和既有生产实现不变；只新增包/资料并更新75指针与说明，没有产品/脚本实现、构建测试、服务设备、GUI/UAC/负载、当前官方配置读取或commit/push。以下完整保留前阶段说明原字节，旧许可已消费。
+
+## 本次60 W短诊断已结束：有效诊断、预算停止与原状态恢复有据（2026-12-07）
+
+候选b996871b-cfdd-437b-8b4b-774079be2e15唯一执行已结束，16:28:57管理员PS及包装完整exit1。游戏Profile-1基线通过，服务前后/整档/固件PL1依次80→60→60→80 W，PL2/4=80/165；合法BEGIN后5.0109453秒请求停止、22.3528ms后负载退出，最高DTS87°C，未温停。19个有效full能量区间加权平均57.0456 W、覆盖4.87149秒，区间平均最高61.6390 W，不是瞬时峰值。
+
+raw status=failed/capture_incomplete、cancelled=true保留，stopReason=begin_budget；diagnosticUsable/cleanupConfirmed=true，recovery=observed_original，正式清单exit0、纯文件历史allowed=true/reasons=[]，相关进程退出。完整测量/正式资格仍false、实际平均频率null，完整服务内存恢复unconfirmed。单次预算停止不证明所有故障路径或物理温升因果，不输出七套成绩/GPU。
+
+用户已确认本次范围、现场条件并自述已批准UAC；助手未操作提权UI，精确批准时刻未观察。许可与launch已消费，不补跑、不追加读设备或直接续七套。新原件/派生分析/报告在.tools/gcu-monster-60w-renewal-20261207/acceptance；旧产品、基准、构建和原件保持，无新commit/push。固定控制链与官方C盘保存/日志在本次范围内，助手输出限工程。
+
+工程为src产品、tests回归、docs范围、outputs历史、.tools控制及采集。以下完整保留前阶段说明原字节；当前终态以本次acceptance报告为准。下一步离线比较已有60/75 W同阶段数据，不自动开始新现场。
+## 新60 W候选已离线准备，尚未执行（2026-12-07）
+
+本次模式页A/UI/B显示与服务前后报告相符后，用户授权离线准备新的60 W短诊断。新候选`b996871b-cfdd-437b-8b4b-774079be2e15`仅Prepare一次，原包SHA为`7C9986BFA29A990CBD9CA8D4F44E28940F644CE494306460289BBBD940741B97`，schema3、1,361,477字节/6,526输入；复用原cc2f独立60 W基准，不刷新三个基准指针。正式Verify通过，746项g60部署及rr四组件文件匹配，纯文件历史allowed=true/reasons=[]。新候选和基准均无launch/results/包装运行目录/共同JSON，旧bdeca候选已消费，原件保持且不复跑。
+
+新[一次范围](../../docs/gcu-monster-60w-probe-scope-2026-12-07.md)和[准备报告](../gcu-monster-60w-renewal-20261207/result-report.md)保留一次60 W、5/20秒请求停止预算、原温控与条件80 W恢复；本次只离线文件工作，没有App/GUI/UAC/服务设备/当前配置凭据/负载、构建测试或新commit/push。范围待现场确认，页面/缓存相符不证明硬件新鲜状态，也未解释旧办公报告。
+
+本轮证据位于.tools/gcu-monster-60w-renewal-20261207；工程仍为src产品、tests回归、docs范围、outputs历史、.tools控制及采集。以下保留本文件改前全部原字节作为历史。
 ## 性能页显示与导航已离线核对，新一次仅查看范围已准备（2026-12-07）
 
 已从旧归档定点提取八份静态来源，长度/SHA全部与inventory一致；PRI四资源给出“性能 → 模式选择”结构和文字线索。模式页候选绑定准确为自定义CHECK的Checked → 同行下拉IsEnabled、OneWay；两个IsChecked=False属于另一处折叠区域。三行可同时显示Profile-1，边框主题相同，故需一起观察勾选和下拉外观，不能把档位文字当硬件当前模式。
