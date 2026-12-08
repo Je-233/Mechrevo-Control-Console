@@ -24,6 +24,8 @@ public static class CpuStageManifestReader
             && verified.GetBoolean() != settings.Verified)
             throw new JsonException("CPU settings verification conflicts with raw readbacks.");
         Guid runId = identity.GetProperty("runId").GetGuid();
+        Guid? capture = trace.TryGetProperty("captureId", out var savedCapture) && savedCapture.ValueKind == JsonValueKind.String
+            && Guid.TryParse(savedCapture.GetString(), out var parsed) && parsed != Guid.Empty ? parsed : null;
         var mode = Text(identity, "mode") switch
         {
             "office" => OperatingMode.Office, "gaming" => OperatingMode.Gaming, "turbo" => OperatingMode.Turbo,
@@ -105,7 +107,40 @@ public static class CpuStageManifestReader
                 // Malformed score timing remains a report diagnostic, as in the original report.
                 try { timing = Optional<BlenderSceneScoreTiming>(scene, "scoreTiming"); } catch (JsonException) { }
                 var window = windows.FirstOrDefault(w => w.TryGetProperty("scene", out var n) && n.GetString() == name);
-                scenes.Add(new(name, score, OptionalNumber(window, "averagePackagePowerW"), OptionalText(window, "status")) { ScoreTiming = timing });
+                CpuClockWindowEvidence? clockEvidence = null;
+                try { clockEvidence = Optional<CpuClockWindowEvidence>(scene, "clockEvidence"); } catch (JsonException) { }
+                if (clockEvidence is not null)
+                {
+                    var call = timing?.Call;
+                    var interval = timing?.Interval;
+                    var renderCall = window.ValueKind == JsonValueKind.Object ? Optional<BlenderScoreCall>(window, "call") : null;
+                    bool matching = status == "capture_completed" && !cancelled && errors.Length == 0 && scoreClock
+                        && OptionalText(trace, "timestampSource") == "TimeProvider.System (Stopwatch)"
+                        && roundStatus == "complete" && score.HasValue && OptionalText(window, "status") == "complete"
+                        && window.TryGetProperty("renderSucceeded", out var renderSucceeded) && renderSucceeded.ValueKind == JsonValueKind.True
+                        && windows.Count(w => OptionalText(w, "scene") == name) == 1
+                        && call is not null && call == renderCall && call.RunId == runId && call.CaptureId == capture
+                        && call.Phase == phase && call.Index == roundIndex && call.ProcessId > 0
+                        && call.Pipe == OptionalText(suite, "renderPipeName") && !string.IsNullOrWhiteSpace(call.Pipe)
+                        && call.SceneChecksum == OptionalText(scene, "sceneChecksum") && !string.IsNullOrWhiteSpace(call.SceneChecksum)
+                        && interval is { QpcFrequency: 10_000_000 } && interval.StartQpc > 0 && interval.StartQpc < interval.EndQpc
+                        && OptionalNumber(trace, "timestampFrequency") == interval.QpcFrequency
+                        && OptionalNumber(suite, "timestampFrequency") == interval.QpcFrequency
+                        && OptionalNumber(window, "timestampFrequency") == interval.QpcFrequency
+                        && OptionalNumber(window, "startedTimestamp") <= interval.StartQpc
+                        && OptionalNumber(window, "endedTimestamp") >= interval.EndQpc
+                        && double.IsFinite(interval.StartSeconds) && double.IsFinite(interval.EndSeconds)
+                        && interval.StartSeconds == (double)interval.StartQpc / interval.QpcFrequency
+                        && interval.EndSeconds == (double)interval.EndQpc / interval.QpcFrequency
+                        && OptionalNumber(scene, "timeForSamples") is > 0 and var seconds
+                        && Math.Abs(seconds - (interval.EndSeconds - interval.StartSeconds)) <= 0.0000005
+                        && OptionalNumber(scene, "numberOfSamples") is > 0 and var samples
+                        && Math.Abs(score.Value - 60 * samples / seconds) <= 0.000001
+                        && clockEvidence.CalculateAverageClockMHz(timing) is not null;
+                    if (!matching) clockEvidence = null;
+                }
+                scenes.Add(new(name, score, OptionalNumber(window, "averagePackagePowerW"), OptionalText(window, "status"))
+                    { ScoreTiming = timing, ClockEvidence = clockEvidence });
             }
             foreach (var window in windows)
             {
@@ -139,8 +174,9 @@ public static class CpuStageManifestReader
             mean = ReadRange(summary.GetProperty("suiteTotals"));
         }
         bool complete = status == "capture_completed" && !cancelled && errors.Length == 0 && rounds.Count == 7 && allComplete && mean.HasValue;
-        Guid? capture = trace.TryGetProperty("captureId", out var savedCapture) && savedCapture.ValueKind == JsonValueKind.String
-            && Guid.TryParse(savedCapture.GetString(), out var parsed) && parsed != Guid.Empty ? parsed : null;
+        if (!complete)
+            rounds = rounds.Select(round => round with
+                { Scenes = round.Scenes.Select(scene => scene with { ClockEvidence = null }).ToArray() }).ToList();
         return new(runId, capture, mode, power, stage, index, profile, workload, scoreClock, settings, source,
             new(status, cancelled, manifestPath, rounds, complete ? mean : null, errors) { ThermalPolicy = policy }, complete);
     }

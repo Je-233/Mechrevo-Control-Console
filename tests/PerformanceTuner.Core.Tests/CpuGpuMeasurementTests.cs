@@ -21,7 +21,8 @@ internal static class CpuGpuMeasurementTests
         (nameof(CpuGpuRecoveryHistoryHonorsCancellation), ControllerFixture.Case(CpuGpuRecoveryHistoryHonorsCancellation)),
         (nameof(CpuGpuReadRejectsSplicedOrContradictoryRecord), ControllerFixture.Case(CpuGpuReadRejectsSplicedOrContradictoryRecord)),
         (nameof(CpuGpuFilesRejectOverwriteAndOutsideRoot), ControllerFixture.Case(CpuGpuFilesRejectOverwriteAndOutsideRoot)),
-        (nameof(CpuGpuTextKeepsMetricsAndRecoverySeparate), CpuGpuTextKeepsMetricsAndRecoverySeparate)
+        (nameof(CpuGpuTextKeepsMetricsAndRecoverySeparate), CpuGpuTextKeepsMetricsAndRecoverySeparate),
+        (nameof(CpuGpuPreservesVerifiedClocksWithoutEligibility), ControllerFixture.Case(CpuGpuPreservesVerifiedClocksWithoutEligibility))
     ];
 
     private static async Task CpuGpuRunsCpuBeforeGpuAndSavesCheckpoint()
@@ -296,6 +297,44 @@ internal static class CpuGpuMeasurementTests
         TestAssert.True(!retry.Completed && calls == 1);
         TestAssert.Equal(original, await File.ReadAllTextAsync(runner.ResultPath(id)));
         TestAssert.Throws<IOException>(() => new CpuGpuMeasurementRunner((_, _) => throw new Exception(), (_, _) => throw new Exception(), "C:\\outside"));
+    }
+
+    private static async Task CpuGpuPreservesVerifiedClocksWithoutEligibility()
+    {
+        using var manifest = System.Text.Json.JsonDocument.Parse(CpuStageManifestReaderTests.ClockManifest().ToJsonString());
+        var read = CpuStageManifestReader.Read(manifest.RootElement, "fixture.json");
+        var cpu = CompleteCpu(read.RunId);
+        var directory = Directory.CreateDirectory(Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build", "s1-env", "joint-clock-tests", Guid.NewGuid().ToString("N"))).FullName;
+        string manifestPath = Path.Combine(directory, $"blender-cpu-stage-{read.CaptureId:N}", "blender-open-data-manifest.json");
+        cpu = cpu with { Record = cpu.Record! with { CaptureId = read.CaptureId, Measurement = read.Measurement with { ManifestPath = manifestPath } } };
+        var gpu = GpuStageTests.VerifiedClockResult(read.RunId);
+        var runner = new CpuGpuMeasurementRunner((_, _) => Task.FromResult(cpu), (_, _) => Task.FromResult(gpu), directory);
+        await runner.RunAsync(read.RunId, _ => { }, CancellationToken.None);
+        var restored = await runner.ReadAsync(read.RunId);
+        TestAssert.True(restored.Completed && !restored.FormalEligible && !restored.Gpu!.FormalEligible);
+        TestAssert.Equal<double?>(1750, restored.Gpu!.ActualAverageClockMHz);
+        TestAssert.Equal<double?>(750, restored.Cpu!.Record!.Measurement!.Rounds[4].Scenes[0].ActualAverageClockMHz);
+        TestAssert.Equal(cpu.Record.ControlVerified, restored.Cpu.Record.ControlVerified);
+        string text = CpuGpuMeasurementText.Describe(restored, "fixture.json");
+        TestAssert.True(text.Contains("实测平均频率 1750") && text.Contains("实测平均频率 750") && text.Contains("正式推荐未开放"));
+        var saved = JsonNode.Parse(await File.ReadAllTextAsync(runner.ResultPath(read.RunId)))!;
+        foreach (string field in new[] { "RunId", "CaptureId", "Phase", "Index" })
+        {
+            var changed = saved.DeepClone();
+            var scene = changed["Result"]!["Cpu"]!["Record"]!["Measurement"]!["Rounds"]![4]!["Scenes"]![0]!;
+            JsonNode replacement = field == "Phase" ? JsonValue.Create("warmup")! : field == "Index" ? JsonValue.Create(2)! : JsonValue.Create(Guid.NewGuid())!;
+            scene["ClockEvidence"]!["Call"]![field] = replacement.DeepClone();
+            scene["ScoreTiming"]!["Call"]![field] = replacement.DeepClone();
+            await File.WriteAllTextAsync(runner.ResultPath(read.RunId), changed.ToJsonString());
+            var mismatched = await runner.ReadAsync(read.RunId);
+            TestAssert.Equal<double?>(null, mismatched.Cpu!.Record!.Measurement!.Rounds[4].Scenes[0].ActualAverageClockMHz);
+            TestAssert.True(!mismatched.FormalEligible && mismatched.Cpu.Record.ControlVerified == cpu.Record.ControlVerified);
+        }
+        var legacy = CompleteGpu(read.RunId);
+        TestAssert.True(legacy.ActualAverageClockMHz is null && !legacy.FormalEligible);
+        var forged = JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(legacy))!;
+        forged["ActualAverageClockMHz"] = 9999;
+        TestAssert.Equal<double?>(null, System.Text.Json.JsonSerializer.Deserialize<GpuMeasurementResult>(forged.ToJsonString())!.ActualAverageClockMHz);
     }
 
     private static void CpuGpuTextKeepsMetricsAndRecoverySeparate()

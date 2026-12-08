@@ -7,6 +7,8 @@ public readonly record struct CpuClockCounterWindow(
     long StartTimestamp,
     long EndTimestamp);
 
+public readonly record struct GpuClockSample(long Timestamp, double ClockMHz);
+
 public static class ActualClockAggregation
 {
     public static double? CalculateCpuAverageClockMHz(
@@ -51,5 +53,42 @@ public static class ActualClockAggregation
 
         var result = tscFrequencyMHz * (double)(sumAperf / sumMperf);
         return double.IsFinite(result) && result > 0 ? result : null;
+    }
+
+    public static double? CalculateGpuAverageClockMHz(
+        IReadOnlyList<GpuClockSample> samples,
+        long measurementWindowStartTimestamp,
+        long measurementWindowEndTimestamp,
+        long maximumSampleInterval)
+    {
+        if (samples.Count < 2 ||
+            measurementWindowStartTimestamp >= measurementWindowEndTimestamp ||
+            maximumSampleInterval <= 0 ||
+            samples[0].Timestamp != measurementWindowStartTimestamp ||
+            samples[samples.Count - 1].Timestamp != measurementWindowEndTimestamp)
+            return null;
+
+        var windowDuration = (decimal)measurementWindowEndTimestamp - measurementWindowStartTimestamp;
+        double averageClockMHz = 0;
+        for (int index = 0; index < samples.Count; index++)
+        {
+            var sample = samples[index];
+            if (!double.IsFinite(sample.ClockMHz) || sample.ClockMHz <= 0)
+                return null;
+            if (index == 0)
+                continue;
+
+            var previous = samples[index - 1];
+            var interval = (decimal)sample.Timestamp - previous.Timestamp;
+            if (interval < 0 || interval > maximumSampleInterval)
+                return null;
+            if (interval == 0)
+                continue;
+
+            // The sampler must verify that each left value represents the interval [t_i, t_i+1).
+            averageClockMHz += previous.ClockMHz * (double)(interval / windowDuration);
+        }
+
+        return double.IsFinite(averageClockMHz) && averageClockMHz > 0 ? averageClockMHz : null;
     }
 }

@@ -7,7 +7,12 @@ public sealed record GpuMeasurementResult(Guid RunId, Guid CaptureId, string Res
     uint? GraphicsClockMHz, string? WorkloadVersion, IReadOnlyList<string> Errors)
 {
     public bool FormalEligible => false;
-    public double? ActualAverageClockMHz => null;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GpuClockWindow? ClockWindow { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public GpuClockWindowEvidence? ClockEvidence { get; init; }
+    public double? ActualAverageClockMHz => Completed && !Cancelled && Errors.Count == 0 && ClockWindow is { } window
+        ? ClockEvidence?.CalculateAverageClockMHz(RunId, CaptureId, WorkloadVersion, window) : null;
 }
 
 public sealed record CpuGpuRunResult(CpuGpuRunRequest Request, string Status, GamePl1Result? Cpu,

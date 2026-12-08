@@ -25,7 +25,10 @@ internal static class GpuStageTests
         (nameof(GpuStageVersionOneRequiresPositiveClockAndVersionTwoAllowsNull), GpuStageVersionOneRequiresPositiveClockAndVersionTwoAllowsNull),
         (nameof(GpuAppIncompleteAndCancelledNeverExposeScore), GpuAppIncompleteAndCancelledNeverExposeScore),
         (nameof(GpuAppRejectsInvalidCompletionEvidence), GpuAppRejectsInvalidCompletionEvidence),
-        (nameof(GpuAppSaveFailureSkipsCollection), GpuAppSaveFailureSkipsCollection)
+        (nameof(GpuAppSaveFailureSkipsCollection), GpuAppSaveFailureSkipsCollection),
+        (nameof(GpuClockReportUsesVerifiedWindowEvidence), GpuClockReportUsesVerifiedWindowEvidence),
+        (nameof(GpuClockReportKeepsUnverifiedAndLegacyNull), GpuClockReportKeepsUnverifiedAndLegacyNull),
+        (nameof(GpuClockReadMeasurementBindsWindowAndCompletion), GpuClockReadMeasurementBindsWindowAndCompletion)
     ];
 
     private static readonly Guid RunId = Guid.Parse("d100702b-be79-450b-b542-07edd46d103a");
@@ -500,6 +503,95 @@ internal static class GpuStageTests
         var result = GpuAppStage.Run(RunId, directory, (_, _, _) => calls++, CancellationToken.None);
         TestAssert.True(!result.Completed && result.BatchesPerSecond is null && result.Errors.Count > 0 && calls == 0);
         TestAssert.Equal("keep", File.ReadAllText(Path.Combine(directory, "results")));
+    }
+
+    private static void GpuClockReportUsesVerifiedWindowEvidence()
+    {
+        var directory = NewDirectory();
+        TestAssert.Equal(0, Run(CaptureArgs(), directory, (trace, _, token) => Complete(trace, token)));
+        var path = ResultPath(directory);
+        var original = JsonNode.Parse(File.ReadAllText(path))!;
+        AddClockEvidence(original);
+        File.WriteAllText(path, original.ToJsonString());
+        string report = Report(path, Path.Combine(directory, "clock.md"));
+        TestAssert.True(report.Contains("ActualAverageClockMHz=1750") && report.Contains("synthetic-interval-proof"));
+        TestAssert.Equal<double?>(1750, GpuStageReport.ReadMeasurement(Read(path), path).ActualAverageClockMHz);
+        TestAssert.True(!Read(path).ControlVerified && !Read(path).FormalEligible);
+    }
+
+    private static void GpuClockReportKeepsUnverifiedAndLegacyNull()
+    {
+        foreach (string fault in new[] { "legacy", "v1", "semantics", "proof", "missing", "null-samples", "instantaneous", "single", "gap", "boundary", "foreign", "adapter", "workload", "qpf" })
+        {
+            var directory = NewDirectory();
+            TestAssert.Equal(0, Run(CaptureArgs(), directory, (trace, _, token) => Complete(trace, token)));
+            var path = ResultPath(directory);
+            var record = JsonNode.Parse(File.ReadAllText(path))!;
+            AddClockEvidence(record);
+            var evidence = record["clock_evidence"]!;
+            switch (fault)
+            {
+                case "legacy": record.AsObject().Remove("clock_evidence"); break;
+                case "v1": record["format_version"] = 1; break;
+                case "semantics": evidence["update_semantics_verified"] = false; break;
+                case "proof": evidence["verification_evidence"] = ""; break;
+                case "missing": evidence.AsObject().Remove("update_semantics_verified"); break;
+                case "null-samples": evidence["samples"] = null; break;
+                case "instantaneous": evidence["interval_semantics"] = "nvml-instantaneous"; break;
+                case "single": evidence["samples"]!.AsArray().RemoveAt(2); evidence["samples"]!.AsArray().RemoveAt(1); break;
+                case "gap": evidence["maximum_sample_interval"] = 1; break;
+                case "boundary": evidence["samples"]![0]!["timestamp"] = evidence["window_start_timestamp"]!.GetValue<long>() + 1; break;
+                case "foreign": evidence["capture_id"] = Guid.NewGuid(); break;
+                case "adapter": evidence["adapter_luid"] = "foreign"; break;
+                case "workload": evidence["workload_version"] = "foreign"; break;
+                case "qpf": evidence["timestamp_frequency"] = 1; break;
+            }
+            File.WriteAllText(path, record.ToJsonString());
+            string report = Report(path, Path.Combine(directory, "clock.md"));
+            TestAssert.True(report.Contains("ActualAverageClockMHz=null") && !report.Contains("ActualAverageClockMHz=1750"));
+            TestAssert.True(!Read(path).FormalEligible && !Read(path).ControlVerified);
+            TestAssert.Equal<double?>(null, GpuStageReport.ReadMeasurement(Read(path), path).ActualAverageClockMHz);
+        }
+    }
+
+    private static void GpuClockReadMeasurementBindsWindowAndCompletion()
+    {
+        var result = VerifiedClockResult(Guid.NewGuid());
+        TestAssert.Equal<double?>(1750, result.ActualAverageClockMHz);
+        TestAssert.True(!result.FormalEligible);
+        foreach (var invalid in new[] { result with { Completed = false }, result with { Cancelled = true },
+            result with { Errors = ["incomplete"] }, result with { RunId = Guid.NewGuid() },
+            result with { ClockWindow = result.ClockWindow! with { StartTimestamp = result.ClockWindow.StartTimestamp + 1 } } })
+            TestAssert.Equal<double?>(null, invalid.ActualAverageClockMHz);
+    }
+
+    internal static GpuMeasurementResult VerifiedClockResult(Guid runId)
+    {
+        var directory = NewDirectory();
+        TestAssert.Equal(0, Run(CaptureArgs(), directory, (trace, _, token) => Complete(trace, token)));
+        var path = ResultPath(directory);
+        var record = JsonNode.Parse(File.ReadAllText(path))!;
+        record["context"]!["run_id"] = runId;
+        AddClockEvidence(record);
+        File.WriteAllText(path, record.ToJsonString());
+        return GpuStageReport.ReadMeasurement(Read(path), path);
+    }
+
+    private static void AddClockEvidence(JsonNode record)
+    {
+        var trace = record["trace"]!;
+        var window = trace["measurement_window"]!["cpu"]!;
+        long start = window["start"]!["read_completed_timestamp"]!.GetValue<long>();
+        long end = window["end"]!["read_started_timestamp"]!.GetValue<long>();
+        record["clock_evidence"] = JsonSerializer.SerializeToNode(new
+        {
+            run_id = record["context"]!["run_id"]!.GetValue<Guid>(), capture_id = record["capture_id"]!.GetValue<Guid>(),
+            workload_version = trace["workload_version"]!.GetValue<string>(), adapter_luid = trace["adapter_luid"]!.GetValue<string>(),
+            window_start_timestamp = start, window_end_timestamp = end, timestamp_frequency = trace["timestamp_frequency"]!.GetValue<long>(),
+            clock_source = "synthetic-held-clock", interval_semantics = "left-held-interval-v1", update_semantics_verified = true,
+            verification_evidence = "synthetic-interval-proof", maximum_sample_interval = end - start,
+            samples = new[] { new { timestamp = start, clock_m_hz = 1000d }, new { timestamp = start + (end - start) / 4, clock_m_hz = 2000d }, new { timestamp = end, clock_m_hz = 3000d } }
+        });
     }
 
     private static void Complete(CalibrationTrace trace, CancellationToken token)

@@ -10,6 +10,11 @@ public sealed record GamePl1SceneMeasurement(string Scene, double? SamplesPerMin
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public BlenderSceneScoreTiming? ScoreTiming { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CpuClockWindowEvidence? ClockEvidence { get; init; }
+    public double? ActualAverageClockMHz => SamplesPerMinute is > 0 && RenderStatus == "complete"
+        ? ClockEvidence?.CalculateAverageClockMHz(ScoreTiming) : null;
+    public double? ScoreWindowAveragePackagePowerW => ActualAverageClockMHz.HasValue ? ClockEvidence?.PowerWindow.AveragePowerW : null;
 }
 public sealed record GamePl1RoundMeasurement(string Phase, int Index, string Status,
     double? TotalSamplesPerMinute, double? AveragePackagePowerW, double? MeanTemperatureC,

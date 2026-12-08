@@ -12,7 +12,9 @@ internal static class CpuStageManifestReaderTests
     [
         (nameof(GcuCpuManifestProjectionKeepsSevenRounds), GcuCpuManifestProjectionKeepsSevenRounds),
         (nameof(GcuCpuManifestProjectionPreservesPartial), GcuCpuManifestProjectionPreservesPartial),
-        (nameof(CpuManifestReaderMatchesExistingRejections), CpuManifestReaderMatchesExistingRejections)
+        (nameof(CpuManifestReaderMatchesExistingRejections), CpuManifestReaderMatchesExistingRejections),
+        (nameof(CpuClockReaderComputesVerifiedSceneWindow), CpuClockReaderComputesVerifiedSceneWindow),
+        (nameof(CpuClockReaderKeepsIncompleteEvidenceNull), CpuClockReaderKeepsIncompleteEvidenceNull)
     ];
 
     private static readonly Guid Run = new("00000000-0000-4000-8000-000000000001");
@@ -170,6 +172,78 @@ internal static class CpuStageManifestReaderTests
         TestAssert.True(read.Complete && reportComplete);
         TestAssert.Equal("incomplete", read.Measurement.Rounds[0].Scenes[0].RenderStatus);
         TestAssert.True(CpuGpuMeasurement.MeasurementFailure(read.Measurement) is not null);
+    }
+
+    private static void CpuClockReaderComputesVerifiedSceneWindow()
+    {
+        var manifest = ClockManifest();
+        using var document = JsonDocument.Parse(manifest.ToJsonString());
+        var read = CpuStageManifestReader.Read(document.RootElement, ManifestPath);
+        var scene = read.Measurement.Rounds[4].Scenes[0];
+        TestAssert.Equal<double?>(750, scene.ActualAverageClockMHz);
+        TestAssert.Equal<double?>(36, scene.ScoreWindowAveragePackagePowerW);
+        string report = BlenderCpuStageReport.Format(document.RootElement, ManifestPath, "fixture", out bool complete);
+        TestAssert.True(complete && read.Complete && report.Contains("ActualAverageClockMHz=750")
+            && report.Contains("synthetic-latch-proof") && report.Contains("FormalEligible=false")
+            && report.Contains("ControlVerified=false"));
+    }
+
+    private static void CpuClockReaderKeepsIncompleteEvidenceNull()
+    {
+        foreach (var fault in new[] { "legacy", "semantics", "proof", "tsc", "processors", "counter-window", "power-window", "foreign", "qpf", "score", "incomplete", "cancelled", "suite-failure", "missing-summary", "duplicate-render", "power-duration", "missing-power", "clock-source", "render-failed" })
+        {
+            var manifest = ClockManifest();
+            var trace = manifest["captureTrace"]!;
+            var scene = trace["suites"]![4]!["scenes"]![0]!;
+            var evidence = scene["clockEvidence"]!;
+            switch (fault)
+            {
+                case "legacy": scene.AsObject().Remove("clockEvidence"); break;
+                case "semantics": evidence["updateSemanticsVerified"] = false; break;
+                case "proof": evidence["verificationEvidence"] = ""; break;
+                case "tsc": evidence["referenceClockSource"] = "cpuid.16h-specification"; break;
+                case "processors": evidence["processorWindows"]!.AsArray().RemoveAt(1); break;
+                case "counter-window": evidence["processorWindows"]![0]!["startTimestamp"] = 9999999; break;
+                case "power-window": evidence["powerWindow"]!["startTimestamp"] = 9999999; break;
+                case "foreign": evidence["call"]!["captureId"] = Guid.NewGuid(); break;
+                case "qpf": trace["timestampFrequency"] = 999; break;
+                case "score": scene["timeForSamples"] = 2; break;
+                case "incomplete": trace["status"] = "capture_incomplete"; trace["summary"] = null; break;
+                case "cancelled": trace["cancelled"] = true; break;
+                case "suite-failure": trace["suites"]![4]!["exitCode"] = 1; break;
+                case "missing-summary": trace["summary"] = null; break;
+                case "duplicate-render": trace["suites"]![4]!["renderWindows"]!.AsArray().Add(trace["suites"]![4]!["renderWindows"]![0]!.DeepClone()); break;
+                case "power-duration": evidence["powerWindow"]!["endDeviceTime100Ns"] = 30000000UL; break;
+                case "missing-power": evidence.AsObject().Remove("powerWindow"); break;
+                case "clock-source": trace["timestampSource"] = "unverified-clock"; break;
+                case "render-failed": trace["suites"]![4]!["renderWindows"]![0]!["renderSucceeded"] = false; break;
+            }
+            using var document = JsonDocument.Parse(manifest.ToJsonString());
+            var read = CpuStageManifestReader.Read(document.RootElement, ManifestPath);
+            var projected = read.Measurement.Rounds[4].Scenes[0];
+            TestAssert.Equal<double?>(null, projected.ActualAverageClockMHz);
+            string report = BlenderCpuStageReport.Format(document.RootElement, ManifestPath, "fixture");
+            TestAssert.True(!report.Contains("ActualAverageClockMHz=750") && report.Contains("FormalEligible=false"));
+        }
+    }
+
+    internal static JsonNode ClockManifest()
+    {
+        var manifest = CompleteManifest();
+        var scene = manifest["captureTrace"]!["suites"]![4]!["scenes"]![0]!;
+        scene["clockEvidence"] = JsonSerializer.SerializeToNode(new
+        {
+            call = scene["scoreTiming"]!["call"]!.DeepClone(),
+            window = scene["scoreTiming"]!["interval"]!.DeepClone(),
+            counterSource = "synthetic-latched-aperf-mperf", counterSemantics = "latched-common-window-v1",
+            updateSemanticsVerified = true, verificationEvidence = "synthetic-latch-proof",
+            referenceClockSource = "tsc", tscFrequencyMHz = 1000,
+            workloadProcessorIds = new[] { 0, 1 },
+            processorWindows = new[] { new CpuClockCounterWindow(0, 2, 1, 10000000, 20000000), new CpuClockCounterWindow(1, 1, 3, 10000000, 20000000) },
+            powerWindow = new { startTimestamp = 10000000L, endTimestamp = 20000000L, timestampFrequency = 10000000L,
+                startEnergyPwh = 100UL, endEnergyPwh = 10000000100UL, startDeviceTime100Ns = 10000000UL, endDeviceTime100Ns = 20000000UL }
+        }, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        return manifest;
     }
 
     internal static JsonNode CompleteManifest()

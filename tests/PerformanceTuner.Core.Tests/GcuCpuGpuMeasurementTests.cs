@@ -66,6 +66,11 @@ internal static class GcuCpuGpuMeasurementTests
         var reader = new CpuGpuHistoryReader(f.Root);
         var read = await reader.ReadAsync(f.Id, CancellationToken.None);
         TestAssert.True(!read.Completed && !read.RecoveryBlocked && read.GcuValidation!.CpuComplete);
+        var clockGpu = GpuStageTests.VerifiedClockResult(f.Id);
+        Save(f, result with { Status = "completed", Gpu = clockGpu });
+        var withClock = await reader.ReadAsync(f.Id, CancellationToken.None);
+        TestAssert.Equal<double?>(1750, withClock.Gpu!.ActualAverageClockMHz);
+        TestAssert.True(withClock.Completed && !withClock.FormalEligible && !withClock.Gpu.FormalEligible);
         foreach (var invalid in new[] { result with { GcuCpu = cpu.Stage with { CaptureId = Guid.NewGuid() } },
             result with { Cpu = new(false, false, false, new(RecoveryStatus.NotAttempted), null) }, result with { GcuCpu = null } })
         {

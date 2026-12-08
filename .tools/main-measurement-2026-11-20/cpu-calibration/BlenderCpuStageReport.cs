@@ -157,6 +157,17 @@ internal static class BlenderCpuStageReport
             if (missing.Length > 0) text.AppendLine($"缺失轮次：{string.Join(", ", missing)}。");
         }
         AppendRenderTelemetry(text, trace);
+        text.AppendLine();
+        text.AppendLine("## 逐场景同窗实测频率");
+        text.AppendLine();
+        foreach (var round in measurement.Rounds)
+            foreach (var scene in round.Scenes)
+            {
+                text.AppendLine($"- {round.Phase}/{round.Index} {scene.Scene}：ActualAverageClockMHz={scene.ActualAverageClockMHz?.ToString("G17", CultureInfo.InvariantCulture) ?? "null"}（MHz）。");
+                if (scene.ActualAverageClockMHz.HasValue && scene.ClockEvidence is { } evidence)
+                    text.AppendLine($"  计分/时钟/能量窗口 QPC {evidence.Window.StartQpc} 至 {evidence.Window.EndQpc}，QPF {evidence.Window.QpcFrequency} Hz；同窗封装功耗 {F(scene.ScoreWindowAveragePackagePowerW)} W；" +
+                        $"来源 {Escape(evidence.CounterSource)}，TSC {F(evidence.TscFrequencyMHz)} MHz；ΔMPERF 加权；验证依据 {Escape(evidence.VerificationEvidence)}。");
+            }
         if (completeRecord)
         {
             text.AppendLine();

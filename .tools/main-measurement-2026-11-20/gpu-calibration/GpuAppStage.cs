@@ -18,13 +18,14 @@ public static class GpuAppStage
         int exit = GpuCalibrationEntry.Run([], directory, collect, token,
             new(runId, OperatingMode.Gaming, null, "paired-measurement", 1), captureId, value => record = value);
         var errors = new List<string>();
+        GpuMeasurementResult? measurement = null;
         bool validated = false;
         try
         {
             if (!File.Exists(path)) throw new IOException("GPU 阶段原件未成功保存。");
             record = JsonSerializer.Deserialize<GpuStageRecord>(File.ReadAllBytes(path), GpuStageRecord.JsonOptions)
                 ?? throw new JsonException("缺少 GPU 阶段原件。");
-            GpuStageReport.Validate(record);
+            measurement = GpuStageReport.ReadMeasurement(record, path);
             if (record.Context.RunId != runId || record.CaptureId != captureId)
                 throw new JsonException("GPU 原件与本轮身份不一致。");
             validated = true;
@@ -41,6 +42,10 @@ public static class GpuAppStage
             completed, record?.Cancelled == true || token.IsCancellationRequested,
             window?.BatchesPerSecond, window?.Gpu.PowerW, window?.Cpu.AveragePowerW,
             record?.Trace.Samples.Where(frame => frame.Sensor.TemperatureC > 0).Select(frame => (uint?)frame.Sensor.TemperatureC).Max(),
-            window?.Gpu.GraphicsClockMHz, record?.Trace.WorkloadVersion, errors.ToArray());
+            window?.Gpu.GraphicsClockMHz, record?.Trace.WorkloadVersion, errors.ToArray())
+        {
+            ClockWindow = completed ? measurement?.ClockWindow : null,
+            ClockEvidence = completed ? measurement?.ClockEvidence : null
+        };
     }
 }
