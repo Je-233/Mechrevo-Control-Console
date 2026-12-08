@@ -15,7 +15,7 @@ foreach($file in Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.ps1' -File)
     $null=[Management.Automation.Language.Parser]::ParseFile($file.FullName,[ref]$tokens,[ref]$errors)
     if($errors.Count){throw "Syntax error in $($file.Name)"}
 }
-foreach($suite in @('ProfileSnapshot','Entry','OfflineFlow','StatusWindow','PersistentMqtt','RunEvidence','SessionRunner','ConnectionIdentity','SocketTransport','FileFirmwareBoundary','FieldPackage','FieldSession','NestedSession','CpuFlow','CpuWork','CpuPackage','CpuBaseline','CpuEntryEncoding','CpuIntegration','PollingDeadline','HeartbeatDeadline','RecoveryProtocol','RecoverySource','RecoverySource077','RecoverySession','RecoveryEvidence','RecoveryPackage','RecoveryIntegration')){
+foreach($suite in @('ProfileSnapshot','Entry','OfflineFlow','StatusWindow','PersistentMqtt','RunEvidence','SessionRunner','ConnectionIdentity','SocketTransport','FileFirmwareBoundary','FieldPackage','FieldSession','NestedSession','CpuFlow','CpuWork','CpuPackage','CpuBaseline','CpuEntryEncoding','CpuIntegration','PollingDeadline','HeartbeatDeadline','RecoveryProtocol','RecoverySource','RecoverySource077','RecoveryGeneralization','RecoverySession','RecoveryEvidence','RecoveryPackage','RecoveryIntegration')){
     $log=Join-Path $run ($suite+'.txt')
     & (Join-Path $PSHOME 'pwsh.exe') -NoProfile -NonInteractive -File (Join-Path $PSScriptRoot ($suite+'.Tests.ps1')) *> $log
     $results.Add([pscustomobject]@{suite=$suite;exitCode=$LASTEXITCODE;summary=(Get-Content -LiteralPath $log -Tail 1);log=$log})

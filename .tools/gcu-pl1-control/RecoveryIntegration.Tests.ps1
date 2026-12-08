@@ -11,7 +11,7 @@ function Run-FieldRecovery([hashtable]$Options=@{}) {
     $report=(Invoke-GcuSessionOperation $session Query).candidate
     $baseline=ConvertTo-GcuObservation -Before $report -After $report -Snapshot (Snapshot 80) -Firmware @(80,80,165) -FirmwareClosed $true -Identity $context.identity
     Close-GcuPersistentSession $session
-    $source=[pscustomobject]@{PSTypeName='Gcu.VerifiedRecoverySource';runId='6eba6d12-7037-4f37-b131-64d72b4d8ccc';identity=$context.identity;baseline=$baseline;files=@()}
+    $source=[pscustomobject]@{PSTypeName='Gcu.VerifiedRecoverySource';runId='6eba6d12-7037-4f37-b131-64d72b4d8ccc';identity=$context.identity;baseline=$baseline;baselinePl1=80;appliedPl1=75;files=@()}
     if($Options.identityMismatch){$source.identity='different-old-instance'}
     $transport=Fake-Transport;$script:peer.pl1=if($Options.current80){80}else{75}
     $peer=$script:peer;$state=@{own=$null;firmware=0}
@@ -59,7 +59,7 @@ function Run-SourceRecovery([int]$Pl1,[string]$SourceRunId='6eba6d12-7037-4f37-b
             ReadFirmware={@{values=@($peer.pl1,80,165);closed=$true}}.GetNewClosure()
         }
         $run=Invoke-GcuRecoverySession -Source $source -CheckId ([Guid]::NewGuid()) -Transport $transport -ClientId 'fake' -Username 'fake' -Password 'never-log' -ReadIdentity {$source.identity} -ReadSnapshot $files.ReadSnapshot -ReadFirmware $files.ReadFirmware -InputKind offline_simulation
-        Assert ($run.result.status -ceq 'simulated_completed' -and $run.result.recovery -ceq 'observed_original')
+        Assert ($run.result.status -ceq 'simulated_completed' -and $run.result.recovery -ceq $(if($Pl1 -eq 80){'observed_original_without_restore'}else{'observed_original'}))
         Assert ($run.result.restoreAttempted -eq ($Pl1 -eq 75))
         $saved=Get-Content -LiteralPath (Join-Path $run.path 'source.json') -Raw|ConvertFrom-Json
         $expectedFiles=if($SourceRunId -ceq '077ce1b9-3a45-41c6-ab57-8522815742b7'){29}else{27}

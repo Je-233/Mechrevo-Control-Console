@@ -12,10 +12,11 @@ function Source {
     $b=ConvertTo-GcuObservation -Before $report -After $report -Snapshot (Snapshot 80) -Firmware @(80,80,165) -FirmwareClosed $true -Identity 'old-identity'
     $b|Add-Member identityBefore 'old-identity';$b|Add-Member identityAfter 'old-identity'
     Close-GcuPersistentSession $session
-    [pscustomobject]@{PSTypeName='Gcu.VerifiedRecoverySource';runId='6eba6d12-7037-4f37-b131-64d72b4d8ccc';identity='old-identity';baseline=$b;applied=$null;files=@()}
+    [pscustomobject]@{PSTypeName='Gcu.VerifiedRecoverySource';runId='6eba6d12-7037-4f37-b131-64d72b4d8ccc';identity='old-identity';baseline=$b;applied=$null;baselinePl1=80;appliedPl1=75;files=@()}
 }
 function Run-Recovery([hashtable]$Options=@{}) {
     $source=Source
+    if($Options.ContainsKey('applied')){$source.appliedPl1=$Options.applied}
     $script:recoveryOptions=$Options;$script:snapshotReads=0;$script:firmwareReads=0;$script:identityReads=0
     $id=[Guid]::NewGuid();$script:recoveryPath=Join-Path $script:GcuRecoveryChecks $id.ToString('N')
     $transport=Fake-Transport
@@ -54,6 +55,7 @@ function Run-Recovery([hashtable]$Options=@{}) {
             $script:identityReads++
             if($script:recoveryOptions.identityChange -eq $script:identityReads){return 'changed'}
             if($script:recoveryOptions.queuedConflict -and $script:identityReads -eq 3){$script:peer.rx.Enqueue((Status-Packet 70))}
+            if($script:recoveryOptions.ContainsKey('queuedPower') -and $script:identityReads -eq 3){$script:peer.rx.Enqueue((Status-Packet $script:recoveryOptions.queuedPower))}
             if($script:recoveryOptions.cancelBeforeSend -and $script:identityReads -eq 3){[IO.File]::WriteAllText((Join-Path $script:recoveryPath 'cancel.request'),'')}
             'old-identity'
         }
@@ -77,7 +79,7 @@ function Run-Recovery([hashtable]$Options=@{}) {
 function Settings { @($script:peer.writes | Where-Object {$_[0] -eq 0x34 -and [Text.Encoding]::UTF8.GetString($_) -match 'SET_OPERATING_MODE_DETAIL'}) }
 Check 'original 80 needs two queries one group and zero writes' {
     $r=Run-Recovery @{current=80}
-    Assert ($r.result.status -ceq 'simulated_completed');Assert ($r.result.recovery -ceq 'observed_original')
+    Assert ($r.result.status -ceq 'simulated_completed');Assert ($r.result.recovery -ceq 'observed_original_without_restore')
     Assert (-not $r.result.restoreAttempted);Assert (@(Settings).Count -eq 0)
     Assert ($script:snapshotReads -eq 1 -and $script:firmwareReads -eq 1)
     Assert (@($script:peer.writes | Where-Object {$_[0] -eq 0x34}).Count -eq 2)
@@ -90,6 +92,31 @@ Check 'applied 75 sends only one 80 with four queries and fixed readback' {
     Assert ($script:snapshotReads -eq 2 -and $script:firmwareReads -eq 2)
     Assert (@($script:peer.writes | Where-Object {$_[0] -eq 0x34}).Count -eq 5)
     Assert ($script:peer.closed -eq 1 -and $script:peer.pl1 -eq 80)
+}
+Check 'applied 60 sends only one 80 and records its source power' {
+    $r=Run-Recovery @{applied=60;current=60}
+    Assert ($r.result.status -ceq 'simulated_completed' -and $r.result.recovery -ceq 'observed_original')
+    Assert ($r.result.restoreAttempted -and @(Settings).Count -eq 1 -and $script:peer.pl1 -eq 80)
+    $saved=Get-Content -LiteralPath (Join-Path $r.path 'source.json') -Raw|ConvertFrom-Json
+    Assert ($saved.schemaVersion -eq 2 -and $saved.appliedPl1 -eq 60 -and $saved.baselinePl1 -eq 80)
+}
+Check '60 source already at80 is zero-write original observation' {
+    $r=Run-Recovery @{applied=60;current=80}
+    Assert ($r.result.status -ceq 'simulated_completed' -and $r.result.recovery -ceq 'observed_original_without_restore')
+    Assert (-not $r.result.restoreAttempted -and @(Settings).Count -eq 0 -and $script:firmwareReads -eq 1)
+}
+foreach($options in @(@{applied=60;current=75},@{applied=75;current=60})){
+    Check ('cross-power recovery conflicts with zero writes '+$options.applied) {
+        $r=Run-Recovery $options
+        Assert ($r.result.status -ceq 'conflict' -and -not $r.result.restoreAttempted -and @(Settings).Count -eq 0)
+    }
+}
+foreach($queuedPower in @(60,75)){
+    Check "60 source presend queue power $queuedPower controls the only request" {
+        $r=Run-Recovery @{applied=60;current=60;queuedPower=$queuedPower}
+        if($queuedPower -eq 60){Assert ($r.result.status -ceq 'simulated_completed' -and $r.result.restoreAttempted -and @(Settings).Count -eq 1)}
+        else {Assert ($r.result.status -ceq 'conflict' -and -not $r.result.restoreAttempted -and @(Settings).Count -eq 0)}
+    }
 }
 foreach($case in @(
     @{stage='Current';outcome='closed';options=@{current=80};expected=$true;writes=0;reads=1;status='simulated_completed'},
@@ -189,11 +216,12 @@ foreach($current in @(75,80)){
         $expectedWrites=if($current -eq 75){1}else{0}
         $r=Run-Recovery @{current=$current;blockEvidence=$name}
         Assert ($r.result.status -ceq 'failed' -and -not $r.result.evidenceComplete)
-        Assert ($r.result.recovery -ceq 'observed_original')
+        $expectedRecovery=if($current -eq 80){'observed_original_without_restore'}else{'observed_original'}
+        Assert ($r.result.recovery -ceq $expectedRecovery)
         Assert ($r.result.closed -and $script:peer.closed -eq 1 -and @(Settings).Count -eq $expectedWrites)
         $saved=Get-Content -LiteralPath (Join-Path $r.path 'completion.json') -Raw|ConvertFrom-Json
         Assert ($saved.value.status -ceq 'failed' -and -not $saved.value.evidenceComplete)
-        Assert ($saved.value.closed -and $saved.value.recovery -ceq 'observed_original')
+        Assert ($saved.value.closed -and $saved.value.recovery -ceq $expectedRecovery)
         Assert (@($saved.value.errors|Where-Object { $_.stage -ceq 'Finished' -and $_.category -ceq 'evidence_write_failed' }).Count -eq 1)
         Assert ([IO.File]::ReadAllText((Join-Path $r.path $name)) -ceq 'preserved-evidence')
     }

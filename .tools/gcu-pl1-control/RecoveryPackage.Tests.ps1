@@ -3,8 +3,8 @@ $module=Join-Path $PSScriptRoot 'RecoveryPackage.ps1'
 if(Test-Path -LiteralPath $module){. $module}
 $script:packageTestRoot=Join-Path $PSScriptRoot ('evidence/recovery-package-'+[Guid]::NewGuid().ToString('N'))
 $script:GcuRecoveryPackageRoot=Join-Path $script:packageTestRoot 'packages'
-$script:packageSource=[pscustomobject]@{PSTypeName='Gcu.VerifiedRecoverySource';runId='6eba6d12-7037-4f37-b131-64d72b4d8ccc';identity='fixed-old-identity';files=@(@{path='synthetic-old-evidence.json';sha256='A'*64})}
-$script:packageSource077=[pscustomobject]@{PSTypeName='Gcu.VerifiedRecoverySource';runId='077ce1b9-3a45-41c6-ab57-8522815742b7';identity='fixed-077-identity';files=@(@{path='synthetic-077-evidence.json';sha256='C'*64})}
+$script:packageSource=[pscustomobject]@{PSTypeName='Gcu.VerifiedRecoverySource';runId='6eba6d12-7037-4f37-b131-64d72b4d8ccc';identity='fixed-old-identity';baselinePl1=80;appliedPl1=75;files=@(@{path='synthetic-old-evidence.json';sha256='A'*64})}
+$script:packageSource077=[pscustomobject]@{PSTypeName='Gcu.VerifiedRecoverySource';runId='077ce1b9-3a45-41c6-ab57-8522815742b7';identity='fixed-077-identity';baselinePl1=80;appliedPl1=75;files=@(@{path='synthetic-077-evidence.json';sha256='C'*64})}
 function Read-GcuRecoverySource([string]$SourceRunId='6eba6d12-7037-4f37-b131-64d72b4d8ccc') {
     if($SourceRunId -ceq $script:packageSource.runId){return $script:packageSource}
     if($SourceRunId -ceq $script:packageSource077.runId){return $script:packageSource077}
@@ -30,6 +30,7 @@ Check 'prepare binds inputs and runtime without consuming launch' {
     $p=New-TestPackage;$manifest=Get-Content -LiteralPath $p.path -Raw|ConvertFrom-Json
     Assert ($p.status -ceq 'prepared' -and -not $p.executed)
     Assert ($manifest.kind -ceq 'independent_recovery' -and $manifest.sourceRunId -ceq $script:packageSource.runId)
+    Assert ($manifest.schemaVersion -eq 2 -and $manifest.appliedPl1 -eq 75)
     Assert ($manifest.sourceIdentity -ceq 'fixed-old-identity' -and $manifest.files.Count -gt 15)
     Assert ($manifest.scope.maxGetStatus -eq 4 -and $manifest.scope.maxRestoreRequests -eq 1 -and $manifest.scope.applyRequests -eq 0)
     Assert ($manifest.runtime.processArchitecture -ceq 'X64')
@@ -42,7 +43,7 @@ Check 'wrong digest rejects before execution or launch consumption' {
     Assert-Rejected {Invoke-TestPackage $p {$script:launchCalls++}}
     Assert ($script:launchCalls -eq 0 -and -not (Test-Path -LiteralPath (Join-Path (Split-Path $p.path) 'launch.once')))
 }
-foreach($mutation in @('kind','identity','runtime','files','scope','checkId','unknown_source','other_source')){
+foreach($mutation in @('kind','identity','runtime','files','scope','checkId','unknown_source','other_source','power','missing_power')){
     Check "changed manifest $mutation rejects with updated digest" {
         $p=New-TestPackage;$script:launchCalls=0
         Change-Manifest $p {param($m)
@@ -55,6 +56,8 @@ foreach($mutation in @('kind','identity','runtime','files','scope','checkId','un
                 checkId {$m.checkId=[Guid]::NewGuid().ToString('D')}
                 unknown_source {$m.sourceRunId='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'}
                 other_source {$m.sourceRunId=$script:packageSource077.runId;$m.sourceIdentity=$script:packageSource077.identity}
+                power {$m.appliedPl1=60}
+                missing_power {$m.PSObject.Properties.Remove('appliedPl1')}
             }
         }
         Assert-Rejected {Invoke-TestPackage $p {$script:launchCalls++}}
@@ -128,5 +131,20 @@ Check 'CLI rejects source selection with RunPrepared before loading any module' 
     $text=& (Join-Path $PSHOME 'pwsh.exe') -NoProfile -NonInteractive -File (Join-Path $dir 'entry.ps1') -RunPrepared ([Guid]::NewGuid()) -ExpectedSha256 ('0'*64) -SourceRunId $script:packageSource077.runId 2>&1
     Assert ($LASTEXITCODE -ne 0)
     Assert (@(Get-ChildItem -LiteralPath $dir -Force).Count -eq 1)
+}
+Check 'legacy schema1 without power remains75 only' {
+    $p=New-TestPackage
+    Change-Manifest $p {param($m)$m.schemaVersion=1;$m.PSObject.Properties.Remove('appliedPl1')}
+    $r=Invoke-TestPackage $p {param($package,$source)Assert ($source.appliedPl1 -eq 75);@{status='simulated_completed';path='isolated'}}
+    Assert ($r.status -ceq 'simulated_completed')
+    $script:packageSource.appliedPl1=60
+    try {
+        $p=New-TestPackage
+        $manifest=Get-Content -LiteralPath $p.path -Raw|ConvertFrom-Json
+        Assert ($manifest.appliedPl1 -eq 60)
+        Change-Manifest $p {param($m)$m.schemaVersion=1;$m.PSObject.Properties.Remove('appliedPl1')}
+        Assert-Rejected {Invoke-TestPackage $p {throw 'never'}}
+        Assert (-not(Test-Path -LiteralPath (Join-Path (Split-Path $p.path) 'launch.once')))
+    }finally{$script:packageSource.appliedPl1=75}
 }
 Finish-Tests

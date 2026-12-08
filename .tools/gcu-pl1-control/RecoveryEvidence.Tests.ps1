@@ -2,7 +2,7 @@
 . (Join-Path $PSScriptRoot 'ProfileSnapshot.ps1')
 . (Join-Path $PSScriptRoot 'RecoveryEvidence.ps1')
 $script:GcuRecoveryChecks=Join-Path $PSScriptRoot ('evidence/recovery-evidence-'+[Guid]::NewGuid().ToString('N'))
-$source=[pscustomobject]@{runId='6eba6d12-7037-4f37-b131-64d72b4d8ccc';files=@(@{path='old-evidence.json';sha256='A'*64})}
+$source=[pscustomobject]@{runId='6eba6d12-7037-4f37-b131-64d72b4d8ccc';baselinePl1=80;appliedPl1=75;files=@(@{path='old-evidence.json';sha256='A'*64})}
 
 Check 'new check binds source and rejects duplicate without overwriting' {
     $id=[Guid]::NewGuid();$check=New-GcuRecoveryCheck $id $source
@@ -10,6 +10,7 @@ Check 'new check binds source and rejects duplicate without overwriting' {
     Assert-Rejected {New-GcuRecoveryCheck $id $source}
     $saved=Get-Content -LiteralPath (Join-Path $check.path 'source.json') -Raw|ConvertFrom-Json
     Assert ($saved.checkId -ceq $id.ToString('D') -and $saved.sourceRunId -ceq $source.runId)
+    Assert ($saved.schemaVersion -eq 2 -and $saved.appliedPl1 -eq 75 -and $saved.baselinePl1 -eq 80)
     Assert ($saved.files.Count -eq 1 -and $saved.files[0].sha256 -ceq ('A'*64))
     Assert ([Convert]::ToHexString($original) -ceq [Convert]::ToHexString([IO.File]::ReadAllBytes((Join-Path $check.path 'source.json'))))
 }
