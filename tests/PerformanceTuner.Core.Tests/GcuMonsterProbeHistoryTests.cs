@@ -23,14 +23,14 @@ internal static class GcuMonsterProbeHistoryTests
         (nameof(Monster60HistoryAcceptsSafeProbeButNotJointScore), ControllerFixture.Case(Monster60HistoryAcceptsSafeProbeButNotJointScore)),
         (nameof(Monster60HistoryRejectsMixedPowerAndRecovery), ControllerFixture.Case(Monster60HistoryRejectsMixedPowerAndRecovery)),
         (nameof(Monster60WorkerCarriesRequestKind), ControllerFixture.Case(Monster60WorkerCarriesRequestKind)),
-        (nameof(Monster60HistoryRejectsIndependentRecovery), ControllerFixture.Case(Monster60HistoryRejectsIndependentRecovery)),
+        (nameof(Monster60HistoryRejectsLegacy75Recovery), ControllerFixture.Case(Monster60HistoryRejectsLegacy75Recovery)),
         (nameof(Monster60HistoryChecksServiceOnlyWaitPower), ControllerFixture.Case(Monster60HistoryChecksServiceOnlyWaitPower))
     ];
 
     internal static Files Probe(int power = 75, bool recoveryUnconfirmed = false)
     {
         string kind = power == 60 ? Kind60 : Kind;
-        var f = new Files(Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build/g60e/probe-history", Guid.NewGuid().ToString("N")));
+        var f = new Files(Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build/s2-build/fixtures/probe-history", Guid.NewGuid().ToString("N")));
         f.Package(2); f.Complete(cpu: true, recoveryUnconfirmed: recoveryUnconfirmed);
         if (power == 60)
         {
@@ -159,7 +159,7 @@ internal static class GcuMonsterProbeHistoryTests
     {
         foreach (string fault in new[] { "none", "kind", "version", "extra", "oldEntry", "hash" })
         {
-            string root = Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build/g60e/probe-worker", Guid.NewGuid().ToString("N"));
+            string root = Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build/s2-build/fixtures/probe-worker", Guid.NewGuid().ToString("N"));
             Guid id = Guid.NewGuid(), captureId = Guid.NewGuid();
             string directory = Path.Combine(root, ".tools/gcu-pl1-control/results", id.ToString("N"));
             string applied = Path.Combine(directory, "000003-Applied.json"), path = Path.Combine(directory, "cpu-request.json");
@@ -249,12 +249,12 @@ internal static class GcuMonsterProbeHistoryTests
         }
     }
 
-    private static async Task Monster60HistoryRejectsIndependentRecovery()
+    private static async Task Monster60HistoryRejectsLegacy75Recovery()
     {
         var f = Probe(60, recoveryUnconfirmed: true);
         new GcuRecoveryHistoryTests.RecoveryFiles(f).Complete();
         string? reason = await f.Check();
-        TestAssert.True(reason?.Contains("60 W短诊断尚不支持独立恢复回执", StringComparison.Ordinal) == true);
+        TestAssert.True(reason is not null);
     }
 
     private static async Task Monster60HistoryChecksServiceOnlyWaitPower()

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace PerformanceTuner.Core;
 
@@ -16,7 +17,7 @@ public static partial class GcuDiagnosticHistory
             Require(Guid.TryParseExact(Path.GetFileName(directory), "N", out Guid checkId) && checkId != Guid.Empty, "独立恢复包目录编号无效。");
             var package = await Read(Within(directory, "package.json"), token).ConfigureAwait(false);
             Guid runId = Id(package, "sourceRunId");
-            Require(Number(package, "schemaVersion") == 1 && Text(package, "kind") == "independent_recovery"
+            Require(Number(package, "schemaVersion") is 1 or 2 && Text(package, "kind") == "independent_recovery"
                 && Id(package, "checkId") == checkId && checkId != runId
                 && Text(package, "status") == "prepared" && !Flag(package, "executed"), "独立恢复包版本或编号无效。");
             string marker = Within(directory, "launch.once");
@@ -37,11 +38,14 @@ public static partial class GcuDiagnosticHistory
     }
 
     private static async Task CheckIndependentRecovery(string root, string oldDirectory, Guid runId, string oldPackagePath,
-        JsonElement oldResult, Dictionary<string, (string Path, JsonElement Value)> oldStages, JsonElement package, CancellationToken token)
+        JsonElement oldResult, Dictionary<string, (string Path, JsonElement Value)> oldStages, JsonElement package, int appliedPower, CancellationToken token)
     {
         Guid checkId = Id(package, "checkId");
         string directory = Within(root, $".tools/gcu-pl1-control/recovery-checks/{checkId:N}");
         string packageDirectory = Within(root, $".tools/gcu-pl1-control/recovery-packages/{checkId:N}");
+        int version = Number(package, "schemaVersion");
+        Require(package.TryGetProperty("appliedPl1", out var packagePower) ? packagePower.GetInt32() == appliedPower : version == 1 && appliedPower == 75,
+            "独立恢复包未绑定原运行功耗。");
         var scope = package.GetProperty("scope");
         Require(Number(scope, "operatingMode") == 1 && Number(scope, "profileIndex") == 0 && Text(scope, "profileName") == "Mode1_Profile1"
             && Number(scope, "applyRequests") == 0 && Number(scope, "restorePl1") == 80 && Number(scope, "maxRestoreRequests") == 1
@@ -56,20 +60,29 @@ public static partial class GcuDiagnosticHistory
 
         var source = await Read(Within(directory, "source.json"), token).ConfigureAwait(false);
         Require(Id(source, "checkId") == checkId && Id(source, "sourceRunId") == runId, "独立恢复来源编号不一致。");
-        var expected = Directory.EnumerateFiles(oldDirectory).Select(path => Within(oldDirectory, path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        int sourceVersion = source.TryGetProperty("schemaVersion", out var schema) ? schema.GetInt32() : 1;
+        Require(sourceVersion is 1 or 2
+            && (source.TryGetProperty("appliedPl1", out var sourcePower) ? sourcePower.GetInt32() == appliedPower : sourceVersion == 1 && appliedPower == 75)
+            && (!source.TryGetProperty("baselinePl1", out var baselinePower) || baselinePower.GetInt32() == 80),
+            "独立恢复来源版本或功耗不匹配。");
+        var expected = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var sourceDirectories = new List<string> { oldDirectory };
         string oldPackageDirectory = Path.GetDirectoryName(oldPackagePath)!;
         foreach (string name in new[] { "package.json", "launch.once", "launch-completion.json" }) expected.Add(Within(oldPackageDirectory, name));
         string requestPath = Within(oldDirectory, "cpu-request.json");
         if (Exists(requestPath))
         {
             var request = await Read(requestPath, token).ConfigureAwait(false);
-            string captureDirectory = Within(root, $".tools/blender/results/blender-cpu-stage-{Id(request, "captureId"):N}");
+            sourceDirectories.Add(Within(root, $".tools/blender/results/blender-cpu-stage-{Id(request, "captureId"):N}"));
+        }
+        foreach (string sourceDirectory in sourceDirectories)
+        {
             var pending = new Queue<string>();
-            pending.Enqueue(captureDirectory);
+            pending.Enqueue(sourceDirectory);
             while (pending.TryDequeue(out string? parent))
                 foreach (string entry in Directory.EnumerateFileSystemEntries(parent))
                 {
-                    string path = Within(captureDirectory, entry);
+                    string path = Within(sourceDirectory, entry);
                     if (File.GetAttributes(path).HasFlag(FileAttributes.Directory)) pending.Enqueue(path);
                     else expected.Add(path);
                 }
@@ -88,29 +101,44 @@ public static partial class GcuDiagnosticHistory
         Require(listed.SetEquals(expected), "独立恢复来源清单缺件。");
 
         var oldObservations = oldResult.GetProperty("observations");
+        var observationStages = oldStages.Keys.Where(name => name is not ("BeforeApply" or "Protocol" or "Finished")).ToArray();
+        Require(observationStages.All(name => Regex.IsMatch(name,
+            @"\A(?:Baseline|Applied|BeforeRestore|Wait[0-9]+|(?:Apply|Restore)(?:Identity|Pending[0-9]+))\z", RegexOptions.CultureInvariant)),
+            "独立恢复原失败阶段无效。");
         Require(oldObservations.EnumerateObject().Select(item => item.Name).ToHashSet(StringComparer.Ordinal)
-            .SetEquals(new[] { "Baseline", "Applied", "BeforeRestore" }), "独立恢复原失败观察范围不符。");
+            .SetEquals(observationStages),
+            "独立恢复原失败观察范围不符。");
         foreach (var observation in oldObservations.EnumerateObject())
             Require(oldStages.TryGetValue(observation.Name, out var stage) && JsonElement.DeepEquals(stage.Value, observation.Value), "原失败观察汇总与阶段不一致。");
         var baseline = oldObservations.GetProperty("Baseline");
         var applied = oldObservations.GetProperty("Applied");
         Require(Text(package, "sourceIdentity") == Text(baseline, "identity"), "独立恢复未绑定原服务身份。");
         var baseProfile = await CheckObservation(oldDirectory, baseline, baseline, 80, token).ConfigureAwait(false);
-        var appliedProfile = await CheckObservation(oldDirectory, applied, baseline, 75, token).ConfigureAwait(false);
+        var appliedProfile = await CheckObservation(oldDirectory, applied, baseline, appliedPower, token).ConfigureAwait(false);
+        foreach (var observation in new[] { baseline, applied })
+            foreach (var state in observation.GetProperty("observedStates").EnumerateArray())
+                Require(Number(state, "CPU_PL1") == Number(observation.GetProperty("before"), "CPU_PL1"), "原完整观察含额外功耗冲突。");
         var normalized = JsonNode.Parse(appliedProfile.GetRawText())!;
         normalized["CPU"]!["PL1"] = 80;
         Require(JsonElement.DeepEquals(baseProfile, JsonSerializer.SerializeToElement(normalized))
             && Text(applied.GetProperty("snapshot"), "mainOptionSha256") == Text(baseline.GetProperty("snapshot"), "mainOptionSha256"), "原Applied存在非PL1档案变化。");
+        foreach (var observation in oldObservations.EnumerateObject().Where(item => item.Name != "Baseline" && item.Name != "Applied"))
+        {
+            // 辅助失败观察保留原事实；已保存的快照仍须由原字节证明。
+            if (!observation.Value.TryGetProperty("snapshot", out var snapshot) || snapshot.ValueKind == JsonValueKind.Null) continue;
+            foreach (string part in new[] { "profile", "mainOption" })
+                await CheckHash(Within(oldDirectory, Text(snapshot, part + "File")), Text(snapshot, part + "Sha256"), token).ConfigureAwait(false);
+        }
 
         var completion = await Read(Within(directory, "completion.json"), token).ConfigureAwait(false);
         Require(Id(completion, "checkId") == checkId && Id(completion, "sourceRunId") == runId && Text(completion, "stage") == "Finished", "独立恢复收尾编号不一致。");
         var result = completion.GetProperty("value");
+        bool restored = Flag(result, "restoreAttempted");
         Require(Text(result, "inputKind") == "field_diagnostic" && Text(result, "status") == "diagnostic_completed"
-            && Text(result, "recovery") == "observed_original" && !Flag(result, "cancelled")
+            && Text(result, "recovery") == (!restored && version == 2 ? "observed_original_without_restore" : "observed_original") && !Flag(result, "cancelled")
             && Flag(result, "closed") && Flag(result, "evidenceComplete") && result.GetProperty("errors").GetArrayLength() == 0, "独立恢复收尾未成功或清理不完整。");
         foreach (string name in new[] { "hardwareVerified", "recoveryConfirmed", "FormalEligible", "ConcurrencyVerified", "requestCorrelated", "serviceFreshnessConfirmed" })
             Require(!Flag(result, name), "独立恢复不能升级正式验证标志。");
-        bool restored = Flag(result, "restoreAttempted");
         string[] sequence = restored ? ["Current", "BeforeRestoreRequest", "Restored", "Protocol", "Finished"] : ["Current", "Protocol", "Finished"];
         var stages = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
         var evidence = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "source.json", "started.once", "completion.json" };
@@ -135,7 +163,7 @@ public static partial class GcuDiagnosticHistory
             bool atApplied = observation.Name == "Current" && restored;
             var original = atApplied ? applied : baseline;
             Require(JsonElement.DeepEquals(value, stages[observation.Name]) && Flag(value, "firmwareClosed"), "独立恢复观察汇总或读取器关闭不一致。");
-            await CheckObservation(directory, value, baseline, atApplied ? 75 : 80, token).ConfigureAwait(false);
+            await CheckObservation(directory, value, baseline, atApplied ? appliedPower : 80, token).ConfigureAwait(false);
             foreach (var state in value.GetProperty("observedStates").EnumerateArray().Concat(new[] { value.GetProperty("before"), value.GetProperty("after") }))
                 Require(JsonElement.DeepEquals(state, original.GetProperty("before")), "独立恢复存在完整服务状态冲突。");
             var snapshot = value.GetProperty("snapshot");

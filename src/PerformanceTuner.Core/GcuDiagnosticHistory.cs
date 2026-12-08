@@ -17,6 +17,7 @@ public static partial class GcuDiagnosticHistory
             string packages = Within(root, ".tools/gcu-pl1-control/packages");
             string results = Within(root, ".tools/gcu-pl1-control/results");
             var recoveryChecks = await ReadRecoveryPackages(root, token).ConfigureAwait(false);
+            var launchReviews = await ReadLaunchFailureReviews(root, token).ConfigureAwait(false);
             var launched = new HashSet<Guid>();
             foreach (string directory in Directories(packages))
             {
@@ -36,6 +37,11 @@ public static partial class GcuDiagnosticHistory
                 Require(DateTimeOffset.TryParse(await File.ReadAllTextAsync(marker, token).ConfigureAwait(false), CultureInfo.InvariantCulture,
                     DateTimeStyles.RoundtripKind, out _), "包启动标记无效。");
                 launched.Add(id);
+                if (launchReviews.Contains(id))
+                {
+                    Require(!recoveryChecks.ContainsKey(id), "启动前失败处置不能混用独立恢复记录。");
+                    continue;
+                }
                 var launch = await Read(Within(directory, "launch-completion.json"), token).ConfigureAwait(false);
                 string runDirectory = Within(results, id.ToString("N"));
                 Require(Id(launch, "packageId") == id && SamePath(Within(root, Text(launch, "runPath")), runDirectory), "包与运行目录不一致。");
@@ -45,6 +51,7 @@ public static partial class GcuDiagnosticHistory
                 Require(safety.Safe, safety.Reason ?? "恢复尚未确认。");
             }
             Require(recoveryChecks.Keys.All(launched.Contains), "独立恢复缺少对应的已启动原运行。");
+            Require(launchReviews.All(launched.Contains), "启动失败处置缺少对应的已启动原运行。");
 
             // 老模拟没有现场包；现场包的来源判定不能被结果中的模拟标签覆盖。
             foreach (string directory in Directories(results))
@@ -147,10 +154,9 @@ public static partial class GcuDiagnosticHistory
         string status = Text(result, "status"), recovery = Text(result, "recovery");
         if (recoveryChecks.Count > 0)
         {
-            Require(control.ProbeKind != GcuMonsterProbeKind.Gaming60, "60 W短诊断尚不支持独立恢复回执，原失败继续阻止。");
             Require(applied && !restored && status == "failed" && recovery == "unconfirmed", "独立恢复与原失败状态不匹配。");
             foreach (var check in recoveryChecks)
-                await CheckIndependentRecovery(root, directory, id, packagePath, result, stages, check, token).ConfigureAwait(false);
+                await CheckIndependentRecovery(root, directory, id, packagePath, result, stages, check, control.ApplyPl1, token).ConfigureAwait(false);
             return new(true, Id(recoveryChecks[^1], "checkId"), null);
         }
         if (!applied) Require(!restored && recovery == "not_attempted", "未写入记录的恢复结论矛盾。");
