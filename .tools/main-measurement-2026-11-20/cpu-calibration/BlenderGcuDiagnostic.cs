@@ -89,6 +89,23 @@ internal static class BlenderGcuDiagnostic
     }
     internal static async Task<int?> RunHistoryCommandAsync(string[] args, string workspace, TextWriter output)
     {
+        if (args.Any(a => a is "--check-gcu-launch-failure" or "--record-gcu-launch-failure"))
+        {
+            bool record = args.Length > 0 && args[0] == "--record-gcu-launch-failure";
+            if (args.Length != (record ? 5 : 4) || args[0] is not ("--check-gcu-launch-failure" or "--record-gcu-launch-failure")
+                || !Guid.TryParseExact(args[1], "D", out Guid id) || id == Guid.Empty || args[2].Length != 64
+                || !args[2].All(char.IsAsciiHexDigitUpper) || string.IsNullOrWhiteSpace(args[3])
+                || (record && (args[4].Length != 64 || !args[4].All(char.IsAsciiHexDigitUpper))))
+            {
+                await output.WriteLineAsync(JsonSerializer.Serialize(new { eligible = false, classification = "blocked", reason = "需要RunId、包SHA、证据定位清单；记录另需检查结果的证据摘要。" }, JsonOptions));
+                return 2;
+            }
+            var check = record
+                ? await GcuDiagnosticHistory.RecordLaunchFailureAsync(workspace, id, args[2], args[3], args[4], CancellationToken.None).ConfigureAwait(false)
+                : await GcuDiagnosticHistory.CheckLaunchFailureAsync(workspace, id, args[2], args[3], CancellationToken.None).ConfigureAwait(false);
+            await output.WriteLineAsync(JsonSerializer.Serialize(check, JsonOptions));
+            return check.Eligible ? 0 : 1;
+        }
         const string flag = "--check-measurement-history";
         if (!args.Contains(flag, StringComparer.Ordinal)) return null;
         if (args is not [flag])

@@ -13,6 +13,19 @@ internal static class GcuRecoveryHistoryTests
     [
         (nameof(GcuRecoveryHistoryAcceptsRestoredAndPreservesFailedSource), Case(GcuRecoveryHistoryAcceptsRestoredAndPreservesFailedSource)),
         (nameof(GcuRecoveryHistoryAcceptsOriginalWithoutRestore), Case(GcuRecoveryHistoryAcceptsOriginalWithoutRestore)),
+        (nameof(GcuRecoveryHistoryAcceptsSchema2ForEverySourceKind), Case(GcuRecoveryHistoryAcceptsSchema2ForEverySourceKind)),
+        (nameof(GcuRecoveryHistoryAcceptsSchema2ZeroWrite), Case(GcuRecoveryHistoryAcceptsSchema2ZeroWrite)),
+        (nameof(GcuRecoveryHistoryAcceptsActualFailedObservationSet), Case(GcuRecoveryHistoryAcceptsActualFailedObservationSet)),
+        (nameof(GcuRecoveryHistoryBindsAppliedPowerAndSchema), Case(GcuRecoveryHistoryBindsAppliedPowerAndSchema)),
+        (nameof(GcuRecoveryHistoryRejectsOtherPowerObservations), Case(GcuRecoveryHistoryRejectsOtherPowerObservations)),
+        (nameof(GcuRecoveryHistoryRejectsIneligibleOriginals), Case(GcuRecoveryHistoryRejectsIneligibleOriginals)),
+        (nameof(GcuRecoveryHistoryRequiresBeforeApplyAndAllSourceStages), Case(GcuRecoveryHistoryRequiresBeforeApplyAndAllSourceStages)),
+        (nameof(GcuRecoveryHistory60StillRequiresCleanupAndOriginals), Case(GcuRecoveryHistory60StillRequiresCleanupAndOriginals)),
+        (nameof(GcuRecoveryHistoryRejectsExtraWrongPowerStates), Case(GcuRecoveryHistoryRejectsExtraWrongPowerStates)),
+        (nameof(GcuRecoveryHistoryBindsNestedOriginalFiles), Case(GcuRecoveryHistoryBindsNestedOriginalFiles)),
+        (nameof(GcuRecoveryHistoryBindsFailedAuxiliaryObservations), Case(GcuRecoveryHistoryBindsFailedAuxiliaryObservations)),
+        (nameof(GcuRecoveryHistoryRejectsOriginalExtraWrongPower), Case(GcuRecoveryHistoryRejectsOriginalExtraWrongPower)),
+        (nameof(GcuRecoveryHistoryWorkspaceReadonly), Case(GcuRecoveryHistoryWorkspaceReadonly)),
         (nameof(GcuRecoveryHistoryIgnoresUnlaunchedPackages), Case(GcuRecoveryHistoryIgnoresUnlaunchedPackages)),
         (nameof(GcuRecoveryHistoryBindsCheckAndSourceIdentifiers), Case(GcuRecoveryHistoryBindsCheckAndSourceIdentifiers)),
         (nameof(GcuRecoveryHistoryRequiresPreparedPackageAndLaunch), Case(GcuRecoveryHistoryRequiresPreparedPackageAndLaunch)),
@@ -68,6 +81,245 @@ internal static class GcuRecoveryHistoryTests
         TestAssert.Equal("observed_original", recovery.Result["recovery"]!.GetValue<string>());
         TestAssert.True(!recovery.Result["restoreAttempted"]!.GetValue<bool>());
         TestAssert.True(!File.Exists(recovery.Stage("BeforeRestoreRequest")) && !File.Exists(recovery.Stage("Restored")));
+    }
+
+    private static async Task GcuRecoveryHistoryAcceptsSchema2ForEverySourceKind()
+    {
+        foreach (var old in new[] { Failed(cpu: false), Failed(), GcuMonsterProbeHistoryTests.Probe(75, true), GcuMonsterProbeHistoryTests.Probe(60, true) })
+        {
+            await Blocked(old, "unconfirmed source");
+            var before = Hashes(old.Root);
+            new RecoveryFiles(old, schema: 2).Complete();
+            await Allowed(old);
+            foreach (var pair in before) TestAssert.Equal(pair.Value, Hash(pair.Key));
+            TestAssert.Equal("failed", Read(old.Run("completion.json"))["value"]!["status"]!.GetValue<string>());
+            TestAssert.Equal("unconfirmed", Read(old.Run("completion.json"))["value"]!["recovery"]!.GetValue<string>());
+        }
+    }
+
+    private static async Task GcuRecoveryHistoryAcceptsSchema2ZeroWrite()
+    {
+        foreach (int power in new[] { 60, 75 })
+        {
+            var old = GcuMonsterProbeHistoryTests.Probe(power, true);
+            var r = new RecoveryFiles(old, restore: false, schema: 2);
+            r.Complete();
+            await Allowed(old);
+            TestAssert.Equal("observed_original_without_restore", r.Result["recovery"]!.GetValue<string>());
+            TestAssert.True(!File.Exists(r.Stage("BeforeRestoreRequest")) && !File.Exists(r.Stage("Restored")));
+            r.Result["recovery"] = "observed_original";
+            r.SaveCompletion();
+            await Blocked(old, "new zero-write result must say without_restore");
+        }
+    }
+
+    private static async Task GcuRecoveryHistoryAcceptsActualFailedObservationSet()
+    {
+        foreach (int power in new[] { 60, 75 })
+        foreach (bool beforeRestore in new[] { false, true })
+        {
+            var old = GcuMonsterProbeHistoryTests.Probe(power, true);
+            if (!beforeRestore)
+            {
+                old.Result["observations"]!.AsObject().Remove("BeforeRestore");
+                Revoke(old.Run("000004-BeforeRestore.json"));
+            }
+            var wait = old.Result["observations"]!["Applied"]!.DeepClone();
+            wait["serviceOnly"] = true;
+            old.Result["observations"]!["Wait0"] = wait;
+            old.WriteStage("Wait0", wait);
+            GcuMonsterProbeHistoryTests.Save(old);
+            new RecoveryFiles(old, schema: 2).Complete();
+            await Allowed(old);
+        }
+    }
+
+    private static async Task GcuRecoveryHistoryBindsAppliedPowerAndSchema()
+    {
+        foreach (int power in new[] { 60, 75 })
+        foreach (string fault in new[] { "package-power", "source-power", "package-missing-power", "source-missing-power", "source-version", "baseline", "legacy-source", "legacy-package", "source-schema1-with-power", "package-schema1-with-power" })
+        {
+            var r = new RecoveryFiles(GcuMonsterProbeHistoryTests.Probe(power, true), schema: 2);
+            r.Complete();
+            await Allowed(r.Old);
+            if (fault == "package-power") r.Package["appliedPl1"] = power == 60 ? 75 : 60;
+            if (fault == "source-power") r.Source["appliedPl1"] = power == 60 ? 75 : 60;
+            if (fault == "package-missing-power") r.Package.AsObject().Remove("appliedPl1");
+            if (fault == "source-missing-power") r.Source.AsObject().Remove("appliedPl1");
+            if (fault == "source-version") r.Source["schemaVersion"] = 99;
+            if (fault == "baseline") r.Source["baselinePl1"] = 75;
+            if (fault == "legacy-source") { r.Source.AsObject().Remove("schemaVersion"); r.Source.AsObject().Remove("appliedPl1"); }
+            if (fault == "legacy-package") { r.Package["schemaVersion"] = 1; r.Package.AsObject().Remove("appliedPl1"); }
+            if (fault == "source-schema1-with-power") r.Source["schemaVersion"] = 1;
+            if (fault == "package-schema1-with-power") r.Package["schemaVersion"] = 1;
+            Write(r.PackagePath, r.Package);
+            Write(r.FilePath("source.json"), r.Source);
+            if (fault is "source-schema1-with-power" or "package-schema1-with-power" || power == 75 && fault is "legacy-source" or "legacy-package") await Allowed(r.Old);
+            else await Blocked(r.Old, power + " " + fault);
+        }
+        foreach (string field in new[] { "package", "source" })
+        {
+            var r = Recovered(cpu: false);
+            if (field == "package") Edit(r.PackagePath, n => n["appliedPl1"] = 60);
+            else Edit(r.FilePath("source.json"), n => n["appliedPl1"] = 60);
+            await Blocked(r.Old, "legacy schema with explicit mismatching " + field + " power");
+        }
+    }
+
+    private static async Task GcuRecoveryHistoryRejectsOtherPowerObservations()
+    {
+        foreach (int power in new[] { 60, 75 })
+        foreach (string stage in new[] { "Current", "BeforeRestoreRequest", "Restored" })
+        {
+            var r = new RecoveryFiles(GcuMonsterProbeHistoryTests.Probe(power, true), schema: 2);
+            r.Complete();
+            await Allowed(r.Old);
+            int other = power == 60 ? 75 : 60;
+            if (stage == "BeforeRestoreRequest")
+                Edit(r.Stage(stage), n => { var state = r.Result["observations"]!["Current"]!["before"]!.DeepClone(); state["CPU_PL1"] = other; n["value"]!["observedStates"]!.AsArray().Add(state); });
+            else r.EditObservation(stage, n =>
+            {
+                n["before"]!["CPU_PL1"] = other; n["after"]!["CPU_PL1"] = other; n["firmware"]![0] = other;
+                foreach (var state in n["observedStates"]!.AsArray()) state!["CPU_PL1"] = other;
+                string profile = r.FilePath(n["snapshot"]!["profileFile"]!.GetValue<string>());
+                Edit(profile, p => p["CPU"]!["PL1"] = other);
+                n["snapshot"]!["pl1"] = other; n["snapshot"]!["profileSha256"] = Hash(profile);
+            });
+            await Blocked(r.Old, "wrong power in " + stage);
+        }
+    }
+
+    private static async Task GcuRecoveryHistoryRejectsIneligibleOriginals()
+    {
+        foreach (string fault in new[] { "not-applied", "restored", "observed-original", "observed-without-restore", "not-failed", "closed", "evidenceComplete", "FormalEligible" })
+        {
+            var old = Failed(cpu: false);
+            if (fault == "not-applied") { old.Result["applyAttempted"] = false; Revoke(old.Run("000002-BeforeApply.json")); }
+            if (fault == "restored") { old.Result["restoreAttempted"] = true; old.WriteStage("BeforeRestoreRequest", new JsonObject { ["PL1"] = "80" }); }
+            if (fault == "observed-original") old.Result["recovery"] = "observed_original";
+            if (fault == "observed-without-restore") old.Result["recovery"] = "observed_original_without_restore";
+            if (fault == "not-failed") old.Result["status"] = "cancelled";
+            if (fault is "closed" or "evidenceComplete") old.Result[fault] = false;
+            if (fault == "FormalEligible") old.Result[fault] = true;
+            old.SaveCompletion();
+            new RecoveryFiles(old, schema: 2).Complete();
+            await Blocked(old, "ineligible original " + fault);
+        }
+    }
+
+    private static async Task GcuRecoveryHistoryRequiresBeforeApplyAndAllSourceStages()
+    {
+        foreach (string fault in new[] { "before-apply", "unlisted-wait", "unbacked-wait", "unknown-observation", "hidden-restored", "unknown-stage", "invalid-wait-name" })
+        {
+            var old = Failed(cpu: false);
+            if (fault == "before-apply") old.WriteStage("BeforeApply", new JsonObject { ["PL1"] = "60" });
+            else
+            {
+                var wait = old.Result["observations"]!["Applied"]!.DeepClone(); wait["serviceOnly"] = true;
+                string stage = fault switch { "unknown-observation" or "unknown-stage" => "UnexpectedObservation", "hidden-restored" => "Restored", "invalid-wait-name" => "WaitUnknown", _ => "Wait0" };
+                if (fault is not ("unlisted-wait" or "hidden-restored" or "unknown-stage")) old.Result["observations"]![stage] = wait;
+                if (fault != "unbacked-wait") old.WriteStage(stage, wait);
+            }
+            old.SaveCompletion();
+            new RecoveryFiles(old).Complete();
+            await Blocked(old, "original stages " + fault);
+        }
+    }
+
+    private static async Task GcuRecoveryHistory60StillRequiresCleanupAndOriginals()
+    {
+        foreach (string fault in new[] { "cleanup", "sampler", "manifest-missing", "source-hash", "different-run", "formal" })
+        {
+            var old = GcuMonsterProbeHistoryTests.Probe(60, true);
+            var r = new RecoveryFiles(old, schema: 2); r.Complete();
+            await Allowed(old);
+            if (fault == "cleanup") { old.Worker!["cleanupConfirmed"] = false; old.Result["work"]!["cleanupConfirmed"] = false; }
+            if (fault == "sampler") Edit(old.Manifest!, n => n["captureTrace"]!["monsterProbe"]!["energySamplingJoined"] = false);
+            if (fault is "cleanup" or "sampler") { GcuMonsterProbeHistoryTests.Save(old); r.BindSources(); }
+            if (fault == "manifest-missing") Revoke(old.Manifest!);
+            if (fault == "source-hash") File.AppendAllText(old.Run("Applied-profile.bin"), " ");
+            if (fault == "different-run") Edit(r.FilePath("source.json"), n => n["sourceRunId"] = Guid.NewGuid());
+            if (fault == "formal") { r.Result["FormalEligible"] = true; r.SaveCompletion(); }
+            await Blocked(old, "60 W " + fault);
+        }
+    }
+
+    private static async Task GcuRecoveryHistoryRejectsExtraWrongPowerStates()
+    {
+        foreach (int power in new[] { 60, 75 })
+        foreach (bool restore in new[] { false, true })
+        foreach (string stage in restore ? new[] { "Current", "BeforeRestoreRequest", "Restored" } : new[] { "Current" })
+        {
+            var r = new RecoveryFiles(GcuMonsterProbeHistoryTests.Probe(power, true), restore, schema: 2); r.Complete();
+            await Allowed(r.Old);
+            var extra = r.Result["observations"]!["Current"]!["before"]!.DeepClone();
+            extra["CPU_PL1"] = power == 60 ? 75 : 60;
+            if (stage == "BeforeRestoreRequest") Edit(r.Stage(stage), n => n["value"]!["observedStates"]!.AsArray().Add(extra));
+            else r.EditObservation(stage, n => n["observedStates"]!.AsArray().Add(extra));
+            await Blocked(r.Old, "extra wrong-power state in " + stage);
+        }
+    }
+
+    private static async Task GcuRecoveryHistoryBindsNestedOriginalFiles()
+    {
+        var old = Failed(cpu: false);
+        string evidence = old.Run("details/original.log");
+        Directory.CreateDirectory(Path.GetDirectoryName(evidence)!);
+        File.WriteAllText(evidence, "original detail");
+        var r = new RecoveryFiles(old, schema: 2); r.Complete();
+        await Allowed(old);
+        File.AppendAllText(evidence, "changed");
+        await Blocked(old, "nested original bytes changed");
+    }
+
+    private static async Task GcuRecoveryHistoryBindsFailedAuxiliaryObservations()
+    {
+        foreach (string stage in new[] { "ApplyPending0", "RestorePending1", "ApplyIdentity", "RestoreIdentity", "BeforeRestore" })
+        foreach (bool invalid in new[] { false, true })
+        {
+            var old = Failed(cpu: false);
+            var value = old.Result["observations"]![stage.StartsWith("Apply", StringComparison.Ordinal) ? "Baseline" : "Applied"]!.DeepClone();
+            value["valid"] = !invalid;
+            if (stage.EndsWith("Identity", StringComparison.Ordinal))
+            {
+                value["serviceOnly"] = true; value["identity"] = "changed-service-instance";
+                value["observedStates"] = new JsonArray(); value["snapshot"] = null;
+            }
+            old.Result["observations"]![stage] = value;
+            old.WriteStage(stage, value); old.SaveCompletion();
+            var r = new RecoveryFiles(old, schema: 2); r.Complete();
+            await Allowed(old);
+            if (value["snapshot"] is not null)
+            {
+                value["snapshot"]!["profileSha256"] = new string('0', 64);
+                old.WriteStage(stage, value); old.SaveCompletion(); r.BindSources();
+                await Blocked(old, "auxiliary snapshot hash " + stage);
+            }
+        }
+    }
+
+    private static async Task GcuRecoveryHistoryRejectsOriginalExtraWrongPower()
+    {
+        foreach (string stage in new[] { "Baseline", "Applied" })
+        {
+            var old = Failed(cpu: false);
+            var r = new RecoveryFiles(old); r.Complete();
+            await Allowed(old);
+            var value = old.Result["observations"]![stage]!;
+            var extra = value["before"]!.DeepClone(); extra["CPU_PL1"] = 60;
+            value["observedStates"]!.AsArray().Add(extra);
+            old.WriteStage(stage, value); old.SaveCompletion();
+            r.BindSources();
+            await Blocked(old, "original extra wrong-power state " + stage);
+        }
+    }
+
+    private static async Task GcuRecoveryHistoryWorkspaceReadonly()
+    {
+        string? reason = await GcuDiagnosticHistory.CheckAsync(JsonStore.AllowedWorkspaceRoot, CancellationToken.None);
+        Console.WriteLine(JsonSerializer.Serialize(new { allowed = reason is null, reasons = reason is null ? Array.Empty<string>() : new[] { reason } }));
+        TestAssert.True(reason is not null && reason.Contains("00000000-0000-4000-8000-000000000008", StringComparison.Ordinal)
+            && reason.Contains("缺少字段：runPath", StringComparison.Ordinal));
     }
 
     private static async Task GcuRecoveryHistoryIgnoresUnlaunchedPackages()
@@ -546,7 +798,7 @@ internal static class GcuRecoveryHistoryTests
 
     internal static Files Failed(string? root = null, bool cpu = true)
     {
-        var old = new Files(root ?? Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build", "grhe", "recovery-history-tests", Guid.NewGuid().ToString("N")));
+        var old = new Files(root ?? Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build", "s2-build", "fixtures", "recovery-history-tests", Guid.NewGuid().ToString("N")));
         old.Package(cpu ? 2 : 1);
         old.Complete(cpu, recoveryUnconfirmed: true);
         File.WriteAllText(old.Run("cpu-stdout.log"), "historical output\n");
@@ -622,7 +874,7 @@ internal static class GcuRecoveryHistoryTests
             _ => throw new ArgumentException(name)
         });
 
-        internal RecoveryFiles(Files old, bool restore = true)
+        internal RecoveryFiles(Files old, bool restore = true, int schema = 1)
         {
             Old = old;
             Restore = restore;
@@ -634,6 +886,12 @@ internal static class GcuRecoveryHistoryTests
                     maxRestoreRequests = 1, maxGetStatus = 4, maxObservationGroups = 2, load = false, openOfficialUi = false, waitSeconds = 0,
                     reconnect = false, serviceMaySaveOfficialProfileAndLogs = true, atomicOwnership = false, formalEligible = false, unlocksHistory = false },
                 files = Array.Empty<object>() })!;
+            if (schema == 2)
+            {
+                int power = Read(old.PackagePath)["scope"]!["applyPl1"]!.GetValue<int>();
+                Package["schemaVersion"] = 2; Package["appliedPl1"] = power;
+                Source["schemaVersion"] = 2; Source["appliedPl1"] = power; Source["baselinePl1"] = 80;
+            }
             BindSources();
         }
 
@@ -690,6 +948,7 @@ internal static class GcuRecoveryHistoryTests
                 FormalEligible = false, ConcurrencyVerified = false, requestCorrelated = false, serviceFreshnessConfirmed = false,
                 fullServiceMemoryRecovery = "unconfirmed", errors = Array.Empty<string>() })!;
             Result["observations"] = observations;
+            if (!Restore && Package["schemaVersion"]!.GetValue<int>() == 2) Result["recovery"] = "observed_original_without_restore";
             WriteStage("Protocol", Protocol());
             SaveCompletion();
         }

@@ -240,7 +240,7 @@ internal static class GcuDiagnosticHistoryTests
         internal string PackageDirectory => Path.Combine(Root, ".tools", "gcu-pl1-control", "packages", Id.ToString("N"));
         internal string PackagePath => Path.Combine(PackageDirectory, "package.json");
         internal string Run(string name) => Path.Combine(DirectoryPath, name);
-        internal Files(string? root = null) => Root = root ?? Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build", "gcie", "history-tests", Guid.NewGuid().ToString("N"));
+        internal Files(string? root = null) => Root = root ?? Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build", "s2-build", "fixtures", "history-tests", Guid.NewGuid().ToString("N"));
         internal Task<string?> Check() => GcuDiagnosticHistory.CheckAsync(Root, CancellationToken.None);
         internal static Files Completed(bool cpu = true) { var f = new Files(); f.Package(cpu ? 2 : 1); f.Complete(cpu); return f; }
         internal void Package(int version, bool launch = true)
