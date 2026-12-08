@@ -24,12 +24,12 @@ function Test-GcuRecoveryStates($Source,[object[]]$States,[int]$Pl1) {
 function Get-GcuRecoveryClassification($Source,$Observation) {
     if(-not $Observation.valid -or $Observation.identityBefore -cne $Source.identity -or $Observation.identityAfter -cne $Source.identity){return 'conflict'}
     $pl1=$Observation.before.CPU_PL1
-    if($pl1 -notin @(75,80) -or -not (Test-GcuRecoveryStates $Source $Observation.observedStates $pl1)){return 'conflict'}
-    $phase=if($pl1 -eq 80){'Restored'}else{'Applied'}
-    $comparison=Compare-GcuProfileSnapshot -Baseline $Source.baseline.snapshot -Current $Observation.snapshot -Phase $phase
+    if($pl1 -notin @($Source.appliedPl1,$Source.baselinePl1) -or -not (Test-GcuRecoveryStates $Source $Observation.observedStates $pl1)){return 'conflict'}
+    $phase=if($pl1 -eq $Source.baselinePl1){'Restored'}else{'Applied'}
+    $comparison=Compare-GcuProfileSnapshot -Baseline $Source.baseline.snapshot -Current $Observation.snapshot -Phase $phase -ApplyPl1 $Source.appliedPl1
     $Observation|Add-Member -NotePropertyName comparison -NotePropertyValue $comparison -Force
     if(-not $comparison.matched){return 'conflict'}
-    if($pl1 -eq 80){return 'original'}
+    if($pl1 -eq $Source.baselinePl1){return 'original'}
     return 'applied'
 }
 
@@ -99,7 +99,7 @@ function Invoke-GcuRecoverySession {
         $result.cancelled=Test-GcuRecoveryCancellation $check
         if($result.cancelled){throw 'Cancelled before restoration.'}
         if($classification -ceq 'conflict'){$result.status='conflict';throw 'Current observation conflicts with source.'}
-        if($classification -ceq 'original'){$result.recovery='observed_original'}
+        if($classification -ceq 'original'){$result.recovery='observed_original_without_restore'}
         else {
             $context.stage='BeforeRestoreRequest'
             if((& $ReadIdentity) -cne $Source.identity){$result.status='conflict';throw 'Source identity changed.'}
@@ -112,9 +112,9 @@ function Invoke-GcuRecoverySession {
                 foreach($frame in $frames) {
                     $normalized=ConvertTo-GcuObservation -Before $frame.report -After $frame.report -Snapshot $currentObservation.snapshot -Firmware $currentObservation.firmware -FirmwareClosed $true -Identity $identity
                     foreach($state in $normalized.observedStates){$states.Add($state)}
-                    if(-not $frame.complete -or -not $normalized.valid -or -not (Test-GcuRecoveryStates $Source $normalized.observedStates 75)){$matched=$false}
+                    if(-not $frame.complete -or -not $normalized.valid -or -not (Test-GcuRecoveryStates $Source $normalized.observedStates $Source.appliedPl1)){$matched=$false}
                 }
-                if(-not (Save-Stage 'BeforeRestoreRequest' @{PL1='80';identity=$identity;matched=$matched;cancelled=$result.cancelled;observedStates=$states.ToArray()})){$matched=$false}
+                if(-not (Save-Stage 'BeforeRestoreRequest' @{PL1=[string]$Source.baselinePl1;identity=$identity;matched=$matched;cancelled=$result.cancelled;observedStates=$states.ToArray()})){$matched=$false}
                 if(-not $matched -and -not $result.cancelled){$result.status='conflict'}
                 return $matched
             }
@@ -125,7 +125,7 @@ function Invoke-GcuRecoverySession {
             $null=Save-Stage 'Restored' $restored
             if($restoredClass -ceq 'original'){$result.recovery='observed_original'}
         }
-        if($result.recovery -ceq 'observed_original' -and $result.evidenceComplete) {
+        if($result.recovery -cin @('observed_original','observed_original_without_restore') -and $result.evidenceComplete) {
             $result.status=if($InputKind -ceq 'offline_simulation'){'simulated_completed'}else{'diagnostic_completed'}
         }
     } catch {

@@ -3,15 +3,15 @@ $module=Join-Path $PSScriptRoot 'RecoveryPackage.ps1'
 if(Test-Path -LiteralPath $module){. $module}
 $script:packageTestRoot=Join-Path $PSScriptRoot ('evidence/recovery-package-'+[Guid]::NewGuid().ToString('N'))
 $script:GcuRecoveryPackageRoot=Join-Path $script:packageTestRoot 'packages'
-$script:packageSource=[pscustomobject]@{PSTypeName='Gcu.VerifiedRecoverySource';runId='00000000-0000-4000-8000-000000000003';identity='fixed-old-identity';files=@(@{path='synthetic-old-evidence.json';sha256='A'*64})}
-$script:secondSource=[pscustomobject]@{PSTypeName='Gcu.VerifiedRecoverySource';runId='00000000-0000-4000-8000-000000000001';identity='fixed-second-identity';files=@(@{path='synthetic-second-evidence.json';sha256='C'*64})}
-function Read-GcuRecoverySource([string]$SourceRunId='00000000-0000-4000-8000-000000000003') {
+$script:packageSource=[pscustomobject]@{PSTypeName='Gcu.VerifiedRecoverySource';runId='11111111-1111-4111-8111-111111111111';identity='fixed-old-identity';baselinePl1=80;appliedPl1=75;files=@(@{path='synthetic-old-evidence.json';sha256='A'*64})}
+$script:secondSource=[pscustomobject]@{PSTypeName='Gcu.VerifiedRecoverySource';runId='22222222-2222-4222-8222-222222222222';identity='second-fixture-identity';baselinePl1=80;appliedPl1=75;files=@(@{path='synthetic-second-evidence.json';sha256='C'*64})}
+function Read-GcuRecoverySource([string]$SourceRunId) {
     if($SourceRunId -ceq $script:packageSource.runId){return $script:packageSource}
     if($SourceRunId -ceq $script:secondSource.runId){return $script:secondSource}
     throw 'Unknown fixed source.'
 }
 $entry=Join-Path $PSScriptRoot 'Invoke-GcuIndependentRecovery.ps1'
-function New-TestPackage {New-GcuRecoveryPackage -CheckId ([Guid]::NewGuid())}
+function New-TestPackage {New-GcuRecoveryPackage -CheckId ([Guid]::NewGuid()) -SourceRunId $script:packageSource.runId}
 function Invoke-TestPackage($Prepared,[scriptblock]$Execute){Invoke-GcuPreparedRecovery -CheckId $Prepared.checkId -ExpectedSha256 $Prepared.sha256 -Execute $Execute}
 function Change-Manifest($Prepared,[scriptblock]$Change){
     $manifest=Get-Content -LiteralPath $Prepared.path -Raw|ConvertFrom-Json -Depth 20
@@ -30,11 +30,12 @@ Check 'prepare binds inputs and runtime without consuming launch' {
     $p=New-TestPackage;$manifest=Get-Content -LiteralPath $p.path -Raw|ConvertFrom-Json
     Assert ($p.status -ceq 'prepared' -and -not $p.executed)
     Assert ($manifest.kind -ceq 'independent_recovery' -and $manifest.sourceRunId -ceq $script:packageSource.runId)
+    Assert ($manifest.schemaVersion -eq 2 -and $manifest.appliedPl1 -eq 75)
     Assert ($manifest.sourceIdentity -ceq 'fixed-old-identity' -and $manifest.files.Count -gt 15)
     Assert ($manifest.scope.maxGetStatus -eq 4 -and $manifest.scope.maxRestoreRequests -eq 1 -and $manifest.scope.applyRequests -eq 0)
     Assert ($manifest.runtime.processArchitecture -ceq 'X64')
     Assert (-not (Test-Path -LiteralPath (Join-Path (Split-Path $p.path) 'launch.once')))
-    Assert-Rejected {New-GcuRecoveryPackage -CheckId $p.checkId}
+    Assert-Rejected {New-GcuRecoveryPackage -CheckId $p.checkId -SourceRunId $script:packageSource.runId}
     Assert ((Get-FileHash -LiteralPath $p.path).Hash -ceq $p.sha256)
 }
 Check 'wrong digest rejects before execution or launch consumption' {
@@ -42,7 +43,7 @@ Check 'wrong digest rejects before execution or launch consumption' {
     Assert-Rejected {Invoke-TestPackage $p {$script:launchCalls++}}
     Assert ($script:launchCalls -eq 0 -and -not (Test-Path -LiteralPath (Join-Path (Split-Path $p.path) 'launch.once')))
 }
-foreach($mutation in @('kind','identity','runtime','files','scope','checkId','unknown_source','other_source')){
+foreach($mutation in @('kind','identity','runtime','files','scope','checkId','unknown_source','other_source','power','missing_power')){
     Check "changed manifest $mutation rejects with updated digest" {
         $p=New-TestPackage;$script:launchCalls=0
         Change-Manifest $p {param($m)
@@ -55,6 +56,8 @@ foreach($mutation in @('kind','identity','runtime','files','scope','checkId','un
                 checkId {$m.checkId=[Guid]::NewGuid().ToString('D')}
                 unknown_source {$m.sourceRunId='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'}
                 other_source {$m.sourceRunId=$script:secondSource.runId;$m.sourceIdentity=$script:secondSource.identity}
+                power {$m.appliedPl1=60}
+                missing_power {$m.PSObject.Properties.Remove('appliedPl1')}
             }
         }
         Assert-Rejected {Invoke-TestPackage $p {$script:launchCalls++}}
@@ -100,13 +103,13 @@ Check 'missing recovery package rejects before injected execution' {
     Assert-Rejected {Invoke-GcuPreparedRecovery -CheckId ([Guid]::NewGuid()) -ExpectedSha256 ('0'*64) -Execute {$script:launchCalls++}}
     Assert ($script:launchCalls -eq 0)
 }
-Check 'second preparation and execution bind the selected source instead of the default' {
+Check 'preparation and execution bind the second selected source' {
     $p=New-GcuRecoveryPackage -SourceRunId $script:secondSource.runId
     $manifest=Get-Content -LiteralPath $p.path -Raw|ConvertFrom-Json
     Assert ($manifest.sourceRunId -ceq $script:secondSource.runId)
     Assert ($manifest.files[-1].path -ceq 'synthetic-second-evidence.json')
     $r=Invoke-TestPackage $p {param($package,$source)
-        Assert ($package.sourceRunId -ceq '00000000-0000-4000-8000-000000000001')
+        Assert ($package.sourceRunId -ceq $script:secondSource.runId)
         Assert ([object]::ReferenceEquals($source,$script:secondSource))
         @{status='simulated_completed';path='isolated'}
     }
@@ -128,5 +131,20 @@ Check 'CLI rejects source selection with RunPrepared before loading any module' 
     $text=& (Join-Path $PSHOME 'pwsh.exe') -NoProfile -NonInteractive -File (Join-Path $dir 'entry.ps1') -RunPrepared ([Guid]::NewGuid()) -ExpectedSha256 ('0'*64) -SourceRunId $script:secondSource.runId 2>&1
     Assert ($LASTEXITCODE -ne 0)
     Assert (@(Get-ChildItem -LiteralPath $dir -Force).Count -eq 1)
+}
+Check 'legacy schema1 without power remains75 only' {
+    $p=New-TestPackage
+    Change-Manifest $p {param($m)$m.schemaVersion=1;$m.PSObject.Properties.Remove('appliedPl1')}
+    $r=Invoke-TestPackage $p {param($package,$source)Assert ($source.appliedPl1 -eq 75);@{status='simulated_completed';path='isolated'}}
+    Assert ($r.status -ceq 'simulated_completed')
+    $script:packageSource.appliedPl1=60
+    try {
+        $p=New-TestPackage
+        $manifest=Get-Content -LiteralPath $p.path -Raw|ConvertFrom-Json
+        Assert ($manifest.appliedPl1 -eq 60)
+        Change-Manifest $p {param($m)$m.schemaVersion=1;$m.PSObject.Properties.Remove('appliedPl1')}
+        Assert-Rejected {Invoke-TestPackage $p {throw 'never'}}
+        Assert (-not(Test-Path -LiteralPath (Join-Path (Split-Path $p.path) 'launch.once')))
+    }finally{$script:packageSource.appliedPl1=75}
 }
 Finish-Tests

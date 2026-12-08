@@ -2,7 +2,7 @@
 . (Join-Path $PSScriptRoot 'PersistentMqtt.ps1')
 . (Join-Path $PSScriptRoot 'ProtocolTestSupport.ps1')
 function Recovery-Source {
-    $source=[pscustomobject]@{runId=[Guid]'00000000-0000-4000-8000-000000000003';identity='offline-instance';baseline=@{pl1=80};applied=@{pl1=75};files=@()}
+    $source=[pscustomobject]@{runId=[Guid]'11111111-1111-4111-8111-111111111111';identity='offline-instance';baseline=@{pl1=80};applied=@{pl1=75};files=@()}
     $source.PSTypeNames.Insert(0,'Gcu.VerifiedRecoverySource');return $source
 }
 function Recovery-Current($Source) {

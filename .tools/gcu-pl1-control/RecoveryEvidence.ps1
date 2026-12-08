@@ -14,7 +14,7 @@ function New-GcuRecoveryCheck([Guid]$CheckId,$Source) {
     [void][IO.Directory]::CreateDirectory($path)
     Write-GcuEvidenceFile (Join-Path $path 'started.once') ([Text.Encoding]::UTF8.GetBytes($CheckId.ToString('D')))
     $check=[pscustomobject]@{checkId=$CheckId.ToString('D');sourceRunId=$Source.runId;path=$path;sequence=0;cancelled=$false;snapshots=[Collections.Generic.List[object]]::new()}
-    Write-GcuEvidenceFile (Join-Path $path 'source.json') ([Text.Encoding]::UTF8.GetBytes((@{checkId=$check.checkId;sourceRunId=$check.sourceRunId;files=$Source.files}|ConvertTo-Json -Depth 8)))
+    Write-GcuEvidenceFile (Join-Path $path 'source.json') ([Text.Encoding]::UTF8.GetBytes((@{schemaVersion=2;checkId=$check.checkId;sourceRunId=$check.sourceRunId;baselinePl1=$Source.baselinePl1;appliedPl1=$Source.appliedPl1;files=$Source.files}|ConvertTo-Json -Depth 8)))
     return $check
 }
 

@@ -32,13 +32,13 @@ function Get-GcuRecoveryPackageFiles($Source) {
 }
 
 function New-GcuRecoveryPackage {
-    param([Guid]$CheckId=[Guid]::NewGuid(),[string]$SourceRunId='00000000-0000-4000-8000-000000000003')
+    param([Guid]$CheckId=[Guid]::NewGuid(),[Parameter(Mandatory)][ValidateScript({$_ -ne [Guid]::Empty})][Guid]$SourceRunId)
     $source=Read-GcuRecoverySource -SourceRunId $SourceRunId
     $files=@(Get-GcuRecoveryPackageFiles $source)
     $directory=Join-Path $script:GcuRecoveryPackageRoot $CheckId.ToString('N');Assert-GcuEvidencePath $directory
     $manifest=[ordered]@{
-        schemaVersion=1;kind='independent_recovery';checkId=$CheckId.ToString('D');status='prepared';executed=$false
-        sourceRunId=$source.runId;sourceIdentity=$source.identity;createdAtUtc=[DateTimeOffset]::UtcNow.ToString('O');files=$files
+        schemaVersion=2;kind='independent_recovery';checkId=$CheckId.ToString('D');status='prepared';executed=$false
+        sourceRunId=$source.runId;sourceIdentity=$source.identity;appliedPl1=$source.appliedPl1;createdAtUtc=[DateTimeOffset]::UtcNow.ToString('O');files=$files
         runtime=@{powershellVersion=$PSVersionTable.PSVersion.ToString();framework=[Runtime.InteropServices.RuntimeInformation]::FrameworkDescription;processArchitecture=[Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString()}
         scope=(Get-GcuRecoveryScope)
     }
@@ -58,13 +58,16 @@ function Invoke-GcuPreparedRecovery {
     $bytes=[IO.File]::ReadAllBytes($path)
     if([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($bytes)) -ine $ExpectedSha256){throw 'Recovery package digest changed.'}
     $package=[Text.Encoding]::UTF8.GetString($bytes)|ConvertFrom-Json -DateKind String
-    if($package.schemaVersion -ne 1 -or $package.kind -cne 'independent_recovery' -or $package.checkId -cne $CheckId.ToString('D') -or $package.status -cne 'prepared' -or $package.executed -ne $false){throw 'Invalid recovery package.'}
+    if($package.schemaVersion -notin @(1,2) -or $package.kind -cne 'independent_recovery' -or $package.checkId -cne $CheckId.ToString('D') -or $package.status -cne 'prepared' -or $package.executed -ne $false){throw 'Invalid recovery package.'}
     if($package.runtime.powershellVersion -cne $PSVersionTable.PSVersion.ToString() -or $package.runtime.framework -cne [Runtime.InteropServices.RuntimeInformation]::FrameworkDescription -or $package.runtime.processArchitecture -cne [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString()){throw 'Recovery package runtime changed.'}
     $scope=Get-GcuRecoveryScope
     if($package.scope.PSObject.Properties.Name.Count -ne $scope.Count){throw 'Recovery scope changed.'}
     foreach($name in $scope.Keys){if($package.scope.$name -cne $scope[$name]){throw 'Recovery scope changed.'}}
     $source=Read-GcuRecoverySource -SourceRunId $package.sourceRunId
     if($package.sourceRunId -cne $source.runId -or $package.sourceIdentity -cne $source.identity){throw 'Recovery source changed.'}
+    if($package.PSObject.Properties.Name -ccontains 'appliedPl1'){
+        if($package.appliedPl1 -notin @(60,75) -or $package.appliedPl1 -ne $source.appliedPl1){throw 'Recovery source power changed.'}
+    }elseif($package.schemaVersion -ne 1 -or $source.appliedPl1 -ne 75){throw 'Recovery source power missing.'}
     $files=@(Get-GcuRecoveryPackageFiles $source)
     if($files.Count -ne $package.files.Count){throw 'Recovery input list changed.'}
     for($i=0;$i -lt $files.Count;$i++){
