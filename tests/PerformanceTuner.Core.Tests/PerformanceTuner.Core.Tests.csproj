@@ -30,6 +30,7 @@
     <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderOpenDataResultParser.cs" Link="BlenderOpenDataResultParser.cs" />
     <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/EtwSessionClockQuery.cs" Link="EtwSessionClockQuery.cs" />
     <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderOpenDataCapture.cs" Link="BlenderOpenDataCapture.cs" />
+    <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderSafetyPriority.cs" Link="BlenderSafetyPriority.cs" />
     <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderFullEnergySampler.cs" Link="BlenderFullEnergySampler.cs" />
     <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderOpenDataCaptureEntry.cs" Link="BlenderOpenDataCaptureEntry.cs" />
     <Compile Include="../../.tools/main-measurement-2026-11-20/cpu-calibration/BlenderOpenDataCaptureLog.cs" Link="BlenderOpenDataCaptureLog.cs" />
