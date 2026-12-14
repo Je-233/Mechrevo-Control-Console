@@ -6,7 +6,7 @@ using PerformanceTuner.CpuCalibration;
 
 namespace PerformanceTuner.Core.Tests;
 
-internal static class GcuLaunchFailureTests
+internal static partial class GcuLaunchFailureTests
 {
     public static IReadOnlyList<(string Name, Action Body)> Cases { get; } =
     [
@@ -23,6 +23,7 @@ internal static class GcuLaunchFailureTests
         ,(nameof(S4LaunchFailureRejectsEvidenceContradictions), () => S4LaunchFailureRejectsEvidenceContradictions().WaitAsync(TimeSpan.FromSeconds(30)).GetAwaiter().GetResult())
         ,(nameof(S4LaunchFailureRejectsReviewMutation), () => S4LaunchFailureRejectsReviewMutation().WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult())
         ,(nameof(S4LaunchFailureRejectsSwappedDocumentRoles), ControllerFixture.Case(S4LaunchFailureRejectsSwappedDocumentRoles))
+        ,.. PfCases
     ];
 
     private static async Task LaunchFailureCliRejectsIncompleteEvidence()

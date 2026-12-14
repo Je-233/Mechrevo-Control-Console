@@ -31,9 +31,9 @@ Check 'ordinary package binds history script calibration and dotnet runtime depe
     $paths=@($files.path.ForEach({$_.Replace('\','/')}))
     Assert ($paths -ccontains '.tools/gcu-pl1-control/MeasurementHistory.ps1')
     Assert ($paths -ccontains '.tools/dotnet/dotnet.exe')
-    Assert (@($paths|Where-Object {$_ -like '.build/s4/bin/*/Release/net10.0/*.runtimeconfig.json'}).Count -gt 0)
-    Assert (@($paths|Where-Object {$_ -like '.build/s4/bin/*/Release/net10.0/*.deps.json'}).Count -gt 0)
-    Assert (@($paths|Where-Object {$_ -like '.build/s4/bin/*/Release/net10.0/*.dll'}).Count -gt 0)
+    Assert (@($paths|Where-Object {$_ -like '.build/pf/bin/*/Release/net10.0/*.runtimeconfig.json'}).Count -gt 0)
+    Assert (@($paths|Where-Object {$_ -like '.build/pf/bin/*/Release/net10.0/*.deps.json'}).Count -gt 0)
+    Assert (@($paths|Where-Object {$_ -like '.build/pf/bin/*/Release/net10.0/*.dll'}).Count -gt 0)
     Assert (@($paths|Where-Object {$_ -like '.tools/dotnet/host/fxr/*/hostfxr.dll'}).Count -gt 0)
     Assert (@($paths|Where-Object {$_ -like '.tools/dotnet/shared/Microsoft.NETCore.App/*/coreclr.dll'}).Count -gt 0)
 }

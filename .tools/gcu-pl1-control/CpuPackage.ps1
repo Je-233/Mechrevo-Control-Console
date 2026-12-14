@@ -12,7 +12,7 @@ function Get-GcuMonsterScope {
         load=$true;openOfficialUi=$false;serviceMaySaveOfficialProfileAndLogs=$true;formalEligible=$false}
 }
 function Get-GcuCpuAppPackageFiles {
-    $directory=Join-Path $script:GcuEvidenceWorkspace '.build/s4/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64'
+    $directory=Join-Path $script:GcuEvidenceWorkspace '.build/pf/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64'
     Assert-GcuEvidencePath $directory
     $pending=[Collections.Generic.Stack[string]]::new();$pending.Push($directory)
     while($pending.Count){

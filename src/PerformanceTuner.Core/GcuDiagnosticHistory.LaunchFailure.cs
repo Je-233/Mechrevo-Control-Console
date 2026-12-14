@@ -14,6 +14,7 @@ public static partial class GcuDiagnosticHistory
     private const string LaunchFailureKind = "pre_control_launch_failure";
     private const string LaunchFailureRule = "g60-monster-pre-control-v1";
     private const string S4LaunchFailureRule = "s4-monster-pre-control-v1";
+    private const string PfLaunchFailureRule = "pf-monster-pre-control-v1";
     private static readonly JsonSerializerOptions LaunchFailureJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
     private static readonly string[] LaunchOriginalRoles = ["package", "launch", "completion", "exit", "launchIntent", "stderr", "stdout", "verification",
         "intent", "wrapperExit", "wrapperProcess", "wrapperStderr", "wrapperStdout"];
@@ -77,19 +78,23 @@ public static partial class GcuDiagnosticHistory
             Require(review.EnumerateObject().Select(p => p.Name).ToHashSet(StringComparer.Ordinal).SetEquals(
                 ["schemaVersion", "kind", "sourceRunId", "packageSha256", "sourceRuleVersion", "reviewedAtUtc", "evidenceDigest", "files"])
                 && Number(review, "schemaVersion") == 1 && Text(review, "kind") == LaunchFailureKind && Id(review, "sourceRunId") == id
-                && Text(review, "sourceRuleVersion") is LaunchFailureRule or S4LaunchFailureRule, "启动失败处置格式或身份不符。");
+                && Text(review, "sourceRuleVersion") is LaunchFailureRule or S4LaunchFailureRule or PfLaunchFailureRule, "启动失败处置格式或身份不符。");
             DateTimeOffset reviewed = LaunchTime(review, "reviewedAtUtc");
-            var check = await CheckLaunchFailureFiles(root, id, Text(review, "packageSha256"), review.GetProperty("files"), token).ConfigureAwait(false);
+            var check = await CheckLaunchFailureFiles(root, id, Text(review, "packageSha256"), review.GetProperty("files"), token,
+                verifyRuntimeFileSet: false).ConfigureAwait(false);
             Require(Text(review, "sourceRuleVersion") == check.SourceRuleVersion && Text(review, "evidenceDigest") == check.EvidenceDigest, "启动失败处置版本或证据已改变。");
-            var closeout = await Read(Within(root, check.Files.Single(f => f.Role == "protectionFinal").Path), token).ConfigureAwait(false);
-            Require(reviewed >= LaunchTime(closeout, "checkedAtBeijing"), "处置早于原记录收尾。");
+            bool pf = check.SourceRuleVersion == PfLaunchFailureRule;
+            // 完整角色布局和功耗已重验，直接入口只保存管理员子进程退出时间。
+            bool direct75 = pf && !check.Files.Any(f => f.Role == "stageCloseout");
+            var closeout = await Read(Within(root, check.Files.Single(f => f.Role == (direct75 ? "exit" : pf ? "stageCloseout" : "protectionFinal")).Path), token).ConfigureAwait(false);
+            Require(reviewed >= LaunchTime(closeout, direct75 ? "atUtc" : pf ? "closedAtUtc" : "checkedAtBeijing"), "处置早于原记录收尾。");
             ids.Add(id);
         }
         return ids;
     }
 
     private static async Task<GcuLaunchFailureCheck> CheckLaunchFailureFiles(string root, Guid id, string packageSha,
-        JsonElement fileList, CancellationToken token)
+        JsonElement fileList, CancellationToken token, bool verifyRuntimeFileSet = true)
     {
         Require(id != Guid.Empty, "运行编号不能为空。");
         using var sourceStream = typeof(GcuDiagnosticHistory).Assembly.GetManifestResourceStream("PerformanceTuner.Core.GcuLaunchFailureSources.json")
@@ -103,11 +108,16 @@ public static partial class GcuDiagnosticHistory
         Require(matchingRules.Length == 1, "执行源码不属于唯一已固化版本。");
         var supported = matchingRules[0];
         string sourceRule = Text(supported, "sourceRuleVersion");
-        Require(sourceRule is LaunchFailureRule or S4LaunchFailureRule, "内部支持版本不符。");
-        bool s4 = sourceRule == S4LaunchFailureRule;
-        var required = (s4 ? LaunchOriginalRoles.Take(10).Concat(new[] { "runner", "stageCloseout", "runtimeBefore", "protectionFinal", "authorization", "baselinePackage", "scopeDocument", "authorizationDocument" })
+        Require(sourceRule is LaunchFailureRule or S4LaunchFailureRule or PfLaunchFailureRule, "内部支持版本不符。");
+        bool s4 = sourceRule == S4LaunchFailureRule, pf = sourceRule == PfLaunchFailureRule;
+        var sourceRoles = supported.GetProperty("sources").EnumerateArray().Select(s => "source:" + Text(s, "inputPath")).ToArray();
+        var directRoles = LaunchOriginalRoles.Take(8).Append("baselinePackage").Concat(sourceRoles).ToHashSet(StringComparer.Ordinal);
+        bool direct75 = pf && directRoles.SetEquals(fileList.EnumerateArray().Select(f => Text(f, "role")));
+        if (pf && !direct75) await CheckTrustedPfAuditScript(root, supported, token).ConfigureAwait(false);
+        var required = direct75 ? directRoles : (s4 || pf ? LaunchOriginalRoles.Take(10).Concat(new[] { "runner", "stageCloseout", "runtimeBefore", "protectionFinal", "authorization", "baselinePackage", "scopeDocument", "authorizationDocument" })
             : LaunchOriginalRoles.Concat(new[] { "runner", "originals", "processCloseout", "runtimeBefore", "runtimeAfter", "runnerCheck", "protectedBefore", "protectionFinal", "authorization", "baselinePackage", "scopeDocument", "authorizationDocument" }))
-            .Concat(supported.GetProperty("sources").EnumerateArray().Select(s => "source:" + Text(s, "inputPath"))).ToHashSet(StringComparer.Ordinal);
+            .Concat(pf ? new[] { "originals", "runtimeAdditions", "preflight", "packages", "failureAudit", "conditions" } : [])
+            .Concat(sourceRoles).ToHashSet(StringComparer.Ordinal);
         var files = new Dictionary<string, GcuLaunchFailureFile>(StringComparer.Ordinal);
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in fileList.EnumerateArray())
@@ -160,8 +170,8 @@ public static partial class GcuDiagnosticHistory
         Require(Id(completion, "packageId") == id && Text(completion, "status") == "launch_failed"
             && completion.GetProperty("runPath").ValueKind == JsonValueKind.Null, "启动终态不是明确的控制前候选。");
         Require(JsonElement.DeepEquals(completion, await J("stdout").ConfigureAwait(false)), "启动stdout与保存终态不一致。");
-        Require((s4 ? new[] { "stderr" } : new[] { "stderr", "wrapperStderr", "wrapperStdout" }).All(r => files[r].Bytes == 0), "启动标准输出/错误存在额外内容。");
-        if (s4) Require(completion.TryGetProperty("launchError", out var error) && JsonElement.DeepEquals(error, supported.GetProperty("launchError")), "S4异常不是已固化的连接预检拒绝位置。");
+        Require((s4 || pf ? new[] { "stderr" } : new[] { "stderr", "wrapperStderr", "wrapperStdout" }).All(r => files[r].Bytes == 0), "启动标准输出/错误存在额外内容。");
+        if (s4 || pf) Require(completion.TryGetProperty("launchError", out var error) && JsonElement.DeepEquals(error, supported.GetProperty("launchError")), "异常不是已固化的连接预检拒绝形态。");
         var verify = await J("verification").ConfigureAwait(false);
         Require(Number(verify, "schemaVersion") == 1 && Text(verify, "status") == "verified" && !Flag(verify, "executed")
             && Id(verify, "packageId") == id && Text(verify, "sha256") == packageSha && Number(verify, "inputCount") == packageFiles.Count, "自动Verify未绑定原包。");
@@ -175,7 +185,25 @@ public static partial class GcuDiagnosticHistory
         Require(package.TryGetProperty("runtime", out var runtime) == baseline.TryGetProperty("runtime", out var baselineRuntime)
             && (runtime.ValueKind == JsonValueKind.Undefined || JsonElement.DeepEquals(runtime, baselineRuntime)), "输入基准运行时不符。");
 
-        if (s4)
+        if (pf)
+        {
+            if (direct75)
+            {
+                Require(control.ApplyPl1 == 75 && Text(package.GetProperty("scope"), "kind") == "cpu_gaming75_monster_probe_v1", "pf直接启动前规则仅支持75 W。");
+                var intent = await J("launchIntent").ConfigureAwait(false);
+                var exit = await J("exit").ConfigureAwait(false);
+                Require(Id(intent, "packageId") == id && Text(intent, "sha256") == packageSha && Number(exit, "exitCode") == 1, "pf直接启动意图或退出记录不符。");
+                DateTimeOffset launched = DateTimeOffset.Parse(await File.ReadAllTextAsync(Within(root, P("launch")), token).ConfigureAwait(false), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+                Require(LaunchTime(intent, "atUtc") <= launched && launched <= LaunchTime(exit, "atUtc"), "pf直接启动/退出时间顺序不符。");
+            }
+            else
+            {
+                Require(control.ApplyPl1 == 60, "pf包装启动前规则仅支持60 W。");
+                await CheckPfLaunchFailure(root, id, packageSha, baselineId, packageFiles.Count, files, supported, token, verifyRuntimeFileSet).ConfigureAwait(false);
+            }
+            await CheckPfControlCounterevidence(root, id, token).ConfigureAwait(false);
+        }
+        else if (s4)
             await CheckS4LaunchFailure(root, id, packageSha, control.ApplyPl1, baselineId, files, supported, token).ConfigureAwait(false);
         else
         {
@@ -286,6 +314,190 @@ public static partial class GcuDiagnosticHistory
         string digestText = string.Concat(ordered.Select(f => f.Path + "\n" + f.Bytes.ToString(CultureInfo.InvariantCulture) + "\n" + f.Sha256 + "\n"));
         string digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(digestText)));
         return new(true, LaunchFailureKind, id, packageSha, sourceRule, digest, ordered, "启动失败；经证据核对未进入控制流程。原失败保留，不代表硬件状态或恢复成功。");
+    }
+
+    private static async Task CheckPfLaunchFailure(string root, Guid id, string packageSha, Guid baselineId, int inputCount,
+        Dictionary<string, GcuLaunchFailureFile> files, JsonElement supported, CancellationToken token, bool verifyRuntimeFileSet)
+    {
+        string P(string role) => files[role].Path;
+        Task<JsonElement> J(string role) => Read(Within(root, P(role)), token);
+        void Bind(string role, string path) => Require(P(role) == path, "pf证据位置与运行不符：" + role);
+        const string field = ".tools/gcu-preflight-field-20261208", run = field + "/60w-foreground";
+        foreach (var pair in new[] { ("runner", "Start-Foreground.ps1"), ("intent", "run-intent.json"), ("wrapperExit", "wrapper-exit.json"),
+            ("stageCloseout", "stage60-closeout.json"), ("originals", "original-files.json") }) Bind(pair.Item1, run + "/" + pair.Item2);
+        foreach (var pair in new[] { ("runtimeBefore", "runtime-files-before.json"), ("runtimeAdditions", "runtime-additions.json"),
+            ("protectionFinal", "protection-final.json"), ("authorization", "authorization.json"), ("preflight", "preflight.json"),
+            ("packages", "packages.json"), ("failureAudit", "failure-audit.json"), ("conditions", "conditions-confirmed.json") }) Bind(pair.Item1, field + "/" + pair.Item2);
+        Bind("scopeDocument", "docs/gcu-monster-60-75-matched-fan-scope-2026-12-07.md");
+        Bind("authorizationDocument", "docs/gcu-monster-60-75-preflight-packages-2026-12-08.md");
+
+        var intent = await J("intent").ConfigureAwait(false); var elevated = await J("launchIntent").ConfigureAwait(false);
+        var exit = await J("exit").ConfigureAwait(false); var wrapperExit = await J("wrapperExit").ConfigureAwait(false);
+        Require(Id(intent, "runId") == id && Text(intent, "sha256") == packageSha && Flag(intent, "ordinaryPermission")
+            && Flag(intent, "foregroundConsole") && Flag(intent, "singleAttempt")
+            && Id(elevated, "packageId") == id && Text(elevated, "sha256") == packageSha, "pf两层启动意图不符。");
+        Require(Id(wrapperExit, "runId") == id && Flag(wrapperExit, "foregroundConsole") && Number(wrapperExit, "exitCode") == 1
+            && Number(exit, "exitCode") == 1, "pf两层退出记录不符。");
+        string template = (await File.ReadAllTextAsync(Within(root, P("runner")), token).ConfigureAwait(false))
+            .Replace(id.ToString("D"), "@@RUN_ID@@", StringComparison.Ordinal).Replace(packageSha, "@@PACKAGE_SHA@@", StringComparison.Ordinal);
+        Require(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(template))) == Text(supported.GetProperty("runnerTemplateSha256"), "60"), "pf前台包装不是已固化模板。");
+
+        var stage = await J("stageCloseout").ConfigureAwait(false);
+        Require(Id(stage, "runId") == id && Text(stage, "sha256") == packageSha && Text(stage, "status") == "launch_failed"
+            && stage.GetProperty("runPath").ValueKind == JsonValueKind.Null && Number(stage, "adminExitCode") == 1 && Number(stage, "wrapperExitCode") == 1
+            && JsonElement.DeepEquals(stage.GetProperty("launchError"), supported.GetProperty("launchError"))
+            && Number(stage, "ordinaryVerifyInputCount") == inputCount && !Flag(stage, "measurementDataAvailable")
+            && stage.GetProperty("firstDts").ValueKind == JsonValueKind.Null && stage.GetProperty("powerMeasurements").ValueKind == JsonValueKind.Null
+            && !Flag(stage, "recoveryVerified") && !Flag(stage, "currentHardwareStateVerified") && !Flag(stage, "historyAllowed") && !Flag(stage, "continue75") && Flag(stage, "groupEnded")
+            && !Flag(stage, "formalFailureDispositionRecorded") && stage.GetProperty("runningRelatedMeasurementProcesses").GetArrayLength() == 0,
+            "pf收尾终态、异常或证据边界不符。");
+        string[] absentPaths = [$".tools/gcu-pl1-control/results/{id:N}", $"outputs/cpu-gpu/{id:D}.json", $"outputs/cpu-gpu/staging/{id:N}"];
+        string[] absent = Strings(stage, "absentRunPaths");
+        Require(absent.Length == 3 && absent.ToHashSet(StringComparer.Ordinal).SetEquals(absentPaths), "pf无控制原件路径声明不符。");
+        var originals = LaunchListedFiles(root, await J("originals").ConfigureAwait(false));
+        string[] originalRoles = LaunchOriginalRoles.Take(10).Append("runner").ToArray();
+        Require(Number(stage, "originalFileCount") == 11 && originals.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(originalRoles.Select(P)), "pf十一份原件清单不完整。");
+        foreach (string role in originalRoles) LaunchMatchReference(originals[P(role)], files[role]);
+
+        DateTimeOffset launched = DateTimeOffset.Parse(await File.ReadAllTextAsync(Within(root, P("launch")), token).ConfigureAwait(false), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+        DateTimeOffset started = LaunchTime(intent, "startedAtBeijing"), finished = LaunchTime(wrapperExit, "finishedAtBeijing");
+        Require(started <= LaunchTime(elevated, "atUtc") && LaunchTime(elevated, "atUtc") <= launched && launched <= LaunchTime(exit, "atUtc")
+            && LaunchTime(exit, "atUtc") <= finished && finished <= LaunchTime(stage, "closedAtUtc")
+            && LaunchTime(stage, "startedAtBeijing") == started && LaunchTime(stage, "launchOnceUtc") == launched
+            && LaunchTime(stage, "finishedAtBeijing") == finished, "pf完整启动/退出时间链不符。");
+
+        var oldFiles = LaunchListedFiles(root, await J("runtimeBefore").ConfigureAwait(false));
+        foreach (string role in new[] { "package", "baselinePackage" })
+        {
+            Require(oldFiles.TryGetValue(P(role), out var reference), "pf开工清单缺少原包或基准。");
+            LaunchMatchReference(reference, files[role]);
+        }
+        string[] snapshotRoots = [".tools/gcu-pl1-control/packages", ".tools/gcu-pl1-control/results", ".tools/gcu-pl1-control/launch-failure-reviews",
+            ".tools/gcu-pl1-control/evidence", ".tools/blender/results", "outputs"];
+        foreach (var entry in oldFiles)
+        {
+            Require(entry.Value.GetProperty("bytes").GetInt64() >= 0 && Text(entry.Value, "sha256").Length == 64
+                && snapshotRoots.Any(r => entry.Key.StartsWith(r + "/", StringComparison.Ordinal)), "pf运行清单的长度、摘要或范围不符。");
+            Require((!entry.Key.Contains(id.ToString("N"), StringComparison.OrdinalIgnoreCase) && !entry.Key.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase))
+                || entry.Key == P("package"), "pf开工清单已存在本run控制/采集证据。");
+        }
+        var additions = LaunchListedFiles(root, await J("runtimeAdditions").ConfigureAwait(false));
+        string[] addedRoles = ["launch", "completion", "exit", "launchIntent", "stderr", "stdout", "verification"];
+        Require(additions.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(addedRoles.Select(P)) && additions.Keys.All(p => !oldFiles.ContainsKey(p)), "pf新增运行原件集合不符。");
+        foreach (string role in addedRoles)
+        {
+            LaunchMatchReference(additions[P(role)], files[role]);
+            Require(Flag(additions[P(role)], "allowed"), "pf存在未允许的新增原件。");
+        }
+        if (verifyRuntimeFileSet) CheckPfRuntimeFileSet(root, id, oldFiles, additions, snapshotRoots);
+        var protection = await J("protectionFinal").ConfigureAwait(false);
+        Require(Flag(protection, "passed") && Number(protection, "count") == oldFiles.Count && Number(protection, "unchanged") == oldFiles.Count
+            && protection.GetProperty("mismatches").GetArrayLength() == 0 && Number(stage, "protectedOldRuntimeFiles") == oldFiles.Count
+            && Flag(stage, "oldRuntimeFilesUnchanged"), "pf旧运行文件保护不符。");
+
+        var authorization = await J("authorization").ConfigureAwait(false); var conditions = await J("conditions").ConfigureAwait(false);
+        var preflight = await J("preflight").ConfigureAwait(false); var audit = await J("failureAudit").ConfigureAwait(false);
+        Require(Number(authorization, "maxAttemptsEach") == 1 && Number(authorization, "maxUac") == 2 && Flag(authorization, "noRetry")
+            && Flag(authorization, "foregroundByUser") && Flag(authorization, "serviceOwnCDriveProfileAndLogWritesAllowed")
+            && Flag(authorization, "assistantWritesOnlyWorkspace") && Flag(authorization, "noGpuOrSevenSuites"), "pf单次前台授权范围不符。");
+        Require(Text(conditions, "source") == "user_confirmation" && !Flag(conditions, "hardwareFreshStateVerified")
+            && new[] { "gamingProfile1", "officialWindowClosed", "fullFanSetting", "sameStandAndAcPower", "noObviousHighLoad", "idleAtLeast10Minutes" }.All(n => Flag(conditions, n))
+            && LaunchTime(conditions, "recordedAtUtc") == LaunchTime(authorization, "recordedAtUtc")
+            && LaunchTime(authorization, "recordedAtUtc") <= LaunchTime(preflight, "checkedAtUtc") && LaunchTime(preflight, "checkedAtUtc") <= started,
+            "pf用户条件来源或授权/预检时间不符。");
+        Require(Flag(preflight, "passed") && Flag(preflight, "ordinaryPermission") && Number(preflight, "historyExitCode") == 0
+            && Flag(preflight, "historyAllowed") && preflight.GetProperty("historyReasons").GetArrayLength() == 0 && !Flag(preflight, "hardwareStarted")
+            && Number(preflight, "runtimeFilesBeforeCount") == oldFiles.Count && Number(preflight, "runningRelatedProcesses") == 0
+            && LaunchRelativePath(root, Text(preflight, "calibration")) == ".build/pf/bin/CpuCalibration/Release/net10.0/CpuCalibration.dll", "pf预检记录不符。");
+        var packages = (await J("packages").ConfigureAwait(false)).EnumerateArray().ToDictionary(p => Text(p, "role"), StringComparer.Ordinal);
+        string[] packageRoles = ["app-baseline", "monster75-baseline", "monster60-baseline", "monster60-candidate", "monster75-candidate"];
+        Require(packages.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(packageRoles)
+            && packages.Values.Select(p => Id(p, "packageId")).Distinct().Count() == 5, "pf五包角色或编号不符。");
+        var beforePackages = preflight.GetProperty("packages").EnumerateArray().ToDictionary(p => Text(p, "role"), StringComparer.Ordinal);
+        var finalPackages = stage.GetProperty("packages").EnumerateArray().ToDictionary(p => Text(p, "role"), StringComparer.Ordinal);
+        Require(beforePackages.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(packageRoles) && finalPackages.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(packageRoles), "pf前后五包集合不符。");
+        foreach (var pair in packages)
+        {
+            var before = beforePackages[pair.Key]; var after = finalPackages[pair.Key]; Guid packageId = Id(pair.Value, "packageId");
+            Require(LaunchRelativePath(root, Text(pair.Value, "path")) == $".tools/gcu-pl1-control/packages/{packageId:N}/package.json"
+                && Number(pair.Value, "exitCode") == 0 && Number(pair.Value, "prepareCount") == 1
+                && Id(before, "packageId") == packageId && Id(after, "packageId") == packageId
+                && Text(before, "sha256") == Text(pair.Value, "sha256") && Text(after, "sha256") == Text(pair.Value, "sha256")
+                && Flag(before, "matched") && Flag(before, "unstarted") && Flag(after, "unchanged")
+                && Flag(after, "started") == (pair.Key == "monster60-candidate"), "pf五包前后身份或启动状态不符。");
+        }
+        foreach (var pair in new[] { (Name: "monster60-candidate", Role: "package", Id: id), (Name: "monster60-baseline", Role: "baselinePackage", Id: baselineId) })
+        {
+            var package = packages[pair.Name];
+            Require(Id(package, "packageId") == pair.Id && LaunchRelativePath(root, Text(package, "path")) == P(pair.Role), "pf候选或基准角色不符。");
+            LaunchMatchReference(package, files[pair.Role]);
+        }
+        var candidates = authorization.GetProperty("candidates").EnumerateArray().ToDictionary(p => Text(p, "role"), StringComparer.Ordinal);
+        Require(candidates.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(["monster60-candidate", "monster75-candidate"]), "pf授权候选集合不符。");
+        foreach (var pair in candidates) Require(JsonElement.DeepEquals(pair.Value, packages[pair.Key]), "pf授权候选未绑定原包清单。");
+        var verifications = preflight.GetProperty("verification").EnumerateArray().ToDictionary(p => Text(p, "role"), StringComparer.Ordinal);
+        Require(verifications.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(candidates.Keys) && Number(verifications["monster60-candidate"], "exitCode") == 0
+            && JsonElement.DeepEquals(verifications["monster60-candidate"].GetProperty("receipt"), await J("verification").ConfigureAwait(false)), "pf预检Verify与启动Verify不一致。");
+        Require(Flag(audit, "passed") && Number(audit, "boundInputCount") == inputCount && audit.GetProperty("inputMismatches").GetArrayLength() == 0
+            && Number(audit, "newRuntimeFiles") == additions.Count && Number(audit, "unexpectedAdditions") == 0 && !Flag(audit, "newFormalDisposition"), "pf失败收尾核验不符。");
+        var documents = LaunchListedFiles(root, audit.GetProperty("scopeAndAppendix"));
+        Require(documents.Keys.ToHashSet(StringComparer.Ordinal).SetEquals([P("scopeDocument"), P("authorizationDocument")]), "pf范围文档集合不符。");
+        foreach (string role in new[] { "scopeDocument", "authorizationDocument" }) Require(Text(documents[P(role)], "sha256") == files[role].Sha256, "pf范围文档摘要不符。");
+    }
+
+    private static async Task CheckPfControlCounterevidence(string root, Guid id, CancellationToken token)
+    {
+        // 缺少开跑前恢复目录快照，只检查当前关联反证，不推导历史零变化或硬件恢复。
+        foreach (string directory in new[] { ".tools/gcu-pl1-control/results", ".tools/gcu-pl1-control/recovery-packages", ".tools/gcu-pl1-control/recovery-checks",
+            ".tools/blender/results", "outputs/cpu-gpu", ".tools/main-measurement-2026-11-20/gpu-calibration/results" })
+        {
+            string start = Within(root, directory);
+            if (!Directory.Exists(start)) continue;
+            var pending = new Stack<string>(); pending.Push(start);
+            while (pending.TryPop(out string? current))
+                foreach (string entry in Directory.EnumerateFileSystemEntries(current))
+                {
+                    token.ThrowIfCancellationRequested();
+                    string path = Within(root, entry), relative = Path.GetRelativePath(root, path);
+                    Require(!relative.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) && !relative.Contains(id.ToString("N"), StringComparison.OrdinalIgnoreCase), "pf出现本run控制/恢复/采集路径：" + relative);
+                    if (File.GetAttributes(path).HasFlag(FileAttributes.Directory)) pending.Push(path);
+                    else if (Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string json = await File.ReadAllTextAsync(path, token).ConfigureAwait(false);
+                        Require(!json.Contains(id.ToString("D"), StringComparison.OrdinalIgnoreCase) && !json.Contains(id.ToString("N"), StringComparison.OrdinalIgnoreCase), "pf出现关联本run的控制/恢复/采集原件：" + relative);
+                    }
+                }
+        }
+    }
+
+    private static async Task CheckTrustedPfAuditScript(string root, JsonElement supported, CancellationToken token)
+    {
+        var audit = supported.GetProperty("auditScript");
+        string path = LaunchRelativePath(root, Text(audit, "path"));
+        Require(path == ".tools/gcu-preflight-field-20261208/Audit-Failed60.ps1", "pf审计脚本位置不符。");
+        string full = Within(root, path);
+        Require(new FileInfo(full).Length == audit.GetProperty("bytes").GetInt64(), "pf审计脚本长度不符。");
+        await CheckHash(full, Text(audit, "sha256"), token).ConfigureAwait(false);
+    }
+
+    private static void CheckPfRuntimeFileSet(string root, Guid id, Dictionary<string, JsonElement> oldFiles,
+        Dictionary<string, JsonElement> additions, string[] snapshotRoots)
+    {
+        var expected = oldFiles.Keys.Concat(additions.Keys).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string review = $".tools/gcu-pl1-control/launch-failure-reviews/{id:N}/review.json";
+        if (File.Exists(Within(root, review))) expected.Add(review);
+        var actual = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string snapshotRoot in snapshotRoots)
+        {
+            string full = Within(root, snapshotRoot);
+            if (!Directory.Exists(full)) continue;
+            foreach (string file in Directory.EnumerateFiles(full, "*", SearchOption.AllDirectories))
+            {
+                string relative = Path.GetRelativePath(root, file).Replace('\\', '/');
+                actual.Add(LaunchRelativePath(root, relative));
+            }
+        }
+        Require(actual.SetEquals(expected), "pf运行目录存在未列明文件。");
     }
 
     private static async Task CheckS4LaunchFailure(string root, Guid id, string packageSha, int power, Guid baselineId,
