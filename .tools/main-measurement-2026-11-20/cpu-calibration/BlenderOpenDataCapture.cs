@@ -113,6 +113,8 @@ internal sealed class BlenderOpenDataSuiteTrace
     public EmiCpuEnergyReading? EmiStart { get; set; }
     public EmiCpuEnergyReading? EmiEnd { get; set; }
     public double? AveragePackagePowerW { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CpuFullEnergyTrace? FullEnergy { get; set; }
     public string? EmiStartError { get; set; }
     public string? EmiEndError { get; set; }
     public string StandardOutputPath { get; set; } = "";
@@ -173,7 +175,7 @@ internal sealed class BlenderOpenDataCaptureTrace
     public List<string> Errors { get; } = [];
 }
 
-internal enum BlenderCaptureMode { Reference, SingleSuiteDiagnostic, SingleSuiteTelemetryCheck, MonsterRepeatDiagnostic, Gaming75, Gaming75MonsterProbe, Gaming60MonsterProbe }
+internal enum BlenderCaptureMode { Reference, SingleSuiteDiagnostic, SingleSuiteTelemetryCheck, MonsterRepeatDiagnostic, Gaming75, Gaming75MonsterProbe, Gaming60MonsterProbe, GcuFull }
 
 internal static class BlenderOpenDataCapture
 {
@@ -203,7 +205,7 @@ internal static class BlenderOpenDataCapture
         IBlenderBenchmarkProcess process, IBlenderOpenDataRuntime runtime, string confirmedProfile,
         string resultDirectory, CancellationToken token, BlenderCaptureMode mode, BlenderRenderCapture? renderCapture = null)
     {
-        trace.ThermalPolicy = mode is BlenderCaptureMode.Gaming75 or BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe ? Gaming75ThermalPolicy : LegacyThermalPolicy;
+        trace.ThermalPolicy = mode is BlenderCaptureMode.Gaming75 or BlenderCaptureMode.GcuFull or BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe ? Gaming75ThermalPolicy : LegacyThermalPolicy;
         if (mode is BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe)
             trace.MonsterProbe ??= new() { Kind = mode == BlenderCaptureMode.Gaming60MonsterProbe ? GcuMonsterProbeManifest.Kind60 : GcuMonsterProbeManifest.Kind };
         trace.StartedUtc = time.GetUtcNow();
@@ -259,7 +261,7 @@ internal static class BlenderOpenDataCapture
     {
         ArgumentNullException.ThrowIfNull(trace);
         trace.Cleanup ??= new();
-        trace.ThermalPolicy = mode is BlenderCaptureMode.Gaming75 or BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe ? Gaming75ThermalPolicy : LegacyThermalPolicy;
+        trace.ThermalPolicy = mode is BlenderCaptureMode.Gaming75 or BlenderCaptureMode.GcuFull or BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe ? Gaming75ThermalPolicy : LegacyThermalPolicy;
         trace.StartedUtc = time.GetUtcNow();
         trace.TimestampFrequency = time.TimestampFrequency;
         trace.TimestampSource = ReferenceEquals(time, TimeProvider.System)
@@ -362,6 +364,16 @@ internal static class BlenderOpenDataCapture
                     StartedUtc = time.GetUtcNow(),
                     StartedTimestamp = time.GetTimestamp()
                 };
+                if (mode == BlenderCaptureMode.GcuFull)
+                {
+                    suite.FullEnergy = new()
+                    {
+                        RunId = trace.StageContext?.RunId ?? trace.TelemetryCheckRunId ?? Guid.Empty,
+                        CaptureId = trace.CaptureId ?? Guid.Empty, Phase = suite.Phase, Index = suite.Index,
+                        SourceId = "emi-v2/RAPL_Package0_PKG", TimestampFrequency = time.TimestampFrequency,
+                        TargetIntervalMilliseconds = 250
+                    };
+                }
                 trace.Suites.Add(suite);
                 if (!await RunSuiteAsync(trace, suite, time, onAc, temperatureReader, power,
                         process, runtime, cacheRoot, results, scenes, suiteNumber == 0, token, wait, getOsThreadId, renderCapture, probe).ConfigureAwait(false))
@@ -609,12 +621,14 @@ internal static class BlenderOpenDataCapture
         bool emiWindowStarted = false;
         bool terminationAttempted = false;
         string? failure = null;
+        using var fullEnergySampler = suite.FullEnergy is { } energy ? new BlenderFullEnergySampler(power, time, energy) : null;
         try
         {
             token.ThrowIfCancellationRequested();
             suite.SafetyWorkerOsThreadId = getOsThreadId();
             EmiCpuEnergyReading? startReading;
-            var begin = probe is null ? power.BeginWindow(out startReading) : probe.BeginWindow(out startReading);
+            var begin = fullEnergySampler is not null ? fullEnergySampler.BeginWindow(out startReading)
+                : probe is null ? power.BeginWindow(out startReading) : probe.BeginWindow(out startReading);
             if (begin.Status != ControlStatus.Success)
             {
                 suite.EmiStartError = begin.Reason ?? "EMI window did not start.";
@@ -640,10 +654,11 @@ internal static class BlenderOpenDataCapture
                 suite.RenderPipeStartAttempted = true;
                 renderPipe = renderCapture.StartSuite(power, trace.BenchmarkScenes!, suite.RenderWindows, token,
                     (trace.StageContext?.RunId ?? trace.TelemetryCheckRunId) is Guid run && trace.CaptureId is Guid capture
-                        ? (run, capture, suite.Phase, suite.Index) : null, probe);
+                        ? (run, capture, suite.Phase, suite.Index) : null, probe, fullEnergySampler);
                 suite.RenderPipeName = renderPipe.Name;
                 arguments.AddRange(["--benchmark-script", renderCapture.Trace.Script.EntryPoint]);
             }
+            fullEnergySampler?.Start(token);
             probe?.StartEnergySampling();
             probe?.LoadStarting();
             suite.Cleanup!.StartAttempted = true;
@@ -784,6 +799,17 @@ internal static class BlenderOpenDataCapture
         finally
         {
             probe?.JoinEnergySampling();
+            if (fullEnergySampler is not null)
+            {
+                try { fullEnergySampler.StopAndDrain(); }
+                catch (Exception error)
+                {
+                    suite.FullEnergy!.Issue = "sampler_join_failed: " + error;
+                    suite.Status = "incomplete";
+                    suite.Error = suite.FullEnergy.Issue;
+                    trace.Errors.Add(suite.FullEnergy.Issue);
+                }
+            }
             renderPipe?.Dispose();
             if (renderPipe is not null) suite.RenderPipeClosed = true;
             if (renderPipe?.Error is { } renderError && failure is null)
@@ -797,7 +823,8 @@ internal static class BlenderOpenDataCapture
                 try
                 {
                     EmiCpuEnergyReading? endReading;
-                    var end = probe is null ? power.EndWindow(out endReading) : probe.EndWindow(out endReading);
+                    var end = fullEnergySampler is not null ? fullEnergySampler.EndWindow(out endReading)
+                        : probe is null ? power.EndWindow(out endReading) : probe.EndWindow(out endReading);
                     suite.EmiEnd = endReading;
                     if (end.Status == ControlStatus.Success && end.Value is not null)
                         suite.AveragePackagePowerW = end.Value.AveragePowerW;

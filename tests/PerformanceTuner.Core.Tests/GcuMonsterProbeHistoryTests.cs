@@ -27,10 +27,10 @@ internal static class GcuMonsterProbeHistoryTests
         (nameof(Monster60HistoryChecksServiceOnlyWaitPower), ControllerFixture.Case(Monster60HistoryChecksServiceOnlyWaitPower))
     ];
 
-    internal static Files Probe(int power = 75, bool recoveryUnconfirmed = false)
+    internal static Files Probe(int power = 75, bool recoveryUnconfirmed = false, string? root = null)
     {
         string kind = power == 60 ? Kind60 : Kind;
-        var f = new Files(Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build/s2-build/fixtures/probe-history", Guid.NewGuid().ToString("N")));
+        var f = new Files(root ?? Path.Combine(JsonStore.AllowedWorkspaceRoot, ".build/s2-build/fixtures/probe-history", Guid.NewGuid().ToString("N")));
         f.Package(2); f.Complete(cpu: true, recoveryUnconfirmed: recoveryUnconfirmed);
         if (power == 60)
         {

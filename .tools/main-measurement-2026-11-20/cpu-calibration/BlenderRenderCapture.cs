@@ -57,12 +57,13 @@ internal sealed class BlenderRenderCapture(BlenderRenderAssets assets, BlenderRa
     }
     public BlenderRenderPipe StartSuite(EmiCpuPowerReader power, IReadOnlyList<BlenderSceneIdentity> scenes,
         List<BlenderRenderWindow> windows, CancellationToken token, (Guid RunId, Guid CaptureId, string Phase, int Index)? identity,
-        BlenderMonsterProbe? probe = null)
+        BlenderMonsterProbe? probe = null, BlenderFullEnergySampler? fullEnergySampler = null)
         => new(probe is null ? scenes : [scenes.Single(scene => assets.SceneLabels[scene.CacheKey] == "monster")], windows, time, start =>
         {
             // Keep the first counter sweep before the call, and the second sweep after it.
             BlenderRawCounterSnapshot? first = start ? counters.ReadSnapshot() : null;
-            var energy = probe is null ? power.ReadSnapshot() : probe.ReadRenderSnapshot();
+            var energy = probe is not null ? probe.ReadRenderSnapshot()
+                : fullEnergySampler is not null ? fullEnergySampler.ReadSnapshot() : power.ReadSnapshot();
             var raw = first ?? counters.ReadSnapshot();
             return new(energy.Status == ControlStatus.Success ? energy.Value : null, energy.Reason, raw);
         }, token, identity, assets.SceneLabels, probe is null ? null : probe.BeginReceived);

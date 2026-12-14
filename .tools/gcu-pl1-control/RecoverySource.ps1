@@ -77,13 +77,19 @@ function ConvertTo-GcuVerifiedRecoverySource {
     }
     $oldPackage=Read-SourceJson "$package/package.json"
     $version=$oldPackage.schemaVersion;$scope=$oldPackage.scope;$power=$scope.applyPl1
-    if($version -notin @(1,2,3) -or $power -notin @(60,75) -or ($version -lt 3 -and $power -ne 75) -or
+    if($version -notin @(1,2,3,4) -or $power -notin @(60,75) -or ($version -lt 3 -and $power -ne 75) -or
         $scope.operatingMode -ne 1 -or $scope.profileIndex -ne 0 -or $scope.restorePl1 -ne 80 -or
         $scope.formalEligible -isnot [bool] -or $scope.formalEligible -or $oldPackage.status -cne 'prepared' -or
         $oldPackage.executed -isnot [bool] -or $oldPackage.executed -or
         ($version -eq 1 -and $scope.load -ne $false) -or ($version -ge 2 -and ($scope.load -ne $true -or $oldPackage.inputKind -cne 'field_diagnostic')) -or
         ($version -eq 2 -and $scope.kind -cne 'cpu_gaming75_4w3s') -or
         ($version -eq 3 -and $scope.kind -cne "cpu_gaming${power}_monster_probe_v1")){throw 'recovery_source:package_scope'}
+    if($version -eq 4){
+        $expected=@{kind="cpu_gaming${power}_4w3s_v1";operatingMode=1;profileIndex=0;applyPl1=[int]$power;restorePl1=80;warmups=4;scoring=3;
+            scenes=@('monster','junkshop','classroom');energyIntervalMilliseconds=250;load=$true;openOfficialUi=$false;
+            serviceMaySaveOfficialProfileAndLogs=$true;formalEligible=$false}
+        if(-not(Test-SourceValue $scope $expected)){throw 'recovery_source:package_scope'}
+    }
     $capture=$null;$cpu=$null
     if($version -ge 2){
         $request=Read-SourceJson "$result/cpu-request.json";$captureId=[Guid]::Empty
@@ -165,9 +171,10 @@ function ConvertTo-GcuVerifiedRecoverySource {
     $worker=Read-SourceJson "$result/cpu-worker-result.json"
     $workerStarted=Read-SourceJson "$result/cpu-worker-started.once"
     foreach($value in @($diagnostic,$request,$worker,$workerStarted)){
-        $expectedVersion=if($version -eq 3 -and -not [object]::ReferenceEquals($value,$workerStarted)){2}else{1}
+        $expectedVersion=if([object]::ReferenceEquals($value,$workerStarted)){1}elseif($version -eq 4){3}elseif($version -eq 3){2}else{1}
         if($value.schemaVersion -ne $expectedVersion -or $value.runId -cne $run -or $value.captureId -cne $capture){throw 'recovery_source:cpu_identity'}
         if($expectedVersion -eq 2 -and $value.diagnosticKind -cne $scope.kind){throw 'recovery_source:cpu_identity'}
+        if($expectedVersion -eq 3 -and $value.measurementKind -cne $scope.kind){throw 'recovery_source:cpu_identity'}
     }
     foreach($value in @($diagnostic,$request,$worker)){
         if($value.inputKind -cne 'field_diagnostic' -or $value.packageSha256 -cne $packageHash){throw 'recovery_source:cpu_identity'}
@@ -207,6 +214,9 @@ function ConvertTo-GcuVerifiedRecoverySource {
         }
         if($trace.monsterProbe.energySamplingStarted -and (-not $trace.monsterProbe.energySamplingJoined -or -not $trace.monsterProbe.energyReaderReleased)){throw 'recovery_source:worker_cleanup'}
     }
+    if($version -eq 4 -and ($context.measurementKind -cne $scope.kind -or $context.workloadId -cne "blender-cpu-5.2.0-full-${power}w-4w3s-v1" -or
+        $context.scoreClock -ne $true -or $context.formalEligible -ne $false -or $context.controlVerified -ne $false -or
+        $null -ne $context.actualAverageClockMHz -or $null -ne $trace.monsterProbe)){throw 'recovery_source:manifest_applied'}
     $cleanup=$trace.cleanup
     if($cleanup.captureReturned -isnot [bool] -or -not $cleanup.captureReturned){throw 'recovery_source:worker_cleanup'}
     foreach($flag in @('nativeLibraryLoadAttempted','temperatureOpenAttempted','emiOpenAttempted','countersOpenAttempted')){

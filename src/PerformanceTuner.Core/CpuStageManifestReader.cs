@@ -9,12 +9,17 @@ public sealed record CpuStageManifestRead(Guid RunId, Guid? CaptureId, Operating
 
 public static class CpuStageManifestReader
 {
+    public static CpuStageManifestRead ReadFull(JsonElement manifest, string manifestPath, GcuFullCpuKind kind)
+        => ReadCore(manifest, manifestPath, GcuFullCpuContract.ForPower(kind switch
+        { GcuFullCpuKind.Gaming60 => 60, GcuFullCpuKind.Gaming75 => 75, _ => throw new JsonException("Unknown full CPU kind.") }));
     public const string WorkloadId = "blender-cpu-5.2.0-three-scenes-4w3s-v1";
     public const string ScoreClockWorkloadId = "blender-cpu-5.2.0-three-scenes-4w3s-score-clock-v1";
     private static readonly string[] SceneNames = ["monster", "junkshop", "classroom"];
     private static readonly JsonSerializerOptions Options = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
-    public static CpuStageManifestRead Read(JsonElement manifest, string manifestPath)
+    public static CpuStageManifestRead Read(JsonElement manifest, string manifestPath) => ReadCore(manifest, manifestPath, null);
+
+    private static CpuStageManifestRead ReadCore(JsonElement manifest, string manifestPath, GcuFullCpuIdentity? full)
     {
         if (manifest.GetProperty("schemaVersion").GetInt32() != 1) throw new JsonException("Unknown manifest schemaVersion.");
         var trace = manifest.GetProperty("captureTrace");
@@ -37,13 +42,16 @@ public static class CpuStageManifestReader
         if (stage is not ("scan" or "candidateRetest" or "combinedValidation")) throw new JsonException("Unknown CPU stage phase.");
         int index = identity.GetProperty("measurementIndex").GetInt32();
         bool scoreClock = identity.TryGetProperty("scoreClock", out var clock) && clock.GetBoolean();
-        string workload = scoreClock ? ScoreClockWorkloadId : WorkloadId;
+        string workload = full?.Workload ?? (scoreClock ? ScoreClockWorkloadId : WorkloadId);
         var source = Optional<CpuDiagnosticSource>(identity, "diagnosticSource");
         if (source is not null && (source.Kind != "gcu_service_diagnostic" || source.RunId != runId
             || string.IsNullOrWhiteSpace(source.EvidenceRelativePath) || Path.IsPathRooted(source.EvidenceRelativePath)
             || source.EvidenceSha256 is not { Length: 64 } || !source.EvidenceSha256.All(Uri.IsHexDigit) || settings is not null))
             throw new JsonException("Invalid or conflicting GCU diagnostic source.");
         bool control = source is null && mode == OperatingMode.Gaming && power == 75 && settings is { Verified: true };
+        if (full is not null && (Text(identity, "measurementKind") != full.KindName || power != full.Power || mode != OperatingMode.Gaming
+            || stage != "scan" || index != 1 || !scoreClock || source is null || trace.TryGetProperty("monsterProbe", out var probe) && probe.ValueKind != JsonValueKind.Null))
+            throw new JsonException("Full CPU manifest identity conflicts with its measurement kind.");
         if (runId == Guid.Empty || index <= 0 || Text(identity, "workloadId") != workload
             || Text(identity, "profileLabel") != profile || Text(trace, "confirmedProfile") != profile
             || identity.GetProperty("controlVerified").GetBoolean() != control || identity.GetProperty("formalEligible").GetBoolean()
@@ -94,6 +102,26 @@ public static class CpuStageManifestReader
                     _ = window.GetProperty("error").GetString();
                     _ = NullableNumber(window.GetProperty("averagePackagePowerW"));
                 }
+            CpuFullEnergyTrace? energy = null;
+            string? energyIssue = null;
+            bool hasEnergy = suite.TryGetProperty("fullEnergy", out var savedEnergy)
+                && savedEnergy.ValueKind != JsonValueKind.Null && full is not null;
+            if (hasEnergy)
+            {
+                try
+                {
+                    energy = savedEnergy.Deserialize<CpuFullEnergyTrace>(Options);
+                    if (energy is null || energy.SchemaVersion != 1 || energy.RunId != runId || energy.CaptureId != capture
+                        || energy.Phase != phase || energy.Index != roundIndex || energy.SourceId != "emi-v2/RAPL_Package0_PKG"
+                        || energy.TimestampFrequency != OptionalNumber(suite, "timestampFrequency")
+                        || energy.TimestampFrequency != OptionalNumber(trace, "timestampFrequency")
+                        || energy.TargetIntervalMilliseconds != 250 || energy.SamplingJoined != true
+                        || energy.SamplingStartedTimestamp is not >= 0 || energy.SamplingStoppedTimestamp < energy.SamplingStartedTimestamp
+                        || energy.SamplingStoppedTimestamp is null || energy.Issue is not null)
+                        energyIssue = "invalid_energy_stream";
+                }
+                catch (JsonException) { energyIssue = "malformed_energy_stream"; }
+            }
             foreach (var scene in suite.GetProperty("scenes").EnumerateArray())
             {
                 string name = Text(scene, "scene");
@@ -139,9 +167,43 @@ public static class CpuStageManifestReader
                         && clockEvidence.CalculateAverageClockMHz(timing) is not null;
                     if (!matching) clockEvidence = null;
                 }
+                CpuScoreEnergyEvidence? scoreEnergy = null;
+                if (hasEnergy && timing?.Call is { } scoreCall && timing.Interval is { } scoreWindow)
+                {
+                    var renderCall = window.ValueKind == JsonValueKind.Object ? Optional<BlenderScoreCall>(window, "call") : null;
+                    bool matching = scoreClock && roundStatus == "complete" && score.HasValue && scoreCall == renderCall
+                        && scoreCall.RunId == runId && scoreCall.CaptureId == capture && scoreCall.Phase == phase
+                        && scoreCall.Index == roundIndex && scoreCall.ProcessId > 0
+                        && scoreCall.ProcessId == OptionalNumber(window, "processId")
+                        && scoreCall.Pipe == OptionalText(suite, "renderPipeName") && !string.IsNullOrWhiteSpace(scoreCall.Pipe)
+                        && scoreCall.SceneChecksum == OptionalText(scene, "sceneChecksum") && !string.IsNullOrWhiteSpace(scoreCall.SceneChecksum)
+                        && windows.Count(w => OptionalText(w, "scene") == name) == 1
+                        && OptionalText(window, "status") == "complete" && window.TryGetProperty("renderSucceeded", out var succeeded)
+                        && succeeded.ValueKind == JsonValueKind.True && OptionalText(trace, "timestampSource") == "TimeProvider.System (Stopwatch)"
+                        && OptionalText(suite, "blenderSha256") == "69AD118ABC38D540682FDE0BCB2C86FD650CA360EE538E597745C005F5869084"
+                        && scoreWindow.QpcFrequency == 10_000_000 && scoreWindow.StartQpc > 0 && scoreWindow.StartQpc < scoreWindow.EndQpc
+                        && OptionalNumber(trace, "timestampFrequency") == scoreWindow.QpcFrequency
+                        && OptionalNumber(suite, "timestampFrequency") == scoreWindow.QpcFrequency
+                        && OptionalNumber(window, "timestampFrequency") == scoreWindow.QpcFrequency
+                        && OptionalNumber(window, "startedTimestamp") <= scoreWindow.StartQpc
+                        && OptionalNumber(window, "endedTimestamp") >= scoreWindow.EndQpc
+                        && double.IsFinite(scoreWindow.StartSeconds) && double.IsFinite(scoreWindow.EndSeconds)
+                        && scoreWindow.StartSeconds == (double)scoreWindow.StartQpc / scoreWindow.QpcFrequency
+                        && scoreWindow.EndSeconds == (double)scoreWindow.EndQpc / scoreWindow.QpcFrequency
+                        && OptionalNumber(scene, "timeForSamples") is > 0 and var seconds
+                        && Math.Abs(seconds - (scoreWindow.EndSeconds - scoreWindow.StartSeconds)) <= 0.0000005
+                        && OptionalNumber(scene, "numberOfSamples") is > 0 and var samples
+                        && Math.Abs(score.Value - 60 * samples / seconds) <= 0.000001;
+                    if (!matching || energyIssue is not null)
+                        scoreEnergy = new(scoreCall, scoreWindow, "invalid", energyIssue ?? "energy_score_identity_mismatch", 0, 0,
+                            null, null, null, null, null, null, null, null);
+                    else scoreEnergy = CpuScoreEnergyProjection.Calculate(energy!, scoreCall, timing, null, null);
+                }
                 scenes.Add(new(name, score, OptionalNumber(window, "averagePackagePowerW"), OptionalText(window, "status"))
-                    { ScoreTiming = timing, ClockEvidence = clockEvidence });
+                    { ScoreTiming = timing, ClockEvidence = clockEvidence, ScoreEnergy = scoreEnergy });
             }
+            if (full is not null && !suite.GetProperty("scenes").EnumerateArray().Select(s => Text(s, "scene")).SequenceEqual(SceneNames))
+                allComplete = false;
             foreach (var window in windows)
             {
                 string? name = OptionalText(window, "scene");

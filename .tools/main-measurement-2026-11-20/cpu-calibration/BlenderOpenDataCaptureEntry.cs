@@ -62,6 +62,27 @@ internal static class BlenderOpenDataCaptureEntry
 
     internal static string ResultDirectoryName(Guid id) => $"blender-cpu-reference-{id:N}";
 
+    internal static int RunGcuFullDiagnostic(Guid runId, Guid captureId, GcuDiagnosticSource source, GcuFullCpuKind kind,
+        Action<BlenderOpenDataCaptureTrace,string?>? completed, CancellationToken stop)
+    {
+        string calibration = Path.Combine(JsonStore.AllowedWorkspaceRoot, CalibrationRelativePath);
+        return RunGcuFullDiagnostic(runId, captureId, source, kind, completed, stop, calibration,
+            (trace, _, path, token, mode) => CollectCoreAsync(trace, calibration, path, trace.ConfirmedProfile!, token, mode));
+    }
+
+    internal static int RunGcuFullDiagnostic(Guid runId, Guid captureId, GcuDiagnosticSource source, GcuFullCpuKind kind,
+        Action<BlenderOpenDataCaptureTrace,string?>? completed, CancellationToken stop, string calibrationDirectory,
+        Func<BlenderOpenDataCaptureTrace, string, string, CancellationToken, BlenderCaptureMode, Task> capture)
+    {
+        var identity = GcuFullCpuContract.ForPower(kind switch
+        { GcuFullCpuKind.Gaming60 => 60, GcuFullCpuKind.Gaming75 => 75, _ => throw new ArgumentOutOfRangeException(nameof(kind)) });
+        var stage = new BlenderCpuStageContext(runId, OperatingMode.Gaming, identity.Power, BlenderCpuStagePhase.Scan, 1)
+            { DiagnosticSource = source, ScoreClock = true, FullIdentity = identity };
+        return RunValidated(calibrationDirectory, stage.ProfileLabel,
+            (trace, root, path, token) => capture(trace, root, path, token, BlenderCaptureMode.GcuFull),
+            () => captureId, BlenderPaths.IsLink, stage, externalStop: stop, completed: completed, mode: BlenderCaptureMode.GcuFull);
+    }
+
     internal static int RunGcuMonsterProbe(Guid runId, Guid captureId, GcuDiagnosticSource source,
         Action<BlenderOpenDataCaptureTrace,string?> completed, CancellationToken stop, GcuMonsterProbeKind kind = GcuMonsterProbeKind.Gaming75)
     {
@@ -156,7 +177,7 @@ internal static class BlenderOpenDataCaptureEntry
         {
             Cleanup = new(),
             ConfirmedProfile = profile, StageContext = stageContext, TelemetryCheckRunId = telemetryCheckRunId,
-            ThermalPolicy = mode is BlenderCaptureMode.Gaming75 or BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe
+            ThermalPolicy = mode is BlenderCaptureMode.Gaming75 or BlenderCaptureMode.GcuFull or BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe
                 ? BlenderOpenDataCapture.Gaming75ThermalPolicy : BlenderOpenDataCapture.LegacyThermalPolicy,
             MonsterProbe = mode is BlenderCaptureMode.Gaming75MonsterProbe or BlenderCaptureMode.Gaming60MonsterProbe
                 ? new() { Kind = mode == BlenderCaptureMode.Gaming60MonsterProbe ? GcuMonsterProbeManifest.Kind60 : GcuMonsterProbeManifest.Kind } : null
@@ -212,7 +233,7 @@ internal static class BlenderOpenDataCaptureEntry
             try
             {
                 capture(trace, workspaceRoot, resultDirectory, cancellation.Token).GetAwaiter().GetResult();
-                if (mode == BlenderCaptureMode.Gaming75 && trace.Status == "capture_completed" && !cancellation.IsCancellationRequested)
+                if (mode is (BlenderCaptureMode.Gaming75 or BlenderCaptureMode.GcuFull) && trace.Status == "capture_completed" && !cancellation.IsCancellationRequested)
                     BlenderOpenDataCapture.CheckGaming75ScoreTimings(trace);
             }
             catch (Exception error)
