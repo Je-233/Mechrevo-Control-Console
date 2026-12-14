@@ -23,6 +23,18 @@ __pycache__/
 
 # Most of .tools is installed software, generated fixtures or run evidence.
 /.tools/**
+!/.tools/cpu-wait-analysis/
+!/.tools/cpu-wait-analysis/analyze.py
+!/.tools/cpu-wait-analysis/test_analyze.py
+!/.tools/cpu-wait-analysis/compare_scheduling.py
+!/.tools/cpu-wait-analysis/test_compare_scheduling.py
+!/.tools/cpu-wait-analysis/README.md
+!/.tools/cpu-wait-diagnostic/
+!/.tools/cpu-wait-diagnostic/*.py
+!/.tools/cpu-wait-diagnostic/Wait60.wprp
+!/.tools/cpu-wait-diagnostic/Start-Recorder.ps1
+!/.tools/cpu-wait-diagnostic/Start-PriorityRecorder.ps1
+!/.tools/cpu-wait-diagnostic/README.md
 !/.tools/build-environment/
 !/.tools/build-environment/NuGet.Offline.Config
 
