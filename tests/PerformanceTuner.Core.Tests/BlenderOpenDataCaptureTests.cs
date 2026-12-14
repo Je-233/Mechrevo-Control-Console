@@ -11,10 +11,17 @@ namespace PerformanceTuner.Core.Tests;
 
 internal enum GamingScoreFault { None, MissingMarker, MissingCounterRead, PreviousRoundTiming, LateCounterRead }
 
-internal static class BlenderOpenDataCaptureTests
+internal static partial class BlenderOpenDataCaptureTests
 {
     public static IReadOnlyList<(string Name, Action Body)> Cases { get; } =
     [
+        (nameof(BlenderPriorityScopesFullGaming), () => BlenderPriorityScopesFullGaming().GetAwaiter().GetResult()),
+        (nameof(BlenderPriorityEntryKeepsIdentityOnCancel), BlenderPriorityEntryKeepsIdentityOnCancel),
+#if !GCU_PRIORITY_CONTROL
+        (nameof(BlenderPriorityRestoresOnCancelAndError), () => BlenderPriorityRestoresOnCancelAndError().GetAwaiter().GetResult()),
+        (nameof(BlenderPriorityKeepsSafetyLimits), () => BlenderPriorityKeepsSafetyLimits().GetAwaiter().GetResult()),
+        (nameof(BlenderPriorityReportsChangeFailures), () => BlenderPriorityReportsChangeFailures().GetAwaiter().GetResult()),
+#endif
         (nameof(BlenderGaming75ContinuesRecordedWarmupPrefix), () => BlenderGaming75ContinuesRecordedWarmupPrefix().GetAwaiter().GetResult()),
         (nameof(BlenderGaming75KeepsStartingTemperatureBoundary), () => BlenderGaming75KeepsStartingTemperatureBoundary().GetAwaiter().GetResult()),
         (nameof(BlenderGaming75StopsAt95InAllThreeChecks), () => BlenderGaming75StopsAt95InAllThreeChecks().GetAwaiter().GetResult()),

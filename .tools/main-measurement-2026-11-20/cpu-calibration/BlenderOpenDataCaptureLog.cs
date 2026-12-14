@@ -242,6 +242,9 @@ internal static class BlenderOpenDataCaptureLog
                 $"DTS 平均温度={suite.MeanTemperatureCelsius?.ToString("F2", CultureInfo.InvariantCulture) ?? "未记录"}°C; " +
                 $"最高温度={suite.MaximumTemperatureCelsius?.ToString(CultureInfo.InvariantCulture) ?? "未记录"}°C; " +
                 $"安全线程 OS TID={suite.SafetyWorkerOsThreadId?.ToString(CultureInfo.InvariantCulture) ?? "未记录"}");
+            if (suite.SafetyPriority is { } priority)
+                text.AppendLine($"温控线程优先级 原值={priority.Original} 请求={priority.Requested} " +
+                    $"设置后={priority.Applied} 恢复后={priority.Restored} 设置错误={priority.ApplyError} 恢复错误={priority.RestoreError}");
             if (suite.ThermalStop is { } stop)
             {
                 string kind = stop.Kind switch { "starting" => "起温超过门槛", "instant" => "即时温度触线", "sustained" => "持续高温触线", _ => stop.Kind };

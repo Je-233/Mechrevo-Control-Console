@@ -75,6 +75,8 @@ internal sealed class BlenderOpenDataSuiteTrace
     public string? RenderPipeName { get; set; }
     public string Phase { get; set; } = "warmup";
     public uint? SafetyWorkerOsThreadId { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public BlenderSafetyPriority? SafetyPriority { get; set; }
     public int Index { get; set; }
     public string Status { get; set; } = "incomplete";
     public DateTimeOffset StartedUtc { get; set; }
@@ -366,6 +368,8 @@ internal static class BlenderOpenDataCapture
                 };
                 if (mode == BlenderCaptureMode.GcuFull)
                 {
+                    if (BlenderSafetyPriority.AppliesTo(trace.StageContext))
+                        suite.SafetyPriority = new();
                     suite.FullEnergy = new()
                     {
                         RunId = trace.StageContext?.RunId ?? trace.TelemetryCheckRunId ?? Guid.Empty,
@@ -670,44 +674,54 @@ internal static class BlenderOpenDataCapture
 
             long cadenceStarted = time.GetTimestamp();
             long nextTick = 1;
-            // A post-launch observation closes the gap between the pre-load gate and process creation.
-            var postLaunchTiming = new BlenderSafetyCheckTiming();
-            suite.SafetyCheckTimings.Add(postLaunchTiming);
-            CheckSuiteSafety(trace, suite, time, onAc, temperatureReader, ref previousTemperatureRead,
-                ref highSince, false, token, postLaunchTiming);
-            while (true)
+            try
             {
-                var timing = new BlenderSafetyCheckTiming();
-                suite.SafetyCheckTimings.Add(timing);
-                timing.WaitStartedTimestamp = time.GetTimestamp();
-                token.ThrowIfCancellationRequested();
-                TimeSpan remaining = TemperatureCheckInterval * nextTick
-                    - time.GetElapsedTime(cadenceStarted, timing.WaitStartedTimestamp.Value);
-                if (remaining > TimeSpan.Zero)
-                {
-                    int milliseconds = (int)Math.Ceiling(remaining.TotalMilliseconds);
-                    timing.WaitRequestMilliseconds = milliseconds;
-                    timing.WaitCallStartedTimestamp = time.GetTimestamp();
-                    bool signaled;
-                    try { signaled = wait(milliseconds, token); }
-                    catch (Exception error)
-                    {
-                        timing.WaitCallError = error.ToString();
-                        throw;
-                    }
-                    timing.WaitCallReturnedTimestamp = time.GetTimestamp();
-                    timing.WaitSignaled = signaled;
-                    if (signaled) throw new OperationCanceledException(token);
-                }
-                token.ThrowIfCancellationRequested();
-                long returned = time.GetTimestamp();
-                timing.WaitReturnedTimestamp = returned;
-                nextTick = time.GetElapsedTime(cadenceStarted, returned).Ticks / TemperatureCheckInterval.Ticks + 1;
+                suite.SafetyPriority?.Raise();
+                // A post-launch observation closes the gap between the pre-load gate and process creation.
+                var postLaunchTiming = new BlenderSafetyCheckTiming();
+                suite.SafetyCheckTimings.Add(postLaunchTiming);
                 CheckSuiteSafety(trace, suite, time, onAc, temperatureReader, ref previousTemperatureRead,
-                    ref highSince, false, token, timing);
-                if (renderPipe?.Completion.IsFaulted == true) renderPipe.Completion.GetAwaiter().GetResult();
-                if (session.Completion.IsCompleted) break;
+                    ref highSince, false, token, postLaunchTiming);
+                while (true)
+                {
+                    var timing = new BlenderSafetyCheckTiming();
+                    suite.SafetyCheckTimings.Add(timing);
+                    timing.WaitStartedTimestamp = time.GetTimestamp();
+                    token.ThrowIfCancellationRequested();
+                    TimeSpan remaining = TemperatureCheckInterval * nextTick
+                        - time.GetElapsedTime(cadenceStarted, timing.WaitStartedTimestamp.Value);
+                    if (remaining > TimeSpan.Zero)
+                    {
+                        int milliseconds = (int)Math.Ceiling(remaining.TotalMilliseconds);
+                        timing.WaitRequestMilliseconds = milliseconds;
+                        timing.WaitCallStartedTimestamp = time.GetTimestamp();
+                        bool signaled;
+                        try { signaled = wait(milliseconds, token); }
+                        catch (Exception error)
+                        {
+                            timing.WaitCallError = error.ToString();
+                            throw;
+                        }
+                        timing.WaitCallReturnedTimestamp = time.GetTimestamp();
+                        timing.WaitSignaled = signaled;
+                        if (signaled) throw new OperationCanceledException(token);
+                    }
+                    token.ThrowIfCancellationRequested();
+                    long returned = time.GetTimestamp();
+                    timing.WaitReturnedTimestamp = returned;
+                    nextTick = time.GetElapsedTime(cadenceStarted, returned).Ticks / TemperatureCheckInterval.Ticks + 1;
+                    CheckSuiteSafety(trace, suite, time, onAc, temperatureReader, ref previousTemperatureRead,
+                        ref highSince, false, token, timing);
+                    if (renderPipe?.Completion.IsFaulted == true) renderPipe.Completion.GetAwaiter().GetResult();
+                    if (session.Completion.IsCompleted) break;
+                }
             }
+            finally
+            {
+                suite.SafetyPriority?.Restore(trace.Errors);
+            }
+            if (suite.SafetyPriority?.RestoreError is not null)
+                throw new InvalidOperationException("温控线程优先级恢复失败，停止本次测量。");
 
             var result = session.Completion.GetAwaiter().GetResult();
             suite.Cleanup.CompletionObserved = true;
