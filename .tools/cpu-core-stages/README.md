@@ -2,7 +2,7 @@
 
 这个离线工具用合成记录比较 80 W 基线、单个 60 W 或 75 W 目标档、恢复 80 W 时的处理器表现。所有命令都只处理模拟数据。没有连接现场控制、传感器或实际负载的命令。
 
-[本轮验收](../../outputs/cpu-core/contract-implementation-20261214/result-report.md) · [60 W 存档](../../outputs/cpu-core/contract-implementation-20261214/v2/archive-60.json) · [75 W 存档](../../outputs/cpu-core/contract-implementation-20261214/v2/archive-75.json) · [执行与校准设计](../../docs/superpowers/specs/cpu-core-three-stage-execution-and-calibration-2026-12-14.md)
+[校准模拟验收](../../outputs/cpu-core/workload-calibration-20261214/result-report.md) · [三阶段存档验收](../../outputs/cpu-core/contract-implementation-20261214/result-report.md) · [60 W 存档](../../outputs/cpu-core/contract-implementation-20261214/v2/archive-60.json) · [75 W 存档](../../outputs/cpu-core/contract-implementation-20261214/v2/archive-75.json) · [执行与校准设计](../../docs/superpowers/specs/cpu-core-three-stage-execution-and-calibration-2026-12-14.md)
 
 ## 在工程根目录运行
 
@@ -16,17 +16,26 @@ $coreStages = '.\.build\cst\bin\CpuCoreStages\Release\net10.0\CpuCoreStages.dll'
 & $coreDotnet $coreStages --self-test
 & $coreDotnet $coreStages --simulate
 & $coreDotnet $coreStages --simulate-evidence 60 | & $coreDotnet $coreStages --replay-simulation 60
+& $coreDotnet $coreStages --simulate-calibration 60
+& $coreDotnet $coreStages --simulate-calibration 75
 Get-Content -Raw -LiteralPath '.\outputs\cpu-core\contract-implementation-20261214\v2\archive-75.json' | & $coreDotnet $coreStages --replay-simulation 75
 ```
 
 | 命令 | 结果 |
 | --- | --- |
-| `--self-test` | 执行七组离线自测，覆盖阶段比较、控制顺序、连续温控、切档回放、阶段证据、传感器替身和受保护的工作线程替身。 |
+| `--self-test` | 执行八组离线自测，另含固定工作量候选计算、重复性边界和跨九次模拟工作的连续温控检查。 |
 | `--simulate` | 保留旧的 60 W 比较结果格式 `cpu-core-stages-result-v1`，供原调用方读取。 |
 | `--simulate-evidence [60或75]` | 输出一份格式 2 的模拟存档，省略档位时默认 60。只写标准输出，保存时请用新文件名。 |
+| `--simulate-calibration [60或75]` | 用固定合成输入演示 12,000 单位试跑、候选数计算及三阶段重复性判断，省略档位时默认 60。它不执行哈希工作、读取传感器或操作控制器。 |
 | `--replay-simulation 60或75` | 从标准输入读入格式 2 存档，对照指定档位的固定模拟计划重算结果。 |
 
 退出码 0 表示命令处理成功。回放时，只有 `flow.status=completed` 且 `comparison` 非空才有完整对照。有效的中断记录也能读回，查看 `flow.status`、`stopReason`、`errors` 和 `flow.recovery`，此时 `comparison` 为空。回放拒绝无效输入时返回 1，标准错误给出原因，标准输出为空。参数不支持时返回 2。空参数只显示帮助。
+
+## 读取校准模拟结果
+
+查看 [60 W 示例](../../outputs/cpu-core/workload-calibration-20261214/calibration-60.json)或 [75 W 示例](../../outputs/cpu-core/workload-calibration-20261214/calibration-75.json)中的 `calibration`。`candidateUnits` 表示试跑推算的总量，`unitsPerThread` 是每个线程分到的单位数。只有 `status=completed` 才有 `acceptedUnits`。失败或停止时该字段为空，`stopReason` 说明原因，后续未开始的阶段标记为 `not_started`。校准输出只用于核对合成数据，不能作为三阶段回放命令的存档。
+
+样例假设 12,000 单位用时 3 秒。按 4 秒目标推算得到 16,000，向下取到 12 的倍数后为 15,996，每个线程分到 1,333。两档使用相同的合成耗时。每个阶段分别计算三次耗时的极差，即最大值减最小值，再除以中位数得到波动比例。
 
 ## 存档与兼容性
 
@@ -50,6 +59,8 @@ Get-Content -Raw -LiteralPath '.\outputs\cpu-core\contract-implementation-202612
 
 [连续温控回放](ContinuousSafety.cs)从前次读取开始计到本次作出判断，切档期间不重置。`PhasePlan` 检查读取顺序、首末计数、温控样本及活动读数。活动窗口缺失不能生成格式 2 完整比较。单项读数缺失仍保留错误码和空值。回放使用同一模拟时钟，严格检查 100 毫秒及持续高温边界。
 
-[线程绑定](GuardedWork.cs)和[传感器](StageSensors.cs)仅用替身验证。固定工作量与 15 秒上限尚待现场校准。模拟中不启动官方服务、调整功耗或运行真实负载。旧实测没有同期三阶段及调度证据，模拟数据无法补齐这些信息。
+[工作量校准模拟](WorkloadCalibration.cs)按高精度计时器（QPC）的整数计数和频率计算。先检查原始估算是否在 12,000 至 480,000 之间，再向下取整。单次验证超过 12 秒且不超过 15 秒，判为验收失败。超过 15 秒、取消、触发温控、工作线程未退出、清理未确认或单位数不符时停止。极差不超过中位数的 10% 才通过。失败后不重试或缩减工作量。
+
+模拟从试跑开始每 50 毫秒安排一次温控读数，同一监控状态跨越九次验证和两段各 100 毫秒的模拟切档间隔。[校准自测](WorkloadCalibrationTests.cs)还会注入缺样、断电和高温。模拟仅判读输入，不能证明实机能及时停止。[线程绑定](GuardedWork.cs)和[传感器](StageSensors.cs)仅用替身验证。实际工作量、切档和恢复仍待现场验证。
 
 [设计阶段说明原文](../../outputs/cpu-core/contract-implementation-20261214/before/.tools/cpu-core-stages/README.md) · [原型验收](../../outputs/cpu-core/stages-implementation-20261214/result-report.md) · [安全与恢复设计](../../docs/superpowers/specs/cpu-core-three-stage-field-safety-2026-12-14.md)
