@@ -61,6 +61,7 @@ internal static class BlenderSceneTiming
 
         var lines = block.Split('\n');
         int begin = -1, finish = -1;
+        int progressTail = -1;
         bool laterSample = false;
         try
         {
@@ -70,16 +71,26 @@ internal static class BlenderSceneTiming
                 string line = lines[i];
                 int pos = line.IndexOf(prefix, StringComparison.Ordinal);
                 if (pos < 0) continue;
-                if (pos > 0 && !LauncherProgress.IsMatch(line.AsSpan(0, pos)))
+                if (pos > 0 && i != progressTail && !LauncherProgress.IsMatch(line.AsSpan(0, pos)))
                 {
-                    // The launcher can insert a Blender result in the middle of a progress update.
+                    // Both the benchmark result and the end marker can interrupt one progress update.
                     const string resultPrefix = "BLENDER: Benchmark JSON Data: ";
                     if (i == 0) continue;
                     string previous = lines[i - 1];
                     int split = previous.IndexOf(resultPrefix, StringComparison.Ordinal);
-                    if (split <= 0 || !LauncherProgress.IsMatch(string.Concat(previous.AsSpan(0, split), line.AsSpan(0, pos)))) continue;
+                    if (split <= 0) continue;
+                    string progress = string.Concat(previous.AsSpan(0, split), line.AsSpan(0, pos));
+                    bool needsTail = !LauncherProgress.IsMatch(progress);
+                    if (needsTail)
+                    {
+                        if (!line.AsSpan(pos).StartsWith(prefix + End + " ", StringComparison.Ordinal) || i + 1 >= lines.Length) continue;
+                        string next = lines[i + 1];
+                        int tail = next.IndexOf(prefix, StringComparison.Ordinal);
+                        if (tail <= 0 || !LauncherProgress.IsMatch(string.Concat(progress, next.AsSpan(0, tail)))) continue;
+                    }
                     using var result = JsonDocument.Parse(previous.AsMemory(split + resultPrefix.Length));
                     if (result.RootElement.ValueKind != JsonValueKind.Object) continue;
+                    if (needsTail) progressTail = i + 1;
                 }
                 var payload = line[(pos + prefix.Length)..];
                 string tag;

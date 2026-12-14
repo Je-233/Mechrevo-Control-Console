@@ -10,6 +10,7 @@ internal static class CpuScoreEnergyProjectionTests
     public static IReadOnlyList<(string Name, Action Body)> Cases { get; } =
     [
         (nameof(ScoreEnergyUnknownSemanticsRejectsFlagsAndKeepsScores), ScoreEnergyUnknownSemanticsRejectsFlagsAndKeepsScores),
+        (nameof(ScoreEnergyUsesExactBlenderClockEndpoints), ScoreEnergyUsesExactBlenderClockEndpoints),
         (nameof(ScoreEnergyProjectionWeightsCoverageWithoutClippingOrBridging), ScoreEnergyProjectionWeightsCoverageWithoutClippingOrBridging),
         (nameof(ScoreEnergyProjectionWorksWithNullClockAndRejectsIdentityMismatch), ScoreEnergyProjectionWorksWithNullClockAndRejectsIdentityMismatch),
         (nameof(ScoreEnergyManifestRejectsClaimsAndPreservesOptionalFailures), ScoreEnergyManifestRejectsClaimsAndPreservesOptionalFailures)
@@ -57,6 +58,23 @@ internal static class CpuScoreEnergyProjectionTests
         trace.Samples[1] = trace.Samples[1] with { Error = "emi_read_failed", EnergyPwh = null, DeviceTime100Ns = null };
         TestAssert.Equal("invalid", CpuScoreEnergyProjection.Calculate(trace, timing.Call!, timing,
             [new(1, 3, 0, 30_000_000)], "fixture-not-device-proof")!.Status);
+    }
+
+    private static void ScoreEnergyUsesExactBlenderClockEndpoints()
+    {
+        var trace = Trace();
+        var timing = Timing(trace.RunId, trace.CaptureId);
+        // First scored monster window in the 75 W recording.
+        var observed = new BlenderScoreInterval(154426.07252420002, 154457.02584810002,
+            1_544_260_725_242, 1_544_570_258_481, 10_000_000);
+        CpuScoreEnergyEvidence? Project(BlenderScoreInterval interval) =>
+            CpuScoreEnergyProjection.Calculate(trace, timing.Call!, timing with { Interval = interval }, null, null);
+        TestAssert.True(Project(observed) is { Status: "unknown_semantics", AveragePackagePowerW: null });
+        TestAssert.True(Project(observed with { StartQpc = observed.StartQpc + 1 }) is null);
+        TestAssert.True(Project(observed with { EndSeconds = Math.BitIncrement(observed.EndSeconds) }) is null);
+        TestAssert.True(Project(observed with { EndSeconds = double.NaN }) is null);
+        const long ambiguous = (1L << 32) * 10_000_000;
+        TestAssert.True(Project(observed with { EndQpc = ambiguous, EndSeconds = 4294967296 }) is null);
     }
 
     private static void ScoreEnergyProjectionWorksWithNullClockAndRejectsIdentityMismatch()
@@ -112,6 +130,17 @@ internal static class CpuScoreEnergyProjectionTests
         TestAssert.Equal(1, scene.GetProperty("scoreEnergy").GetProperty("candidateIntervalCount").GetInt32());
         TestAssert.True(read.Measurement.Rounds[4].Scenes[0].ActualAverageClockMHz is null);
         TestAssert.True(read.Measurement.Rounds[4].Scenes[0].ScoreWindowAveragePackagePowerW is null);
+        var fractional = manifest.DeepClone();
+        var interval = fractional["captureTrace"]!["suites"]![4]!["scenes"]![0]!["scoreTiming"]!["interval"]!;
+        interval["endQpc"] = 20_000_001;
+        foreach (var (seconds, expected) in new[] { (2.0000001000000003, "unknown_semantics"), (2.0000001, "invalid") })
+        {
+            interval["endSeconds"] = seconds;
+            var projected = CpuStageManifestReader.ReadFull(JsonSerializer.SerializeToElement(fractional), "fixture.json",
+                GcuFullCpuKind.Gaming75).Measurement.Rounds[4].Scenes[0];
+            TestAssert.Equal(expected, projected.ScoreEnergy!.Status);
+            TestAssert.True(projected.ScoreEnergy.AveragePackagePowerW is null && projected.SamplesPerMinute == 180);
+        }
         string report = System.Net.WebUtility.HtmlDecode(BlenderCpuStageReport.Format(JsonSerializer.SerializeToElement(manifest), "fixture.json", "fixture"));
         TestAssert.True(report.Contains("独立计分窗功耗", StringComparison.Ordinal) && report.Contains("unknown_semantics", StringComparison.Ordinal));
         TestAssert.True(report.Contains("清理确认：已确认", StringComparison.Ordinal));

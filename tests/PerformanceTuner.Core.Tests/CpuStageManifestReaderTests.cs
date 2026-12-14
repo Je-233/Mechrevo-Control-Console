@@ -14,6 +14,7 @@ internal static class CpuStageManifestReaderTests
         (nameof(GcuCpuManifestProjectionPreservesPartial), GcuCpuManifestProjectionPreservesPartial),
         (nameof(CpuManifestReaderMatchesExistingRejections), CpuManifestReaderMatchesExistingRejections),
         (nameof(CpuClockReaderComputesVerifiedSceneWindow), CpuClockReaderComputesVerifiedSceneWindow),
+        (nameof(CpuClockReaderMatchesBlenderNanosecondConversion), CpuClockReaderMatchesBlenderNanosecondConversion),
         (nameof(CpuClockReaderKeepsIncompleteEvidenceNull), CpuClockReaderKeepsIncompleteEvidenceNull)
     ];
 
@@ -186,6 +187,32 @@ internal static class CpuStageManifestReaderTests
         TestAssert.True(complete && read.Complete && report.Contains("ActualAverageClockMHz=750")
             && report.Contains("synthetic-latch-proof") && report.Contains("FormalEligible=false")
             && report.Contains("ControlVerified=false"));
+    }
+
+    private static void CpuClockReaderMatchesBlenderNanosecondConversion()
+    {
+        var manifest = ClockManifest();
+        var scene = manifest["captureTrace"]!["suites"]![4]!["scenes"]![0]!;
+        var interval = scene["scoreTiming"]!["interval"]!;
+        var evidence = scene["clockEvidence"]!;
+        interval["startQpc"] = 10_000_002;
+        interval["endQpc"] = 20_000_002;
+        interval["startSeconds"] = 1.0000002000000001;
+        interval["endSeconds"] = 2.0000002;
+        foreach (var window in evidence["processorWindows"]!.AsArray().Append(evidence["powerWindow"]))
+        {
+            window!["startTimestamp"] = 10_000_002;
+            window["endTimestamp"] = 20_000_002;
+        }
+        double? ReadClock()
+        {
+            evidence["window"] = interval.DeepClone();
+            return CpuStageManifestReader.Read(JsonSerializer.SerializeToElement(manifest), ManifestPath)
+                .Measurement.Rounds[4].Scenes[0].ActualAverageClockMHz;
+        }
+        TestAssert.Equal<double?>(750, ReadClock());
+        interval["startSeconds"] = 1.0000002;
+        TestAssert.Equal<double?>(null, ReadClock());
     }
 
     private static void CpuClockReaderKeepsIncompleteEvidenceNull()

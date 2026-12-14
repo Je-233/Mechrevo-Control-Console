@@ -326,9 +326,9 @@ internal static class BlenderCpuStageReport
             throw new JsonException("缺少完整渲染调用的外围边界");
         if (score.StartQpc <= 0 || score.EndQpc <= score.StartQpc || start < 0 || score.StartQpc < start || score.EndQpc > end)
             throw new JsonException($"计分区间 [{score.StartQpc}, {score.EndQpc}] 与外围边界 [{start}, {end}] 不符");
-        if (BlenderScoreClock.UniqueTick(score.StartSeconds) != score.StartQpc)
+        if (BlenderScoreInterval.UniqueTick(score.StartSeconds) != score.StartQpc)
             throw new JsonException($"起始 QPC {score.StartQpc} 与保存的起始秒数不符");
-        if (BlenderScoreClock.UniqueTick(score.EndSeconds) != score.EndQpc)
+        if (BlenderScoreInterval.UniqueTick(score.EndSeconds) != score.EndQpc)
             throw new JsonException($"结束 QPC {score.EndQpc} 与保存的结束秒数不符");
 
         if (IntegerField(scene, "numberOfSamples") is not long samples || samples is <= 0 or > int.MaxValue)

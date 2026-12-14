@@ -64,9 +64,7 @@ public static class CpuScoreEnergyProjection
             || timing.Call.Index != trace.Index || timing.Interval.QpcFrequency != trace.TimestampFrequency
             || trace.TimestampFrequency <= 0 || timing.Interval.StartQpc < 0
             || timing.Interval.StartQpc >= timing.Interval.EndQpc
-            || !double.IsFinite(timing.Interval.StartSeconds) || !double.IsFinite(timing.Interval.EndSeconds)
-            || timing.Interval.StartSeconds != (double)timing.Interval.StartQpc / timing.Interval.QpcFrequency
-            || timing.Interval.EndSeconds != (double)timing.Interval.EndQpc / timing.Interval.QpcFrequency)
+            || !timing.Interval.MatchesClock())
             return null;
 
         var call = timing.Call;
