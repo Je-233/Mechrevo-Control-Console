@@ -1,3 +1,127 @@
+## 2026-12-13 游戏模式 CPU 计时修复与历史功耗调查完成，修复版尚未部署
+
+[离线验收](../../../outputs/cpu-limit/review-20261213/result-report.md)已验证三段进度条中的结束标记和计分时钟精确换算。四轮原始日志共 84 个场景全部可读，其余 83 个场景的计时与成绩保持一致。85 项定向测试通过，四个发布目标均无警告与错误。两档 18 个计分场景都通过时钟匹配。设备能量的更新时间仍未证实，精确计分功耗保持未知。两次首温差 8°C，原配对未通过，历史终态不变。
+
+[逐处理器复算](../../../outputs/cpu-limit/review-20261213/processor-ratios.svg)覆盖 217 次完整渲染。75 W 的 2、3 号持续偏低，另两次 60 W 的 0、1 号也出现过类似差异。18.27 W 那次则全部 12 个编号偏低。缺少写入前同负载的逐处理器记录，无法确认触发源。参见[历史调查](../../../outputs/cpu-limit/review-20261213/power/result-report.md)、[设备时钟核查](../../../outputs/cpu-limit/review-20261213/energy/result-report.md)和[后续对照方案](../../../docs/gcu-cpu-timing-and-power-review-2026-12-13.md)。本轮仅离线工作，没有新现场授权或新测量包，生产目录 `.build/pf/` 未变。
+
+`BlenderSceneTiming` 只接受能够拼回合法进度条的相邻片段，保留调用身份、重复标记和后续样本检查。`BlenderScoreInterval.UniqueTick` 按采集器的整数纳秒转换规则还原唯一时钟计数，供日志、报告及能量核对共用。原温控目标和 100 毫秒保护保持。
+
+以下保留此前记录。
+
+## 2026-12-13 游戏模式 60 W 诊断完成，低功耗未重现
+
+[本轮验收](../../../outputs/cpu-limit/watch-60w-20261213/acceptance-60w/result-report.md)完成 21 对标记和 9 个计分场景复算。四套预热、三套计分全部完成。21 次渲染的平均功耗为 59.57 W，三套计分平均总分为 97.5195 样本/分钟。上次平均 18.27 W 的低功耗未重现。首温 47°C，最高 92°C。20,707 个完整温控间隔最长 91.4664 毫秒，均在 100 毫秒上限内。七套温控线程均已恢复优先级。最长间隔位于第 3 套计分的 junkshop，其中温度读取返回至判定经过 46.5951 毫秒，原因未知。候选 `5dc29d6f` 和计划 `537052d9` 的单次许可已用，原启动命令已失效。75 W 尚未获许可，正式推荐关闭。
+
+以下保留此前记录。
+
+## 2026-12-13 修复版 60 W 完成七套，渲染平均功耗 18.27 W，75 W 待评估
+
+[修复版 60 W 现场验收](../../../outputs/cpu-priority/markers-20261213/acceptance-60w/result-report.md)确认 21 对完整标记和 9 个计分场景均通过，平均总分 56.8892 样本/分钟。本轮结束标记均独立成行。拆行修复由[上一次日志回放](../../../outputs/cpu-priority/markers-20261213/result-report.md)验证。温控检查最长 65.5269 毫秒，七套提级均恢复。整套平均功耗为 14.59 W，渲染调用平均为 18.27 W，低功耗原因待查。计分时段精确功耗和有效频率未知。75 W 尚未启动。以下为历史记录。
+
+## 2026-12-13 计分结束标记漏读已修复，原始日志 21 个场景回放通过
+
+[BlenderSceneTiming.cs](BlenderSceneTiming.cs)在同一调用内检查相邻两行。仅当原进度文本可以完整拼合且中间的结果消息是有效 JSON 对象时，才按原规则处理后面的标记。身份、计时和样本校验保持。上次原始七套日志 21/21 个场景通过回放。旧回执保持失败。见[验收与回放](../../../outputs/cpu-priority/markers-20261213/result-report.md)。下方为此前进展。
+
+## 2026-12-13 完整游戏 60 W 跑完七套，计分日志漏读导致验收失败，本组结束
+
+候选 d533acdb 的四套预热、三套计分和 21 次渲染全部完成。第 2 套计分的 classroom 结束标记前粘连了进度条后半段，程序漏读该标记，最终清单不完整，不能使用本次成绩。21,108 个温控间隔最长 65.4882 毫秒，没有超出 100 毫秒。[现场日志](../../blender/results/blender-cpu-stage-eb03eaedb411493682fca10a9b7cf651/suites/scoring/02/stderr.txt)第 2541–2542 行的进度条被一条 Benchmark JSON Data 消息拆开。[BlenderSceneTiming.cs](BlenderSceneTiming.cs) 要求标记前只有完整的进度文本，因此跳过结束标记。[离线回放](../../../outputs/cpu-priority/full-20261213/acceptance-60w/full-parser-replay.json)与 21 次原始计时结果一致。仅在内存中重新拼合进度文本即可读出缺失的时间窗。保留原件与失败状态。以下为历史记录。
+
+## 2026-12-13 完整游戏 60 W 和 75 W 已接入温控线程提级，两档待现场验证
+
+[BlenderSafetyPriority.cs](BlenderSafetyPriority.cs)负责设置、读回和恢复。默认构建在 [BlenderOpenDataCapture.cs](BlenderOpenDataCapture.cs) 的完整游戏 60 W 与 75 W 路径使用该逻辑，要求档位与完整身份一致且有诊断来源。每套第一次读温和进程启动保持 AboveNormal。启动后的检查与等待使用 Highest，正常退出、取消和异常均先尝试恢复。设置或恢复失败会中止并保存错误。日志和 `captureTrace.suites[].safetyPriority` 记录读回。原温度规则、50 毫秒目标及 100 毫秒保护保持。旧清单可以继续读取。
+
+[本地验收](../../../outputs/cpu-priority/full-20261213/result-report.md)已完成，两档现场待确认。下文为历史进展。
+
+## 2026-12-13 独立 60 W 高优先级诊断完成七套，单次许可已使用
+
+[独立现场验收](../../wd/29aa915b726c417eb73432322d86f2a8/acceptance/result-report.md)确认七套温控线程均记录 `aboveNormal → highest → aboveNormal`，21 次场景运行均使用 12 个渲染线程。21,252 个完整保护间隔最长 65.6348 毫秒。普通版此前第二套预热超限，未完成计分。本次诊断未改变默认构建行为。下文为历史进展。
+
+## 2026-12-12 新增独立 60 W 温控线程优先级诊断构建
+
+通过[独立构建入口](../../cpu-priority-diagnostic/README.md)启用 `GCU_PRIORITY_60` 时，`BlenderOpenDataCapture.cs` 只对完整游戏 60 W 诊断的启动后温控检查和循环请求 `Highest`。离开循环即尝试恢复原值，失败保留错误并停止。`BlenderOpenDataCaptureLog.cs` 和清单记录原值、请求、设置后读数、恢复后读数及错误。普通版没有这一诊断字段，原有计时、温度、取消和渲染规则保持。
+
+[本轮离线报告](../../../outputs/cpu-priority/20261212/result-report.md)记录诊断版 26 项、普通版 3 项指定测试均通过。两个版本的编译产物在 `.build/pri60/`，现有 `.build/pf/` 生产程序保持。尚无本次提级的真实负载对照。以下保留历史记录。
+
+## 当前状态：60 W 首次完整测量失败，恢复/清理原件通过，本组结束（2026-12-11）
+
+用户在已许可的普通权限前台执行60 W候选bc690edf-4474-4db5-85ff-44c21b54a2ec并报告退出；CaptureId为e339e93b-3c42-4bb1-a39a-f25b29802074。第3套预热温控检查间隔门禁120.5619ms>100ms停止，包装于23:03:27.501213+08:00退出，exit/nativeExit均1，原终态failed/capture_incomplete。2套预热完整、计分0套，六条预热场景成绩仅诊断保留，没有完整成绩/配对结果。请求等待48ms，记录WaitCall实际120.4858ms；底层延迟根因未证，不将其猜为过热/GC/EMI或系统调度问题。首原DTS42°C、已记录最高91°C；不推断采样空隙温度。
+
+本次清理原件worker/采样join、管道关闭、EMI/DTS/计数器关闭、原生库释放及controller closed/evidenceComplete均通过，事后关联进程观察为0。恢复observed_original，控制链记录80/80/165→60/80/165→80/80/165W，恢复profile原字节与Baseline相同，MainOption和非PL1字段保持。仍非独立硬件恢复/新鲜读回，hardwareVerified/recoveryConfirmed=false。生产只文件历史exit0/allowed=true/reasons=[]，完整清单验证exit1/identityMatched=true/measurementCompleted=false/manifest:incomplete；历史通过不覆盖测量失败，也不授权续跑。
+
+报告.tools/gcu-full-cpu-60w-acceptance-20261211/result-report.md，原始CLI、analysis.json和最终verification/artifact-index同目录。44项现场原件、24项关联摘要、10份附件及6528项当前运行输入保持。本组按失败规则结束：已用60 W候选不重试、不删标记、不换号，75 W候选4d054de3-94fd-4ffb-b500-b12e0d5c77ef未使用，不续75/GPU。现场许可只消费本档一次；下一步仅离线分析等待延迟来源，100ms保护保持。
+
+工程为WinUI3/C#性能测算模块：src产品、tests离线回归、docs范围/交接、outputs历史、.tools控制/原件/验收、.build/pf部署；implemented_offline=T1–T8、deployed=true、prepared=true、field60Attempted=true、candidateRunStarted=true、measurementCompleted=false、field_completed=false、pairFormed=false；同窗功耗未知、hardwareEnergyTimeSemanticsProven=false、formalEligible=false。助手本轮只读文件/进程、两条只文件检查及验收资料写入，无新负载/UAC/服务/设备、Prepare/候选Verify、产品修改、测试构建、联网或commit/push。以下完整保留先前正文原字节，旧阶段状态以时点理解。
+
+## 现场许可已确认：仅60 W一次，待用户普通权限前台执行（2026-12-11）
+
+用户对上一条具名范围与工况确认回复“允许”。记录为60 W候选bc690edf-4474-4db5-85ff-44c21b54a2ec单次前台执行许可，包括用户处理一次UAC及官方服务可能保存C盘profile/log的副作用；不自动扩展至75 W或GPU。风扇/支架/交流电/后台、游戏Profile-1及连续空闲至少10分钟按用户对合并问句的回复记为用户确认，非助手独立读取或测量；实际原DTS、RPM、室温仍未知，运行入口继续核验当时控制条件。
+
+许可后已核对60 W包/独立完整基准、6528项当前输入和实际命令摘要；60/75 W均无launch.once、launch-completion、正式前台目录或results，尚未启动。已交付的start-60w.command.txt由用户普通权限PowerShell执行并处理本档UAC；助手本轮没有启动Start/RunPrepared或提权。执行后等待前台自然返回并告知“60 W 已退出”，再只读验收原件；失败/取消/未知不重试，75 W等待首档完整验收及冷却后另行交接。
+
+当前许可见.tools/gcu-full-cpu-field-handoff-20261211/authorization-60w.json，最新核验见同目录authorization-verification.json和authorization-artifact-index.json；此前verification.json保留交接准备时点，不覆盖之后的许可。工程仍为WinUI3/C#性能测算模块，src产品、tests离线回归、docs范围交接、outputs历史、.tools控制/证据、.build/pf生产；deployed=true、prepared=true、candidateRunStarted=false、field_completed=false。硬件能量时间语义未证，同窗功耗未知、formalEligible=false。以下完整保留先前正文原字节。
+
+## 当前状态：完整 CPU 60 W 现场交接与只读检查已完成，候选尚未启动（2026-12-11）
+
+已为固定60 W候选bc690edf-4474-4db5-85ff-44c21b54a2ec完成具名现场交接，正文docs/gcu-full-cpu-60-75-field-handoff-2026-12-11.md，证据.tools/gcu-full-cpu-field-handoff-20261211/。60 W启动/正常取消命令只保存为文本并做AST检查，未执行；75 W的4d054de3-94fd-4ffb-b500-b12e0d5c77ef保持待60 W完整验收后交接，没有75 W启动命令。
+
+本轮四包/两完整指针及6528项当前输入匹配、24项未使用路径通过；一次普通权限pf CPU DLL只文件历史检查exit0、allowed=true/reasons=[]，原始stdout/stderr与调用摘要保留。一次只读进程观察官方主程序和关联测量/包装/负载均0，不等于当前模式、连续空闲或硬件读回。风扇/支架/供电/后台、连续空闲和现场范围待用户确认，原DTS未测，RPM/室温未知；没有预填工况或配对条件声明。
+
+下一实际现场需明确仅该60 W一次、用户普通权限前台处理一次UAC及官方服务可能保存C盘profile/log的副作用；失败/取消/未知不重试。七套/21次full完整成绩、清理/恢复/历史及包装退出全通过后，再从精确exit时间起连续空闲至少600秒才考虑75 W，两档首原DTS≤70且差≤3为事后验收条件；不自动续档/GPU。完整模式begin_budget不能作为成功。
+
+工程仍为WinUI3/C#性能测算模块，src产品/合同、tests离线回归、docs设计/交接、outputs历史、.tools控制采集/证据；.build/fcp构建与.build/pf部署不变。当前implemented_offline=T1–T8、deployed=true、prepared=true、candidateRunStarted=false、field_completed=false；hardwareEnergyTimeSemanticsProven=false，同窗功耗未知，formalEligible=false。本轮仅交接资料、只读文件/进程和文件历史检查，无重复Prepare/Verify、Start/RunPrepared/UAC/服务/设备/负载、产品测试源码改动、构建/测试、联网或commit/push。以下完整保留此前正文原字节。
+
+## 当前状态：完整 CPU 60/75 四包与两个独立完整指针已准备，现场未执行（2026-12-11）
+
+已为验收后的pf三组部署创建四个全新schema4包：60/75 W各一个基准与一个候选，每包Prepare一次、6528项真实输入；同档scope/runtime/有序files一致。新增full60-input-baseline.json、full75-input-baseline.json仅指对应完整基准，基准与候选编号不同。两个候选各一次普通权限生产Verify均exit0/status=verified、executed=false，当前输入逐项匹配。新增两项输入为Invoke/Start-GcuFullCpuMeasurement.ps1。编号和原字节SHA见docs/gcu-full-cpu-60-75-packages-2026-12-11.md，证据在.tools/gcu-full-cpu-packages-20261211/。
+
+候选未启动、没有CaptureId或现场输出。旧三指针、旧包/结果/回执及pf生产1390文件保持；不把Prepare/Verify当作历史放行或恢复证明。基准不执行，下一步建议仅为已固定两个候选整理具名现场检查与用户前台交接，先60验收和完整退出、连续冷却至少10分钟后再考虑75；现场另行处理，不自动续档或GPU。
+
+工程仍为WinUI3/C#性能测算模块，src产品、tests离线回归、docs设计范围、outputs历史、.tools控制采集与证据；.build/fcp构建、.build/pf生产部署不变。当前implemented_offline=T1–T8、deployed=true（仅文件）、prepared=true（四包/两指针已核）、field_completed=false。hardwareEnergyTimeSemanticsProven=false，同窗功耗未知，formalEligible=false。本阶段仅Prepare/只文件Verify和资料/新指针写入，无产品源码更改、构建/测试、History/Record、UAC/GUI/App/设备/服务/真实负载、联网或commit/push。以下完整保留此前阶段正文，旧时点以对应报告理解。
+
+## 当前状态：完整 CPU 60/75 三组已仅文件部署，基准与现场待完成（2026-12-11）
+
+已按T8清单从.build/fcp/bin部署到.build/pf/bin：CPU6/Host410/App746共1162项核验一致，实际更新4/8/10共22项。旧pf完整1390文件、487779855字节已备份至.tools/gcu-full-cpu-deployment-20261211/before-production并逐项核摘要；22项回退清单已保存。生产文件集合不变，无新增/删除，其余1368项摘要未变；App22项必需资源和三组对应DLL一致，31份脚本及11份固定资源保持。独立旧GPU/Core组保留，不称整个pf所有独立组均已升级。
+
+旧三基准指针及包SHA不变，每个旧包至少12项本次更新的运行输入失配，旧包不能复用；64项受保护旧包/结果/回执保持。两个新完整基准指针尚不存在。当前验收见.tools/gcu-full-cpu-deployment-20261211/result-report.md、verification.json、artifact-index.json及deployment-audit.json；T8原索引/验证保留部署前时点，计划内变化由当前验证逐项列出。
+
+工程仍为WinUI3/C#性能测算模块：src产品与合同、tests离线回归、docs设计计划、outputs历史、.tools控制采集与证据。当前implemented_offline=T1–T8、deployed=true（仅文件）、prepared=false、field_completed=false。hardwareEnergyTimeSemanticsProven=false，同窗功耗未知，formalEligible=false。本阶段未改产品/测试源码、未重跑构建测试，未Prepare/Verify或创建候选、History/Record、启动App/GUI/UAC/设备服务/真实负载、联网或commit/push。下一步建议具名离线准备完整60/75各基准与候选共四包，建立两个完整指针并只文件Verify，现场后续单独处理。以下保留此前正文原字节。
+
+## 当前状态：完整 CPU 60/75 的 T1–T8 已离线完成及交接，尚未部署（2026-12-11）
+
+T8复用既有fixture串接两档七套采集、历史/恢复、原始能量未知降级和配对报告；身份单字段篡改拒绝、取消后采样/worker/负载与模拟句柄收尾。C#是组成fixture（fixtureComposition=true、singleLiveNativeSession=false），前台/服务边界另由PS shim覆盖，不是一个原生端到端会话。
+
+本阶段C#白名单首轮154/158，四项旧回执测试在原3秒/10秒时限超时；代码及时限未变，仅复跑四项且4/4通过，根因未定，保留两轮日志。PS九套94/94、九份受影响脚本AST零错误；Tests/Cpu/Host/App四目标隔离Release的restore/build全exit0，build零警告零错误。最终限定静态审阅Critical/Important/Minor均0，未决0。当前证据见.tools/gcu-full-cpu-implementation-20261211/T8-result-report.md、T8-issues.md、T8-verification.json和artifact-index.json。
+
+交接清单T8-deployment-file-list.json列出三组1162个构建文件、31份工作区脚本和11个固定资源引用；T8-deployment-handoff.md区分下一阶段仅文件部署、新完整60/75独立基准/候选及另行具名现场。生产仍指旧pf部署，两个完整基准指针不存在。hardwareEnergyTimeSemanticsProven=false，同窗功耗未知，formalEligible=false。
+
+当前工程为WinUI3/C#性能测算模块；src为产品与合同、tests为离线回归、docs为设计计划、outputs为历史、.tools为控制采集与证据。构建.build/fcp，环境/缓存.build/fcpe。保留codex/full-cpu-60-75-offline和已有未提交依赖；未部署、正式Prepare/刷新指针/创建新候选、生产History/Record、设备/服务/UAC/GUI/真实负载、联网或commit/push。implemented_offline=T1–T8，deployed=false、prepared=false、field_completed=false。以下原字节保留此前正文，历史状态以本段和对应证据为准。
+
+## 当前状态：完整 CPU 60/75 的 T1–T7 已离线实现，T8 待实施（2026-12-11）
+
+T7 已接通只文件配对报告：成绩完整、恢复安全、配对条件匹配、计分能量可用分别输出；只统计三套 scoring，不混预热。按已核输入指纹、首原 DTS 和完整包装时间链核对配对，起温均≤70°C且差≤3°C，60 W 包装退出至 75 W intent 至少600秒，保留子秒。条件声明缺失不当作通过，也不把声明当硬件证明；能量按覆盖区间总J/总设备秒汇总，未知不填零。生产时间语义仍未证明，hardwareEnergyTimeSemanticsProven=false，同窗功耗未知，formalEligible=false。
+
+本阶段最终19/19 C#精确离线用例通过（5项T7、14项相邻），Tests/Cpu/Host/App四目标隔离Release零警告零错误；一名限定只读审阅者Critical/Important均0、未决0。T5–T6的63/63、T1–T4的PS94/94和9份AST为此前历史结果，本阶段未重跑。当前报告及保护结论见.tools/gcu-full-cpu-implementation-20261211/T7-result-report.md、T7-independent-review.md、T7-verification.json和artifact-index.json。
+
+工程仍为WinUI3/C#性能测算模块：src产品/合同、tests离线回归、docs设计与计划、outputs历史、.tools控制采集与证据。构建.build/fcp，环境/缓存.build/fcpe；保留codex/full-cpu-60-75-offline和已有未提交依赖。本阶段未部署、正式Prepare/刷新指针/创建新候选、运行生产History/Record、操作设备/服务/UAC/GUI/真实负载、联网或commit/push。下一步建议T8离线集成及部署前交接；没有新增现场许可。以下完整保留此前正文原字节，历史状态以本段及对应证据为准。
+
+## 当前状态：完整 CPU 60/75 的 T1–T6 已离线实现，T7–T8 待实施（2026-12-11）
+
+新增 T5–T6：仅新 GcuFull 在每套保存一次串行周期原能量，套/render 端点共享读门，结束排空后再关闭；周期读失败只影响能量流，原端点/温控/ACK/worker/清理失败仍按原门禁处理。ReadFull 独立校验并重算 ScoreEnergy；可选新字段损坏保留独立成绩，旧记录 null 不新增字段。生产固定空映射/空语义 ID，unknown_semantics、接受区间为 0、计分窗均功/J/设备覆盖未知，hardwareEnergyTimeSemanticsProven=false、formalEligible=false。
+
+最终 63/63 C# 精确回归通过，Tests/Cpu/Host/App 四目标隔离 Release 的 restore/build 全 exit0、零警告零错误。唯一只读审阅发现两项报告缺陷：清理检查重读损坏可选能量、重建 context 丢失完整身份；均已由主线程修复并回归，未冒称代理二次复核。T1–T4 的 94 项 PS/9 份 AST 历史结果沿用，本阶段未重跑。资料见 .tools/gcu-full-cpu-implementation-20261211/T56-result-report.md、T56-independent-review.md、T56-energy-time-semantics.md、T56-verification.json。
+
+当前仍是 WinUI3/C# 性能测算模块：src 产品/合同、tests 离线回归、docs 设计计划、outputs 历史、.tools 控制采集和证据。构建 .build/fcp，环境/缓存 .build/fcpe。保留 codex/full-cpu-60-75-offline 和原有未提交依赖；本阶段未部署、正式 Prepare/刷新指针/建候选、运行生产 History/Record、服务设备/UAC/GUI/真实负载、联网或 commit/push。T7 配对报告和 T8 集成待实施，没有新增现场许可。以下旧正文完整保留，历史状态以本段及验证记录为准。
+
+## 当前状态：完整CPU60/75的T1–T4已实现，离线检查通过，独立审阅中（2026-12-11）
+
+本轮仅实施已授权的T1–T4：新完整60/75包schema4双kind及独立完整基准边界；请求/worker/summary3；复用4预热+3计分、每套三个场景的新GcuFull采集；独立历史读取与恢复来源；普通权限Verify后单次隐藏UAC的CPU单档前台。取消保留在本档launch目录，started.once之后转交一次并等待清理/条件恢复和完整退出。未知/拒绝不重试，不续第二档或GPU。旧75/Monster与App CPU→GPU保留原义，恢复安全不抹原failed或不完整成绩。
+
+Tests/Cpu/Host/App四项目独立离线Release均0警告0错误；最终34/34 C#精确过滤用例、九套94/94 PS模拟/相邻回归、九份AST通过。只有任务fixture校验及模拟提权/负载边界，未运行实机。隔离构建.build/fcp，环境/缓存.build/fcpe；资料.tools/gcu-full-cpu-implementation-20261211/result-report.md、progress.md。最终保护与审阅结论待本轮verification.json及independent-review.md收口，当前不作完整计划完成声明。
+
+分支codex/full-cpu-60-75-offline，HEAD仍1538e59aadffab3aa0679fa2939d090f41a6b536，前阶段未提交依赖完整保留。本轮未部署、正式Prepare/刷新指针/创建候选、真实业务History/Record、服务设备/GUI/UAC/Blender负载或commit/push。T5–T8尚未实施，同窗功耗与有效频率没有新增生产证明，formalEligible=false，没有新现场许可。
+
+工程仍为WinUI3/C#性能测算模块：src产品/合同、tests离线回归、docs设计与计划、outputs历史、.tools控制采集及证据。下一步建议先离线实现T5–T6串行原始能量和独立功率证据，再接配对报告与集成。以下完整保留此前正文原字节。
+
 ## 当前状态：S1 实测平均频率已接通纯离线读取（2026-12-08）
 
 GPU 新增时间加权纯计算器；CPU/GPU 阶段读取与报告只在具备本轮身份、完整计分同窗和已验证区间语义证据时产出实测平均频率。CPU 按场景使用原 APERF/MPERF 计算器，GPU 按左端值代表区间并限制采样缺口；旧 V1/V2、当前瞬时 NVML、证据不足和不完整阶段仍为 null。FormalEligible=false，ControlVerified 原语义保持，未接新硬件采集或正式推荐。

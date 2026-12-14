@@ -9,6 +9,7 @@ internal static class BlenderScoreCallBoundaryTests
     [
         (nameof(WrapperRequiresBlenderPayloadStart), WrapperRequiresBlenderPayloadStart),
         (nameof(WrapperRejoinsProgressSplitByBenchmarkJson), WrapperRejoinsProgressSplitByBenchmarkJson),
+        (nameof(WrapperRecognizesEndInsideThreePartProgress), WrapperRecognizesEndInsideThreePartProgress),
         (nameof(WrapperRejectsUnrelatedProgressFragments), WrapperRejectsUnrelatedProgressFragments),
         (nameof(WrapperRequiresOneOrderedPair), WrapperRequiresOneOrderedPair),
         (nameof(WrapperScopesClockEvidenceToItsBody), WrapperScopesClockEvidenceToItsBody),
@@ -77,6 +78,24 @@ internal static class BlenderScoreCallBoundaryTests
             SplitProgress.Replace("Benchmark JSON Data", "other"), SplitProgress.Replace("\n", "\nBLENDER: ignored\n"),
             SplitProgress.Replace("3 p/s", "3 p/s note: "), SplitProgress.Replace("timestamp", "timestamp\"") })
             TestAssert.True(Pair(raw => raw.Replace(End, fragment + End)).Interval is null);
+    }
+
+    private static void WrapperRecognizesEndInsideThreePartProgress()
+    {
+        // warmup/04/classroom, lines 2536–2538 of capture f7630a99.
+        const string head = "121 / 100 BLENDER: Benchmark JSON Data: {\"devices\":[]}\n[--------------------------------------------";
+        const string tail = "\n----------------------------->] 121.00% 3 p/sBLENDER: ";
+        static string Split(string raw) => raw.Replace(End, Progress + head + End) + tail;
+        Accepted(Pair(raw => Split(raw).ReplaceLineEndings("\r\n")));
+        Rejected(Pair(raw => Split(raw) + "Rendered 1 samples in 0.750000 seconds"), "launcher");
+        Rejected(Pair(raw => Split(raw) + raw.Split('\n').Last()["BLENDER: ".Length..]), "重复");
+        Rejected(Pair(raw => Split(raw).Replace(End, "BLENDER: ignored " + End)), "END");
+        Rejected(Pair(raw => Split(raw).Replace(head + End, head + End + "{}")), "无效");
+        Rejected(Pair(raw => Split(raw).Replace(tail, "\nBLENDER: unrelated" + tail)), "END");
+        Rejected(Pair(raw => Split(raw).Replace("121.00%", "broken")), "END");
+        Rejected(Pair(raw => Split(raw).Replace("{\"devices\":[]}", "[]")), "END");
+        Rejected(Pair(raw => Split(raw).Replace("Benchmark JSON Data", "note")), "END");
+        Rejected(Pair(raw => Split(raw).Replace(tail, "")), "END");
     }
 
     private static void WrapperScopesClockEvidenceToItsBody()

@@ -151,15 +151,13 @@ public static class CpuStageManifestReader
                         && call.Phase == phase && call.Index == roundIndex && call.ProcessId > 0
                         && call.Pipe == OptionalText(suite, "renderPipeName") && !string.IsNullOrWhiteSpace(call.Pipe)
                         && call.SceneChecksum == OptionalText(scene, "sceneChecksum") && !string.IsNullOrWhiteSpace(call.SceneChecksum)
-                        && interval is { QpcFrequency: 10_000_000 } && interval.StartQpc > 0 && interval.StartQpc < interval.EndQpc
+                        && interval is not null && interval.StartQpc > 0 && interval.StartQpc < interval.EndQpc
                         && OptionalNumber(trace, "timestampFrequency") == interval.QpcFrequency
                         && OptionalNumber(suite, "timestampFrequency") == interval.QpcFrequency
                         && OptionalNumber(window, "timestampFrequency") == interval.QpcFrequency
                         && OptionalNumber(window, "startedTimestamp") <= interval.StartQpc
                         && OptionalNumber(window, "endedTimestamp") >= interval.EndQpc
-                        && double.IsFinite(interval.StartSeconds) && double.IsFinite(interval.EndSeconds)
-                        && interval.StartSeconds == (double)interval.StartQpc / interval.QpcFrequency
-                        && interval.EndSeconds == (double)interval.EndQpc / interval.QpcFrequency
+                        && interval.MatchesClock()
                         && OptionalNumber(scene, "timeForSamples") is > 0 and var seconds
                         && Math.Abs(seconds - (interval.EndSeconds - interval.StartSeconds)) <= 0.0000005
                         && OptionalNumber(scene, "numberOfSamples") is > 0 and var samples
@@ -181,15 +179,13 @@ public static class CpuStageManifestReader
                         && OptionalText(window, "status") == "complete" && window.TryGetProperty("renderSucceeded", out var succeeded)
                         && succeeded.ValueKind == JsonValueKind.True && OptionalText(trace, "timestampSource") == "TimeProvider.System (Stopwatch)"
                         && OptionalText(suite, "blenderSha256") == "69AD118ABC38D540682FDE0BCB2C86FD650CA360EE538E597745C005F5869084"
-                        && scoreWindow.QpcFrequency == 10_000_000 && scoreWindow.StartQpc > 0 && scoreWindow.StartQpc < scoreWindow.EndQpc
+                        && scoreWindow.StartQpc > 0 && scoreWindow.StartQpc < scoreWindow.EndQpc
                         && OptionalNumber(trace, "timestampFrequency") == scoreWindow.QpcFrequency
                         && OptionalNumber(suite, "timestampFrequency") == scoreWindow.QpcFrequency
                         && OptionalNumber(window, "timestampFrequency") == scoreWindow.QpcFrequency
                         && OptionalNumber(window, "startedTimestamp") <= scoreWindow.StartQpc
                         && OptionalNumber(window, "endedTimestamp") >= scoreWindow.EndQpc
-                        && double.IsFinite(scoreWindow.StartSeconds) && double.IsFinite(scoreWindow.EndSeconds)
-                        && scoreWindow.StartSeconds == (double)scoreWindow.StartQpc / scoreWindow.QpcFrequency
-                        && scoreWindow.EndSeconds == (double)scoreWindow.EndQpc / scoreWindow.QpcFrequency
+                        && scoreWindow.MatchesClock()
                         && OptionalNumber(scene, "timeForSamples") is > 0 and var seconds
                         && Math.Abs(seconds - (scoreWindow.EndSeconds - scoreWindow.StartSeconds)) <= 0.0000005
                         && OptionalNumber(scene, "numberOfSamples") is > 0 and var samples

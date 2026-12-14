@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using PerformanceTuner.Core;
 
 namespace PerformanceTuner.CpuCalibration;
 
@@ -67,7 +68,7 @@ public static class BlenderScoreClock
                     return Reject($"{phase} anchor QPF differs from the expected QPF at line {number}.");
                 if (!long.TryParse(m.Groups[4].Value, Invariant, out var before) || !TrySeconds(m.Groups[5], out var now) ||
                     !long.TryParse(m.Groups[6].Value, Invariant, out var after)) return Reject($"Invalid {phase} anchor readings at line {number}.");
-                if (UniqueTick(now) is not long tick) return Reject($"{phase} anchor now_s has no unique QPC tick at line {number}.");
+                if (BlenderScoreInterval.UniqueTick(now) is not long tick) return Reject($"{phase} anchor now_s has no unique QPC tick at line {number}.");
                 if (before > tick || tick > after) return Reject($"{phase} time_dt falls outside its native QPC bracket at line {number}.");
                 if (before < renderStartTicks || after > renderEndTicks) return Reject($"{phase} anchor falls outside the outer render interval at line {number}.");
                 anchors.Add(new(number, pid, qpf, before, now, tick, after));
@@ -106,8 +107,8 @@ public static class BlenderScoreClock
             startSeconds <= 0 || endSeconds <= startSeconds) return Reject("Invalid score marker endpoints (expected 0 < start_s < end_s).");
         if ((endSeconds - startSeconds).ToString("F6", Invariant) != summary.Groups[2].Value)
             return Reject("The score marker duration does not reproduce the six-decimal final summary.");
-        if (UniqueTick(startSeconds) is not long startTicks) return Reject("Score start_s has no unique QPC tick.");
-        if (UniqueTick(endSeconds) is not long endTicks) return Reject("Score end_s has no unique QPC tick.");
+        if (BlenderScoreInterval.UniqueTick(startSeconds) is not long startTicks) return Reject("Score start_s has no unique QPC tick.");
+        if (BlenderScoreInterval.UniqueTick(endSeconds) is not long endTicks) return Reject("Score end_s has no unique QPC tick.");
         if (begin.AfterTicks > startTicks || endTicks > end.BeforeTicks) return Reject("Score endpoints fall outside the two native clock anchors.");
         return new(new(summaryLine, markerLine, marker.Value, markerSamples, summarySeconds, startSeconds, endSeconds,
             startTicks, endTicks, begin, end), null);
@@ -118,20 +119,4 @@ public static class BlenderScoreClock
 
     private static bool TrySeconds(Group field, out double value) =>
         double.TryParse(field.Value, NumberStyles.Float, Invariant, out value) && double.IsFinite(value);
-
-    internal static long? UniqueTick(double seconds)
-    {
-        // Match this build's time_dt(): integer nanoseconds first, then binary64 multiplication by 1e-9.
-        static double Emitted(long tick) => (double)(tick * 100L) * 1e-9;
-        const long maxTick = long.MaxValue / 100;
-        long low = 0, high = maxTick;
-        while (low < high)
-        {
-            long mid = low + (high - low) / 2;
-            if (Emitted(mid) < seconds) low = mid + 1;
-            else high = mid;
-        }
-        if (Emitted(low) != seconds || (low < maxTick && Emitted(low + 1) == seconds)) return null;
-        return low;
-    }
 }
