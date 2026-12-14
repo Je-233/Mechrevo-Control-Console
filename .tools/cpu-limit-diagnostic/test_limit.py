@@ -213,7 +213,22 @@ class ComparisonTests(unittest.TestCase):
 
 
 class EntryTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        limit.BUILD.mkdir(parents=True, exist_ok=True)
+
+    def mock_runtime(self):
+        folder = Path(self.enterContext(TemporaryDirectory(dir=limit.BUILD)))
+        for name in ('python.exe', 'python313.dll', 'python3.dll', 'dotnet.exe',
+                     'CpuLimitObserver.dll', 'PerformanceTuner.Core.dll',
+                     'CpuLimitObserver.deps.json', 'CpuLimitObserver.runtimeconfig.json'):
+            (folder / name).write_bytes(name.encode('ascii'))
+        self.enterContext(patch.multiple(limit, PYTHON=folder / 'python.exe', DOTNET=folder / 'dotnet.exe',
+                                         APP=folder / 'CpuLimitObserver.dll'))
+        self.enterContext(patch.object(sys, 'executable', str(limit.PYTHON)))
+
     def test_plan_binds_candidate_to_its_own_power_and_baseline(self):
+        self.mock_runtime()
         with TemporaryDirectory(dir=limit.BUILD) as tmp, patch.object(limit, 'CONTROL', Path(tmp)):
             root = Path(tmp)
             run, base = uuid4(), uuid4()
@@ -301,6 +316,7 @@ class EntryTests(unittest.TestCase):
                         self.assertEqual(outcome != 'budget', '已记录设置前' in output.getvalue())
 
     def test_default_and_prepare_are_file_only(self):
+        self.mock_runtime()
         with TemporaryDirectory(dir=limit.BUILD) as tmp, patch.object(limit, 'WORK', Path(tmp)), \
                 patch.object(limit.subprocess, 'Popen', side_effect=AssertionError('process started')):
             output = io.StringIO()
@@ -315,8 +331,11 @@ class EntryTests(unittest.TestCase):
             self.assertEqual('probe', limit.check_session(folder, receipt['sha256'])['mode'])
             with self.assertRaises(ValueError):
                 limit.check_session(folder, 'A'*64)
+            limit.APP.write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, '已变化'):
+                limit.check_session(folder, receipt['sha256'])
             (folder / 'attempt.once').touch()
-            with self.assertRaises(ValueError):
+            with self.assertRaisesRegex(ValueError, '已使用'):
                 limit.check_session(folder, receipt['sha256'])
 
     def test_file_comparison_rejects_changed_inputs_and_escape(self):
