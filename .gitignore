@@ -29,6 +29,12 @@ __pycache__/
 !/.tools/cpu-core-diagnostic/Build.props
 !/.tools/cpu-core-diagnostic/*.py
 !/.tools/cpu-core-diagnostic/README.md
+!/.tools/cpu-core-stages/
+!/.tools/cpu-core-stages/*.cs
+!/.tools/cpu-core-stages/*.csproj
+!/.tools/cpu-core-stages/Build.props
+!/.tools/cpu-core-stages/*.py
+!/.tools/cpu-core-stages/README.md
 !/.tools/cpu-limit-diagnostic/
 !/.tools/cpu-limit-diagnostic/*.cs
 !/.tools/cpu-limit-diagnostic/*.csproj
