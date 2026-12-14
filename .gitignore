@@ -23,6 +23,12 @@ __pycache__/
 
 # Most of .tools is installed software, generated fixtures or run evidence.
 /.tools/**
+!/.tools/cpu-core-diagnostic/
+!/.tools/cpu-core-diagnostic/*.cs
+!/.tools/cpu-core-diagnostic/CpuCoreDiagnostic.csproj
+!/.tools/cpu-core-diagnostic/Build.props
+!/.tools/cpu-core-diagnostic/*.py
+!/.tools/cpu-core-diagnostic/README.md
 !/.tools/cpu-limit-diagnostic/
 !/.tools/cpu-limit-diagnostic/*.cs
 !/.tools/cpu-limit-diagnostic/*.csproj
