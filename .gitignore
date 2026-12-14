@@ -35,6 +35,23 @@ __pycache__/
 !/.tools/cpu-wait-diagnostic/Start-Recorder.ps1
 !/.tools/cpu-wait-diagnostic/Start-PriorityRecorder.ps1
 !/.tools/cpu-wait-diagnostic/README.md
+!/.tools/cpu-priority-diagnostic/
+!/.tools/cpu-priority-diagnostic/Build.props
+!/.tools/cpu-priority-diagnostic/Build-Offline.ps1
+!/.tools/cpu-priority-diagnostic/PriorityPackage.ps1
+!/.tools/cpu-priority-diagnostic/Prepare-Priority60.ps1
+!/.tools/cpu-priority-diagnostic/Invoke-Priority60.ps1
+!/.tools/cpu-priority-diagnostic/PriorityPackage.Tests.ps1
+!/.tools/cpu-priority-diagnostic/README.md
+!/.tools/cpu-highest-60/
+!/.tools/cpu-highest-60/README.md
+!/.tools/cpu-highest-60/Invoke-Priority60.ps1
+!/.tools/cpu-highest-60/Prepare-Priority60.ps1
+!/.tools/cpu-highest-60/PriorityPackage.ps1
+!/.tools/cpu-highest-60/Start-PriorityRecorder.ps1
+!/.tools/cpu-highest-60/Highest.Tests.ps1
+!/.tools/cpu-highest-60/highest_trace.py
+!/.tools/cpu-highest-60/test_highest_trace.py
 !/.tools/build-environment/
 !/.tools/build-environment/NuGet.Offline.Config
 

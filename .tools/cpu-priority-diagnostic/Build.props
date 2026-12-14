@@ -1,0 +1,22 @@
+<Project>
+  <Import Project="$(MSBuildThisFileDirectory)..\..\Directory.Build.props" />
+  <PropertyGroup>
+    <PriorityBuildRoot>$(MSBuildThisFileDirectory)..\..\.build\pri60\</PriorityBuildRoot>
+    <PriorityVariant>control</PriorityVariant>
+    <PriorityVariant Condition="'$(EnablePriority60Diagnostic)' == 'true'">diagnostic</PriorityVariant>
+    <PriorityVariant Condition="'$(MSBuildProjectName)' == 'PerformanceTuner.Core'">shared</PriorityVariant>
+    <BaseIntermediateOutputPath>$(PriorityBuildRoot)$(PriorityVariant)\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+    <BaseOutputPath>$(PriorityBuildRoot)$(PriorityVariant)\bin\$(MSBuildProjectName)\</BaseOutputPath>
+    <RestorePackagesPath>$(PriorityBuildRoot)env\NUGET_PACKAGES\</RestorePackagesPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PriorityVariant)' == 'diagnostic'">
+    <DefineConstants>$(DefineConstants);GCU_PRIORITY_60</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PriorityVariant)' == 'control'">
+    <DefineConstants>$(DefineConstants);GCU_PRIORITY_CONTROL</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(PriorityVariant)' == 'diagnostic'">
+    <AssemblyMetadata Include="GcuSafetyPriorityDiagnostic" Value="Gaming60-Highest-v1" />
+  </ItemGroup>
+</Project>
