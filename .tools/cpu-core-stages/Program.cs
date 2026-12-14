@@ -22,6 +22,8 @@ internal static class Program
             Console.WriteLine("PASS StageSensors");
             GuardedWorkTests.Run();
             Console.WriteLine("PASS GuardedWork");
+            WorkloadCalibrationTests.Run();
+            Console.WriteLine("PASS WorkloadCalibration");
             return 0;
         }
         if (args is ["--simulate"])
@@ -35,6 +37,18 @@ internal static class Program
         {
             int target = args is [_, "75"] ? 75 : 60;
             Console.OpenStandardOutput().Write(PhaseEvidenceJson.Bytes(PhaseEvidenceProtocolTests.Example(target).Evidence));
+            return 0;
+        }
+        if (args is ["--simulate-calibration"] or ["--simulate-calibration", "60" or "75"])
+        {
+            int target = args is [_, "75"] ? 75 : 60;
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                source = "simulation",
+                formalEligible = false,
+                hardwareVerified = false,
+                calibration = WorkloadCalibration.Simulate(target)
+            }, JsonSerializerOptions.Web));
             return 0;
         }
         if (args is ["--replay-simulation", "60" or "75"])
@@ -59,7 +73,7 @@ internal static class Program
                 return 1;
             }
         }
-        Console.WriteLine("Offline only: --self-test | --simulate | --simulate-evidence [60|75] | --replay-simulation 60|75 < archive.json");
+        Console.WriteLine("Offline only: --self-test | --simulate | --simulate-evidence [60|75] | --simulate-calibration [60|75] | --replay-simulation 60|75");
         return args.Length == 0 ? 0 : 2;
     }
 }
