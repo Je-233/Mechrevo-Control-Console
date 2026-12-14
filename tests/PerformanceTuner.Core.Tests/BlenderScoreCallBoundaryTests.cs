@@ -8,6 +8,8 @@ internal static class BlenderScoreCallBoundaryTests
     public static IReadOnlyList<(string Name, Action Body)> Cases { get; } =
     [
         (nameof(WrapperRequiresBlenderPayloadStart), WrapperRequiresBlenderPayloadStart),
+        (nameof(WrapperRejoinsProgressSplitByBenchmarkJson), WrapperRejoinsProgressSplitByBenchmarkJson),
+        (nameof(WrapperRejectsUnrelatedProgressFragments), WrapperRejectsUnrelatedProgressFragments),
         (nameof(WrapperRequiresOneOrderedPair), WrapperRequiresOneOrderedPair),
         (nameof(WrapperScopesClockEvidenceToItsBody), WrapperScopesClockEvidenceToItsBody),
         (nameof(WrapperRejectsLaterGoSampleOverride), WrapperRejectsLaterGoSampleOverride)
@@ -16,6 +18,9 @@ internal static class BlenderScoreCallBoundaryTests
     private const string Begin = "BLENDER: PT_SCORE_CALL_BEGIN_V1 ";
     private const string End = "BLENDER: PT_SCORE_CALL_END_V1 ";
     private const string Progress = "0 / 100 [________] 0.00% ? p/s117 / 100 [------->] 117.00% 3 p/s";
+    // scoring/02/classroom, lines 2541–2542 of capture eb03eaed, with the machine details omitted.
+    private const string SplitProgress = "127 / 100 [---------------BLENDER: Benchmark JSON Data: " +
+        "{\"timestamp\":\"2026-12-12T21:02:42.073904+00:00\"}\n---------------------------------------------------------->] 127.00% 3 p/s";
 
     private static BlenderSceneScoreTiming Pair(Func<string, string> edit)
     {
@@ -57,6 +62,21 @@ internal static class BlenderScoreCallBoundaryTests
         }
         Rejected(Pair(raw => raw.Replace(Begin, "swap-wrapper ").Replace(End, Begin).Replace("swap-wrapper ", End)), "END");
         Accepted(Pair(raw => raw + "\nBLENDER: summary mentions PT_SCORE_CALL_BEGIN_V1 and PT_SCORE_CALL_END_V1"));
+    }
+
+    private static void WrapperRejoinsProgressSplitByBenchmarkJson()
+    {
+        Accepted(Pair(raw => raw.Replace(End, Progress + SplitProgress + End).ReplaceLineEndings("\r\n")));
+        Rejected(Pair(raw => raw + "\n" + SplitProgress + raw.Split('\n').Last()), "重复");
+        Rejected(Pair(raw => raw + "\n" + SplitProgress + "BLENDER: Rendered 2 samples in 0.75 seconds"), "launcher");
+    }
+
+    private static void WrapperRejectsUnrelatedProgressFragments()
+    {
+        foreach (string fragment in new[] { SplitProgress.Split('\n')[1], SplitProgress.Replace("127 / 100 [", "note: ["),
+            SplitProgress.Replace("Benchmark JSON Data", "other"), SplitProgress.Replace("\n", "\nBLENDER: ignored\n"),
+            SplitProgress.Replace("3 p/s", "3 p/s note: "), SplitProgress.Replace("timestamp", "timestamp\"") })
+            TestAssert.True(Pair(raw => raw.Replace(End, fragment + End)).Interval is null);
     }
 
     private static void WrapperScopesClockEvidenceToItsBody()
