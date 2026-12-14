@@ -177,12 +177,12 @@ Check 'production collection rejects changed Blender runtime before history laun
     $script:changedRuntime=$null
     $script:runtimePaths=@(
         '.build/cb/install/blender_cpu_check.dll','.build/cb/install/python313.dll','.build/cb/install/python3.dll',
-        '.build/s4/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/PerformanceTuner.App.exe',
-        '.build/s4/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/PerformanceTuner.CpuControl.Windows.exe',
-        '.build/s4/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/PerformanceTuner.Core.dll',
-        '.build/s4/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/hostfxr.dll',
-        '.build/s4/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/resources.pri',
-        '.build/s4/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/cpu-temperature/deps/IntelMSR.bin',
+        '.build/pf/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/PerformanceTuner.App.exe',
+        '.build/pf/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/PerformanceTuner.CpuControl.Windows.exe',
+        '.build/pf/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/PerformanceTuner.Core.dll',
+        '.build/pf/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/hostfxr.dll',
+        '.build/pf/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/resources.pri',
+        '.build/pf/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/cpu-temperature/deps/IntelMSR.bin',
         '.build/cb/install/blender.shared/runtime.dll','.build/cb/install/5.2/python/lib/encodings/__init__.py',
         '.build/cb/install/5.2/scripts/modules/bpy/__init__.py','.build/cb/install/5.2/datafiles/colormanagement/config.ocio')
     function Get-GcuCpuPackageFiles { & $script:productionCpuFiles }

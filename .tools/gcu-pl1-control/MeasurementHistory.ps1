@@ -2,7 +2,7 @@
 function Get-GcuCpuCalibrationPath {
     $project=Get-ChildItem -LiteralPath (Join-Path $script:GcuEvidenceWorkspace '.tools/main-measurement-2026-11-20/cpu-calibration') -Filter '*.csproj' -File
     if(@($project).Count -ne 1){throw 'Expected one CPU project.'}
-    return Join-Path $script:GcuEvidenceWorkspace ('.build/s4/bin/'+$project.BaseName+'/Release/net10.0/'+$project.BaseName+'.dll')
+    return Join-Path $script:GcuEvidenceWorkspace ('.build/pf/bin/'+$project.BaseName+'/Release/net10.0/'+$project.BaseName+'.dll')
 }
 
 function Get-GcuHistoryPackageFiles {

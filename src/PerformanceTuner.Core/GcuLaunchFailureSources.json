@@ -242,6 +242,137 @@
         "scriptFile": "ConnectionIdentity.ps1",
         "lineNumber": 37
       }
+    },
+    {
+      "sourceRuleVersion": "pf-monster-pre-control-v1",
+      "sources": [
+        {
+          "inputPath": ".tools/gcu-pl1-control/ConnectionIdentity.ps1",
+          "bytes": 6218,
+          "sha256": "A478962E55F2DACD227276A36E76F5BC7CF4BFDB5152A2B1D4D1BE735FD14BA5"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/CpuPackage.ps1",
+          "bytes": 16633,
+          "sha256": "DB692BE70E99C7E9F1D3511594342EB0B5EA0C64F0C8726991852A9D78F335F3"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/CpuWork.ps1",
+          "bytes": 10835,
+          "sha256": "A15D034A9D25FC6FC8A0179BECFC277D811F8C140A50FF47C629126DFA9CEBB6"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/FieldPackage.ps1",
+          "bytes": 6183,
+          "sha256": "D8B66698149C89F237481FA9558F6B306242661A3A05A44EA8D45DACA7FA0C84"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/FieldSession.ps1",
+          "bytes": 1017,
+          "sha256": "ABE74407227D74BD10135A7177C310316EC0985D5EAAA9C3C12ADBC553DF5F0B"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/FileFirmwareBoundary.ps1",
+          "bytes": 7252,
+          "sha256": "5B55CD97350D2D25D49EA5F108DC5693942B7F40916A2C02E4DAEA899998C947"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/Invoke-GcuCpuDiagnostic.ps1",
+          "bytes": 2887,
+          "sha256": "EEDD86F6EDA18A6F75205577B50160B0F4718879D351C35DB07AF62CCB9B2C58"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/Invoke-GcuMonsterProbe.ps1",
+          "bytes": 3879,
+          "sha256": "B586901EC6A5F460049D4E2BC0DD9BBBC476441D6B76328D85B7479BB038BC52"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/Invoke-GcuPl1Diagnostic.ps1",
+          "bytes": 2223,
+          "sha256": "D63C8E9736674BCC8E7CB29A974ECB731D25D394C36238F9B30C0B91AE598F5A"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/MeasurementHistory.ps1",
+          "bytes": 2216,
+          "sha256": "DB47F309796EDAAF370CB497F0F24A67E5327D3F90462C7470103E5F2A959779"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/OfflineFlow.ps1",
+          "bytes": 13886,
+          "sha256": "F6E6D54CFBB0A9A7EDD27AA7DA0DBF2A4EF2B39555503F2630CC2BB44431B687"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/PersistentMqtt.ps1",
+          "bytes": 17304,
+          "sha256": "27B66B56FC02E0A7832535F511667406069A0028E79CEAABD02297158CF8EB43"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/ProfileSnapshot.ps1",
+          "bytes": 6096,
+          "sha256": "E4BC6B7C38769B50BE0DC84012892121757B02B75E1C1FF741E7B6269534E26D"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/RunEvidence.ps1",
+          "bytes": 12927,
+          "sha256": "E2C09CE3E47C32742E6332F5C098881913A821FBF2BEE07FF6347B40510C8EEA"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/SessionRunner.ps1",
+          "bytes": 7036,
+          "sha256": "448E4641DAA07AF268147CC1AECFFC4FCCF7CC5BA3AA679644576073F93E7A41"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/SocketTransport.ps1",
+          "bytes": 2546,
+          "sha256": "4B8FEE67010F50788FE82CB0A503A8C3F4F87207BAB828F04319A187934E0CE2"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/Start-GcuMonsterProbe.ps1",
+          "bytes": 4731,
+          "sha256": "8940AE7FC075F5E4B46DDC8343E2F3BCAC8D37AF45F1EF317BB91A9E97214383"
+        },
+        {
+          "inputPath": ".tools/gcu-pl1-control/StatusWindow.ps1",
+          "bytes": 1630,
+          "sha256": "19739FE4AE51D366B66C1D46C9FEC0287BABBF7358F9C7A2B7455D26887C5DDB"
+        },
+        {
+          "inputPath": ".tools/gcu-readonly-state/MqttStatus.ps1",
+          "bytes": 10080,
+          "sha256": "5CA06658581C0A4B87736D28ED2351D21041525E0D7AF279B504C8A413F3795B"
+        },
+        {
+          "inputPath": ".tools/gcu-readonly-state/OffsetProbe.ps1",
+          "bytes": 4763,
+          "sha256": "920D6090812D50DF5E1D767E5907C38C3EBED6C633472AC322E71D2819A4CA91"
+        },
+        {
+          "inputPath": ".tools/gcu-readonly-state/Preflight.ReadOnly.ps1",
+          "bytes": 7672,
+          "sha256": "FDFB3E4A3C0007CDEEFCA8E4572006C57AC453F158CD7B13BA7A12759260AF4A"
+        },
+        {
+          "inputPath": ".tools/gcu-readonly-state/ReadOnlyState.ps1",
+          "bytes": 3576,
+          "sha256": "09ECD2D2F268495C4B1E0ACC72CDFA065E3B72DEE1EC2A966E7C2483237B8F8E"
+        }
+      ],
+      "runnerTemplateSha256": {
+        "60": "2A807D8C3C0901272FD3DCD5CFF136222FF54CC68DB961A6A387BB5F96294642"
+      },
+      "auditScript": {
+        "path": ".tools/gcu-preflight-field-20261208/Audit-Failed60.ps1",
+        "bytes": 4353,
+        "sha256": "36C8F425A8108F6EE18E08A1E81E892D8E66B4171DEF593173E858100A0BE0BF"
+      },
+      "launchError": {
+        "stage": "execute",
+        "category": "launch_failed",
+        "exceptionType": "System.Management.Automation.RuntimeException",
+        "scriptFile": "ConnectionIdentity.ps1",
+        "lineNumber": 46,
+        "preflightCode": "official_ui_open"
+      }
     }
   ]
 }
