@@ -69,7 +69,18 @@ internal static class BlenderSceneTiming
                 const string prefix = "BLENDER: ";
                 string line = lines[i];
                 int pos = line.IndexOf(prefix, StringComparison.Ordinal);
-                if (pos < 0 || (pos > 0 && !LauncherProgress.IsMatch(line.AsSpan(0, pos)))) continue;
+                if (pos < 0) continue;
+                if (pos > 0 && !LauncherProgress.IsMatch(line.AsSpan(0, pos)))
+                {
+                    // The launcher can insert a Blender result in the middle of a progress update.
+                    const string resultPrefix = "BLENDER: Benchmark JSON Data: ";
+                    if (i == 0) continue;
+                    string previous = lines[i - 1];
+                    int split = previous.IndexOf(resultPrefix, StringComparison.Ordinal);
+                    if (split <= 0 || !LauncherProgress.IsMatch(string.Concat(previous.AsSpan(0, split), line.AsSpan(0, pos)))) continue;
+                    using var result = JsonDocument.Parse(previous.AsMemory(split + resultPrefix.Length));
+                    if (result.RootElement.ValueKind != JsonValueKind.Object) continue;
+                }
                 var payload = line[(pos + prefix.Length)..];
                 string tag;
                 if (payload.StartsWith(Begin + " ", StringComparison.Ordinal))
