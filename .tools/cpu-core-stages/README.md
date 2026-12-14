@@ -1,5 +1,7 @@
 # CPU 逐核心三阶段对照
 
+[校准与控制联动验收](../../outputs/cpu-core/calibration-flow-20261215/result-report.md) · [两档场景与原始报告](../../outputs/cpu-core/calibration-flow-20261215/README.md)
+
 这个离线工具用合成记录比较 80 W 基线、单个 60 W 或 75 W 目标档、恢复 80 W 时的处理器表现。所有命令都只处理模拟数据。没有连接现场控制、传感器或实际负载的命令。
 
 [校准模拟验收](../../outputs/cpu-core/workload-calibration-20261214/result-report.md) · [三阶段存档验收](../../outputs/cpu-core/contract-implementation-20261214/result-report.md) · [60 W 存档](../../outputs/cpu-core/contract-implementation-20261214/v2/archive-60.json) · [75 W 存档](../../outputs/cpu-core/contract-implementation-20261214/v2/archive-75.json) · [执行与校准设计](../../docs/superpowers/specs/cpu-core-three-stage-execution-and-calibration-2026-12-14.md)
@@ -18,18 +20,38 @@ $coreStages = '.\.build\cst\bin\CpuCoreStages\Release\net10.0\CpuCoreStages.dll'
 & $coreDotnet $coreStages --simulate-evidence 60 | & $coreDotnet $coreStages --replay-simulation 60
 & $coreDotnet $coreStages --simulate-calibration 60
 & $coreDotnet $coreStages --simulate-calibration 75
+& $coreDotnet $coreStages --simulate-calibration-flow 60 target-cancelled
+& $coreDotnet $coreStages --simulate-calibration-flow 75 hot-cleanup-missing
 Get-Content -Raw -LiteralPath '.\outputs\cpu-core\contract-implementation-20261214\v2\archive-75.json' | & $coreDotnet $coreStages --replay-simulation 75
 ```
 
 | 命令 | 结果 |
 | --- | --- |
-| `--self-test` | 执行八组离线自测，另含固定工作量候选计算、重复性边界和跨九次模拟工作的连续温控检查。 |
+| `--self-test` | 执行九组离线自测，含校准计算、连续温控、控制顺序和条件恢复。 |
 | `--simulate` | 保留旧的 60 W 比较结果格式 `cpu-core-stages-result-v1`，供原调用方读取。 |
 | `--simulate-evidence [60或75]` | 输出一份格式 2 的模拟存档，省略档位时默认 60。只写标准输出，保存时请用新文件名。 |
 | `--simulate-calibration [60或75]` | 用固定合成输入演示 12,000 单位试跑、候选数计算及三阶段重复性判断，省略档位时默认 60。它不执行哈希工作、读取传感器或操作控制器。 |
+| `--simulate-calibration-flow 60或75 场景名` | 两个参数必填。输出该档位单个场景的校准、控制、切档错误和温控停止记录。只用内置样例，见下表。 |
 | `--replay-simulation 60或75` | 从标准输入读入格式 2 存档，对照指定档位的固定模拟计划重算结果。 |
 
 退出码 0 表示命令处理成功。回放时，只有 `flow.status=completed` 且 `comparison` 非空才有完整对照。有效的中断记录也能读回，查看 `flow.status`、`stopReason`、`errors` 和 `flow.recovery`，此时 `comparison` 为空。回放拒绝无效输入时返回 1，标准错误给出原因，标准输出为空。参数不支持时返回 2。空参数只显示帮助。
+
+## 校准和控制联动
+
+[联动模拟](CalibrationFlow.cs)让[三阶段控制流程](ThreePhaseFlow.cs)按实际到达的步骤调用[校准计算](WorkloadCalibration.cs)。`--simulate-calibration` 仍输出原有格式。新命令的退出码 0 只表示生成了报告，模拟失败也会正常输出。档位和场景名必须精确匹配，不支持的参数返回 2。
+
+| 场景名 | 模拟情况 |
+| --- | --- |
+| `success`、`response-lost` | 正常完成，或恢复响应丢失但读回完整匹配原值。 |
+| `preflight-failed`、`start-hot`、`baseline-failed`、`before-apply-cancelled` | 预检拒绝、首温 81°C、基线超时、切档前取消。均不申请目标档。 |
+| `apply-unknown`、`apply-gap`、`before-target-cancelled`、`idle-unknown` | 目标读回未知、切档漏采、目标工作前取消、取消后无法确认空闲。 |
+| `target-failed`、`target-cancelled`、`target-hot`、`target-slow`、`target-unstable` | 目标档完成数不足、取消、持续高温、耗时过长或三次波动超限。 |
+| `workers-unsettled`、`cleanup-missing`、`hot-workers-unsettled`、`hot-cleanup-missing` | 线程未退出或清理未确认，后两种还发生高温停止。均阻止恢复请求。 |
+| `restore-conflict`、`restore-unknown`、`restore-original`、`readback-unknown` | 恢复前发生冲突、状态不明、已是原值，或发出恢复请求后无法确认结果。 |
+| `restore-hot`、`restore-hot-unknown`、`restore-cancelled`、`restored-failed` | 恢复切档时持续高温且读回已知或未知、第三段前取消、第三段超时。 |
+| `close-failed`、`evidence-failed`、`history-failed` | 九次验证后关闭、保存或历史检查失败。留下九次记录，拒绝采用单位数。 |
+
+看 `flow.status` 判断整轮状态，`flow.recovery` 和 `flow.restore` 分别记录恢复结论、恢复前观察、是否请求及请求后读回。`flow.events` 按顺序列出控制步骤。`calibration.phases[].runs` 包含已经开始的重复，包括中断的那次。`safetyStop` 给出从模拟开始计的毫秒数和当时读数，缺样时读数为空。`transitionError` 单列切档期间的温控错误。校准中断即使观察到恢复也不会继续第三段。
 
 ## 读取校准模拟结果
 

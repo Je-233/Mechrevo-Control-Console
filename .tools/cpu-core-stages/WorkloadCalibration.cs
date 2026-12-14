@@ -28,7 +28,7 @@ internal sealed record WorkloadCalibrationPhaseReport(
 internal sealed record WorkloadCalibrationReport(
     int TargetPowerW,
     int Threads,
-    WorkloadCalibrationRun Pilot,
+    WorkloadCalibrationRun? Pilot,
     int? CandidateUnits,
     IReadOnlyList<WorkloadCalibrationPhaseReport> Phases,
     string Status,
@@ -50,122 +50,85 @@ internal static class WorkloadCalibration
     private const int HardMaximumSeconds = 15;
     private const int MaximumSpreadPercent = 10;
 
-    internal static WorkloadCalibrationReport Simulate(int targetPowerW) =>
-        Simulate(targetPowerW, qpc => new(new(70, qpc, qpc), true));
-
-    internal static WorkloadCalibrationReport Simulate(int targetPowerW, Func<long, TransitionSample?> sampleAt)
-    {
-        const long frequency = 1_000;
-        var safety = new ContinuousSafety(frequency);
-        long now = 0;
-        long nextCheck = 0;
-        long decision = 0;
-
-        void MonitorUntil(long end)
-        {
-            for (; nextCheck <= end; nextCheck += 50)
-            {
-                var sample = sampleAt(nextCheck);
-                if (sample is null)
-                {
-                    safety.CoverThrough(nextCheck);
-                    continue;
-                }
-                decision = sample.Temperature.DecisionQpc;
-                safety.Observe(sample.Temperature, sample.OnAc);
-            }
-            // A read started on the boundary can finish after the simulated work did.
-            safety.CoverThrough(Math.Max(end, decision));
-            now = end;
-        }
-
-        WorkloadCalibrationRun Sample(int count, long duration)
-        {
-            long start = now;
-            try
-            {
-                MonitorUntil(start + duration);
-                return new(count, count, duration, frequency, true, true);
-            }
-            catch (InvalidDataException error)
-            {
-                return new(count, null, Math.Min(duration, Math.Max(nextCheck, decision) - start), frequency, true, true,
-                    StopReason: error.Message);
-            }
-        }
-
-        Func<int, WorkloadCalibrationRun>[] Runs(params long[] durations) =>
-            durations.Select<long, Func<int, WorkloadCalibrationRun>>(duration => units => Sample(units, duration)).ToArray();
-
-        return Evaluate(targetPowerW, () => Sample(PilotUnits, 3_000), Runs(3_900, 4_000, 4_100),
-            Runs(3_920, 4_000, 4_080), Runs(3_960, 4_000, 4_040), () => MonitorUntil(now + 100));
-    }
+    internal static WorkloadCalibrationReport Simulate(int targetPowerW, Func<long, TransitionSample?>? sampleAt = null) =>
+        CalibrationFlow.Simulate(targetPowerW, "success", sampleAt).Calibration;
 
     internal static WorkloadCalibrationReport Evaluate(
         int targetPowerW,
         Func<WorkloadCalibrationRun> runPilot,
         IReadOnlyList<Func<int, WorkloadCalibrationRun>> baselineRuns,
         IReadOnlyList<Func<int, WorkloadCalibrationRun>> targetRuns,
+        IReadOnlyList<Func<int, WorkloadCalibrationRun>> restoredRuns) =>
+        EvaluateControlled(CalibrationFlow.DefaultScenario(targetPowerW), runPilot, baselineRuns,
+            targetRuns, restoredRuns).Calibration;
+
+    internal static CalibrationFlowResult EvaluateControlled(
+        ThreePhaseScenario scenario,
+        Func<WorkloadCalibrationRun> runPilot,
+        IReadOnlyList<Func<int, WorkloadCalibrationRun>> baselineRuns,
+        IReadOnlyList<Func<int, WorkloadCalibrationRun>> targetRuns,
         IReadOnlyList<Func<int, WorkloadCalibrationRun>> restoredRuns,
-        Action? checkTransition = null)
+        Func<int, string?>? checkBoundary = null)
     {
-        if (targetPowerW is not (60 or 75))
-            throw new ArgumentOutOfRangeException(nameof(targetPowerW), "Target power must be 60 W or 75 W.");
-        ArgumentNullException.ThrowIfNull(runPilot);
-        ArgumentNullException.ThrowIfNull(baselineRuns);
-        ArgumentNullException.ThrowIfNull(targetRuns);
-        ArgumentNullException.ThrowIfNull(restoredRuns);
+        var phases = new[] { NotStarted("baseline", 80), NotStarted("target", scenario.TargetPowerW), NotStarted("restored", 80) };
+        var inputs = new[] { baselineRuns, targetRuns, restoredRuns };
+        WorkloadCalibrationRun? pilot = null;
+        int? candidate = null;
+        string? reason = null;
+        string? transitionError = null;
+        string status = "failed";
 
-        var phases = new List<WorkloadCalibrationPhaseReport>(3)
+        SimulatedWorkResult Stage(int index)
         {
-            NotStarted("baseline", 80),
-            NotStarted("target", targetPowerW),
-            NotStarted("restored", 80)
-        };
-
-        WorkloadCalibrationRun pilot = runPilot();
-        string? pilotStop = ValidateRun(pilot, PilotUnits, pilot.QpcFrequency);
-        if (pilotStop is not null)
-            return Report(null, "stopped", pilotStop);
-
-        Int128 scaledCandidate = (Int128)PilotUnits * PilotTargetSeconds * pilot.QpcFrequency;
-        if (scaledCandidate < (Int128)MinimumUnits * pilot.ElapsedQpc ||
-            scaledCandidate > (Int128)MaximumUnits * pilot.ElapsedQpc)
-            return Report(null, "failed", "candidate_units_out_of_range");
-
-        int candidateUnits = (int)(scaledCandidate / pilot.ElapsedQpc / Threads * Threads);
-        var inputs = new[]
-        {
-            (Name: "baseline", PowerW: 80, Runs: baselineRuns),
-            (Name: "target", PowerW: targetPowerW, Runs: targetRuns),
-            (Name: "restored", PowerW: 80, Runs: restoredRuns)
-        };
-
-        for (int index = 0; index < inputs.Length; index++)
-        {
-            var input = inputs[index];
-            if (index > 0)
+            if (index == 0)
             {
-                try
+                pilot = runPilot();
+                reason = ValidateRun(pilot, PilotUnits, pilot.QpcFrequency);
+                if (reason is not null)
                 {
-                    checkTransition?.Invoke();
+                    status = "stopped";
+                    return new(false, pilot.Cancelled, pilot.WorkersSettled, pilot.CleanupConfirmed);
                 }
-                catch (InvalidDataException error)
+                Int128 scaled = (Int128)PilotUnits * PilotTargetSeconds * pilot.QpcFrequency;
+                if (scaled < (Int128)MinimumUnits * pilot.ElapsedQpc || scaled > (Int128)MaximumUnits * pilot.ElapsedQpc)
                 {
-                    return Report(candidateUnits, "stopped", error.Message);
+                    reason = "candidate_units_out_of_range";
+                    return new(false, false, true, true);
                 }
+                candidate = (int)(scaled / pilot.ElapsedQpc / Threads * Threads);
             }
-            WorkloadCalibrationPhaseReport phase = EvaluatePhase(
-                input.Name, input.PowerW, input.Runs, candidateUnits, pilot.QpcFrequency);
-            phases[index] = phase;
+
+            var phase = phases[index] = EvaluatePhase(phases[index].Phase, phases[index].PowerW,
+                inputs[index], candidate!.Value, pilot!.QpcFrequency);
             if (phase.Status != "completed")
-                return Report(candidateUnits, phase.Status, phase.StopReason);
+            {
+                reason = phase.StopReason;
+                status = phase.Status;
+            }
+            var last = phase.Runs.LastOrDefault();
+            return new(phase.Status == "completed", last?.Cancelled == true,
+                last?.WorkersSettled == true, last?.CleanupConfirmed == true);
         }
 
-        return Report(candidateUnits, "completed", null);
+        SimulatedStopReason Boundary(int index)
+        {
+            var error = checkBoundary?.Invoke(index);
+            if (error is null) return SimulatedStopReason.None;
+            if (index != 0) transitionError = error;
+            reason ??= error;
+            status = "stopped";
+            return SimulatedStopReason.SafetyStop;
+        }
 
-        WorkloadCalibrationReport Report(int? units, string status, string? reason) =>
-            new(targetPowerW, Threads, pilot, units, phases.ToArray(), status, reason);
+        var flow = ThreePhaseFlow.Simulate(scenario, Stage, Boundary);
+        if (flow.Status == SimulatedFlowStatus.Completed)
+            status = "completed";
+        else
+        {
+            if (flow.Status == SimulatedFlowStatus.Cancelled) status = "stopped";
+            reason ??= flow.Events.FirstOrDefault(e => e.StartsWith("cancelled_", StringComparison.Ordinal)) ?? flow.Events[^1];
+        }
+        return new(new(scenario.TargetPowerW, Threads, pilot, candidate, phases, status, reason), flow, transitionError);
     }
 
     private static WorkloadCalibrationPhaseReport EvaluatePhase(

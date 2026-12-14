@@ -69,10 +69,11 @@ internal sealed record ThreePhaseFlowResult(
     public bool RestoreAttempted => Restore.Requested;
 }
 
-// Contract simulation only. It receives observed outcomes and never invokes a controller or a worker.
+// Callbacks generate synthetic evidence only after the corresponding stage is allowed.
 internal static class ThreePhaseFlow
 {
-    public static ThreePhaseFlowResult Simulate(ThreePhaseScenario scenario)
+    public static ThreePhaseFlowResult Simulate(ThreePhaseScenario scenario,
+        Func<int, SimulatedWorkResult>? simulateStage = null, Func<int, SimulatedStopReason>? checkBoundary = null)
     {
         var events = new List<string>();
         var preflight = SimulatedPreflightStatus.Failed;
@@ -100,10 +101,11 @@ internal static class ThreePhaseFlow
             return Finish(SimulatedFlowStatus.Failed, SimulatedRecoveryStatus.NotAttempted);
 
         events.Add("preflight_passed");
-        if (scenario.StopBeforeBaseline != SimulatedStopReason.None)
-            return Finish(RecordStop(scenario.StopBeforeBaseline, "before_baseline"), SimulatedRecoveryStatus.NotAttempted);
+        var beforeBaseline = BoundaryStop(0, scenario.StopBeforeBaseline);
+        if (beforeBaseline != SimulatedStopReason.None)
+            return Finish(RecordStop(beforeBaseline, "before_baseline"), SimulatedRecoveryStatus.NotAttempted);
         events.Add("before_started");
-        before = Observe(scenario.Before);
+        before = Observe(simulateStage?.Invoke(0) ?? scenario.Before);
         if (before.Status != SimulatedStageStatus.Completed)
         {
             events.Add(StageEvent("before", before.Status));
@@ -122,6 +124,7 @@ internal static class ThreePhaseFlow
 
         apply = new(true, scenario.AfterApply);
         events.Add("apply_requested");
+        var beforeApplied = BoundaryStop(1, scenario.StopBeforeAppliedWork);
         events.Add(ObservationEvent("apply", scenario.AfterApply));
         if (scenario.AfterApply == SimulatedPowerObservation.Original)
             return Finish(SimulatedFlowStatus.Failed, SimulatedRecoveryStatus.OriginalObserved);
@@ -137,9 +140,9 @@ internal static class ThreePhaseFlow
         }
 
         SimulatedFlowStatus appliedStatus;
-        if (scenario.StopBeforeAppliedWork != SimulatedStopReason.None)
+        if (beforeApplied != SimulatedStopReason.None)
         {
-            appliedStatus = RecordStop(scenario.StopBeforeAppliedWork, "before_applied_work");
+            appliedStatus = RecordStop(beforeApplied, "before_applied_work");
             if (!scenario.NoAppliedWorkConfirmed)
             {
                 events.Add("no_applied_work_unconfirmed");
@@ -150,16 +153,17 @@ internal static class ThreePhaseFlow
         else
         {
             events.Add("applied_started");
-            applied = Observe(scenario.Applied);
+            var work = simulateStage?.Invoke(1) ?? scenario.Applied;
+            applied = Observe(work);
             appliedStatus = FlowStatusFor(applied.Status);
             events.Add(StageEvent("applied", applied.Status));
-            if (!scenario.Applied.WorkersSettled)
+            if (!work.WorkersSettled)
             {
                 events.Add("applied_workers_unsettled");
                 return Finish(appliedStatus, SimulatedRecoveryStatus.BlockedByWorkers);
             }
             events.Add("applied_workers_settled");
-            if (!scenario.Applied.CleanupConfirmed)
+            if (!work.CleanupConfirmed)
             {
                 events.Add("applied_cleanup_unconfirmed");
                 return Finish(appliedStatus, SimulatedRecoveryStatus.BlockedByCleanup);
@@ -183,6 +187,7 @@ internal static class ThreePhaseFlow
         events.Add("restore_requested_once");
         if (scenario.RestoreResponseLost)
             events.Add("restore_response_lost");
+        var beforeRestored = BoundaryStop(2, scenario.StopBeforeRestoredWork);
         events.Add(ObservationEvent("restore_readback", scenario.AfterRestore));
         if (scenario.AfterRestore == SimulatedPowerObservation.Conflict)
             return Finish(SimulatedFlowStatus.Conflict, SimulatedRecoveryStatus.Conflict);
@@ -191,14 +196,20 @@ internal static class ThreePhaseFlow
 
         if (appliedStatus != SimulatedFlowStatus.Completed)
             return Finish(appliedStatus, SimulatedRecoveryStatus.OriginalConfirmed);
-        if (scenario.StopBeforeRestoredWork != SimulatedStopReason.None)
-            return Finish(RecordStop(scenario.StopBeforeRestoredWork, "before_restored_work"),
+        if (beforeRestored != SimulatedStopReason.None)
+            return Finish(RecordStop(beforeRestored, "before_restored_work"),
                 SimulatedRecoveryStatus.OriginalConfirmed);
 
         events.Add("restored_started");
-        restored = Observe(scenario.Restored);
+        restored = Observe(simulateStage?.Invoke(2) ?? scenario.Restored);
         events.Add(StageEvent("restored", restored.Status));
         return Finish(FlowStatusFor(restored.Status), SimulatedRecoveryStatus.OriginalConfirmed);
+
+        SimulatedStopReason BoundaryStop(int index, SimulatedStopReason stop)
+        {
+            var observed = checkBoundary?.Invoke(index) ?? SimulatedStopReason.None;
+            return observed == SimulatedStopReason.None ? stop : observed;
+        }
 
         SimulatedFlowStatus RecordStop(SimulatedStopReason reason, string point)
         {
