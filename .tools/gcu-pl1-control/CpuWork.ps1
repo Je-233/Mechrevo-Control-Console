@@ -55,10 +55,12 @@ function Read-GcuCpuWorkerResult {
     $bytes=[IO.File]::ReadAllBytes($Path)
     $value=[Text.Encoding]::UTF8.GetString($bytes)|ConvertFrom-Json -Depth 60 -DateKind String
     $probe=$Request.schemaVersion -eq 2
-    $version=if($probe){2}else{1}
+    $full=$Request.schemaVersion -eq 3
+    $version=if($full){3}elseif($probe){2}else{1}
     if($value.schemaVersion -ne $version -or $value.runId -cne $Request.runId -or $value.captureId -cne $Request.captureId -or $value.requestSha256 -cne $RequestSha256 -or
         $value.packageSha256 -cne $Request.packageSha256 -or $value.inputKind -cne $Request.inputKind){throw 'CPU result identity mismatch.'}
     if($probe -and ($Request.diagnosticKind -cnotin @('cpu_gaming75_monster_probe_v1','cpu_gaming60_monster_probe_v1') -or $value.diagnosticKind -cne $Request.diagnosticKind -or $value.diagnosticUsable -isnot [bool] -or $value.measurementCompleted -ne $false)){throw 'Monster result identity or score invalid.'}
+    if($full -and ($Request.measurementKind -cnotin @('cpu_gaming60_4w3s_v1','cpu_gaming75_4w3s_v1') -or $value.measurementKind -cne $Request.measurementKind)){throw 'Full CPU result kind mismatch.'}
     foreach($name in @('measurementCompleted','cancelled','cleanupConfirmed')){if($value.$name -isnot [bool]){throw 'Invalid CPU result flag.'}}
     foreach($name in @('errors','cleanupErrors')){
         if($null -eq $value.$name){throw 'Missing CPU errors.'}
@@ -75,9 +77,10 @@ function Read-GcuCpuWorkerResult {
             if((Get-FileHash -LiteralPath $manifest).Hash -cne $value.manifestSha256){throw 'CPU manifest changed.'}
             if([string]::IsNullOrWhiteSpace($Executable)){$Executable=Get-GcuCpuCalibrationPath}
             $dotnet=Join-Path ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))) '.tools/dotnet/dotnet.exe'
-            $flag=if($probe){'--validate-gcu-monster-probe-manifest'}else{'--validate-gcu-cpu-manifest'}
+            $flag=if($full){'--validate-gcu-full-cpu-manifest'}elseif($probe){'--validate-gcu-monster-probe-manifest'}else{'--validate-gcu-cpu-manifest'}
             $arguments=@($Executable,$flag,$manifest,$value.manifestSha256,$Request.runId,$Request.captureId,$Request.appliedPath,$Request.appliedSha256)
             if($probe -and $Request.diagnosticKind -ceq 'cpu_gaming60_monster_probe_v1'){$arguments+=@('--diagnostic-kind',$Request.diagnosticKind)}
+            if($full){$arguments+=@('--measurement-kind',$Request.measurementKind)}
             $output=& $dotnet @arguments
             $validation=($output -join [Environment]::NewLine)|ConvertFrom-Json -Depth 8
             if($LASTEXITCODE -notin @(0,1) -or $validation.measurementCompleted -isnot [bool]){throw 'CPU manifest validation failed.'}
@@ -99,8 +102,8 @@ function Read-GcuCpuWorkerResult {
 
 function New-GcuCpuWorker {
     param([Parameter(Mandatory)]$Run,[Parameter(Mandatory)][string]$Executable,[Parameter(Mandatory)][string]$PackageSha256,
-        [Parameter(Mandatory)][string]$AppliedPath,[Parameter(Mandatory)][ValidateSet('field_diagnostic','offline_simulation')][string]$InputKind,[switch]$MonsterProbe,[switch]$Gaming60)
-    if($Gaming60 -and -not $MonsterProbe){throw 'Gaming60 requires the monster diagnostic.'}
+        [Parameter(Mandatory)][string]$AppliedPath,[Parameter(Mandatory)][ValidateSet('field_diagnostic','offline_simulation')][string]$InputKind,[switch]$MonsterProbe,[switch]$Gaming60,[switch]$FullMeasurement)
+    if(($FullMeasurement -and $MonsterProbe) -or ($Gaming60 -and -not($MonsterProbe -or $FullMeasurement))){throw 'Select one CPU measurement type.'}
     Assert-GcuEvidenceRun $Run
     Assert-GcuEvidencePath $Executable
     Assert-GcuEvidencePath $AppliedPath
@@ -109,12 +112,13 @@ function New-GcuCpuWorker {
     $request=[ordered]@{schemaVersion=1;runId=$Run.runId;captureId=$capture.ToString('D');parentPid=$PID;
         packageSha256=$PackageSha256;appliedPath=[IO.Path]::GetRelativePath($script:GcuEvidenceWorkspace,$AppliedPath);appliedSha256=(Get-FileHash -LiteralPath $AppliedPath).Hash;inputKind=$InputKind}
     if($MonsterProbe){$request.schemaVersion=2;$request.diagnosticKind=if($Gaming60){'cpu_gaming60_monster_probe_v1'}else{'cpu_gaming75_monster_probe_v1'}}
+    if($FullMeasurement){$request.schemaVersion=3;$request.measurementKind=if($Gaming60){'cpu_gaming60_4w3s_v1'}else{'cpu_gaming75_4w3s_v1'}}
     $path=Join-Path $Run.path 'cpu-request.json'
     Write-GcuEvidenceFile $path ([Text.Encoding]::UTF8.GetBytes(($request|ConvertTo-Json -Depth 8)))
     $hash=(Get-FileHash -LiteralPath $path).Hash
     return @{
         request=$request;requestPath=$path;requestSha256=$hash;runPath=$Run.path;executable=$Executable;dotnet=$dotnet;process=$null;stopEvent=$null
-        captureFlag=$(if($MonsterProbe){'--capture-gcu-monster-probe'}else{'--capture-gcu-gaming75'})
+        captureFlag=$(if($FullMeasurement){'--capture-gcu-full-cpu'}elseif($MonsterProbe){'--capture-gcu-monster-probe'}else{'--capture-gcu-gaming75'})
         Start={param($w)
             $created=$false
             $w.stopEvent=[Threading.EventWaitHandle]::new($false,[Threading.EventResetMode]::ManualReset,('Local\PerformanceTuner.GcuCpu.Stop.'+([Guid]$w.request.runId).ToString('N')),[ref]$created)
@@ -134,9 +138,9 @@ function New-GcuCpuWorker {
 }
 
 function Invoke-GcuCpuSessionWork {
-    param($Session,$Run,[scriptblock]$ObserveDuringWork,$Previous,[string]$Executable,[string]$PackageSha256,[string]$InputKind,[switch]$MonsterProbe,[switch]$Gaming60)
+    param($Session,$Run,[scriptblock]$ObserveDuringWork,$Previous,[string]$Executable,[string]$PackageSha256,[string]$InputKind,[switch]$MonsterProbe,[switch]$Gaming60,[switch]$FullMeasurement)
     $applied=Join-Path $Run.path '000003-Applied.json'
-    try{$nativeWorker=New-GcuCpuWorker -Run $Run -Executable $Executable -PackageSha256 $PackageSha256 -AppliedPath $applied -InputKind $InputKind -MonsterProbe:$MonsterProbe -Gaming60:$Gaming60}
+    try{$nativeWorker=New-GcuCpuWorker -Run $Run -Executable $Executable -PackageSha256 $PackageSha256 -AppliedPath $applied -InputKind $InputKind -MonsterProbe:$MonsterProbe -Gaming60:$Gaming60 -FullMeasurement:$FullMeasurement}
     catch{return [pscustomobject]@{started=$false;settled=$true;cleanupConfirmed=$true;measurementCompleted=$false;cancelled=$false;errors=@('worker:prepare_failed');workerResult=$null}}
     Invoke-GcuCpuWork -Worker $nativeWorker -ObserveDuringWork $ObserveDuringWork -Cancelled {Test-GcuRunCancellation $Run} -Pump {
         Receive-GcuSessionStep $Session | ForEach-Object {ConvertTo-GcuServiceObservation $_ $Previous}

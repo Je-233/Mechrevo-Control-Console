@@ -13,13 +13,17 @@ internal sealed record BlenderCpuStageContext(Guid RunId, OperatingMode Mode, do
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public GcuDiagnosticSource? DiagnosticSource { get; init; }
     public bool ScoreClock { get; init; }
-    public string WorkloadId => Stage == BlenderCpuStagePhase.Diagnostic ? RequestedPowerLimitW switch
+    [System.Text.Json.Serialization.JsonIgnore]
+    public GcuFullCpuIdentity? FullIdentity { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? MeasurementKind => FullIdentity?.KindName;
+    public string WorkloadId => FullIdentity?.Workload ?? (Stage == BlenderCpuStagePhase.Diagnostic ? RequestedPowerLimitW switch
         {
             75 => GcuMonsterProbeManifest.WorkloadId,
             60 => GcuMonsterProbeManifest.WorkloadId60,
             _ => throw new InvalidOperationException("Unknown monster diagnostic power.")
         }
-        : ScoreClock ? BlenderCpuStage.ScoreClockWorkloadId : BlenderCpuStage.WorkloadId;
+        : ScoreClock ? BlenderCpuStage.ScoreClockWorkloadId : BlenderCpuStage.WorkloadId);
     public bool ControlVerified => DiagnosticSource is null && Mode == OperatingMode.Gaming && RequestedPowerLimitW == 75 && SettingsEvidence is { Verified: true };
     public bool FormalEligible => false;
     public double? ActualAverageClockMHz => null;

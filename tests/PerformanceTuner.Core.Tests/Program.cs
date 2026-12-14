@@ -11,6 +11,13 @@ cases = [.. cases, .. BlenderSceneTimingTests.Cases, .. BlenderScoreClockTests.C
     .. GcuCpuStageReaderTests.Cases, .. GcuCpuGpuMeasurementTests.Cases, .. GcuCpuHostTests.Cases, .. GcuCpuGpuRunnerTests.Cases,
     .. GcuCpuGpuIntegrationTests.Cases, .. GcuMonsterProbeHistoryTests.Cases, .. BlenderMonsterProbeTests.Cases];
 cases = [.. cases, .. ActualAverageClockAggregationTests.Cases];
+cases = [.. cases, .. GcuFullCpuContractTests.Cases];
+cases = [.. cases, .. BlenderFullCpuTests.Cases];
+cases = [.. cases, .. GcuFullCpuHistoryTests.Cases];
+cases = [.. cases, .. BlenderFullEnergySamplerTests.Cases];
+cases = [.. cases, .. CpuScoreEnergyProjectionTests.Cases];
+cases = [.. cases, .. GcuFullCpuPairReportTests.Cases];
+cases = [.. cases, .. GcuFullCpuIntegrationTests.Cases];
 if (args.Length != 0)
 {
     if (args.Length != 2 || args[0] != "--filter" || string.IsNullOrWhiteSpace(args[1]))
@@ -41,4 +48,4 @@ foreach (var (name, body) in selected)
     }
 }
 Console.WriteLine($"{selected.Length - failures}/{selected.Length} passed.");
-return failures == 0 ? 0 : 1;
+return failures == 0 ? 0 : 1;

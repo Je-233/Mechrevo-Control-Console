@@ -4,6 +4,8 @@ using PerformanceTuner.Core;
 using PerformanceTuner.CpuCalibration;
 
 Console.OutputEncoding = new UTF8Encoding(false);
+if (await BlenderGcuDiagnostic.RunPairReportCommandAsync(args, JsonStore.AllowedWorkspaceRoot, Console.Out) is int pairReportExitCode)
+    return pairReportExitCode;
 if (BlenderGcuDiagnostic.RunManifestCommand(args, JsonStore.AllowedWorkspaceRoot, Console.Out) is int manifestExitCode)
     return manifestExitCode;
 if (await BlenderGcuDiagnostic.RunHistoryCommandAsync(args, JsonStore.AllowedWorkspaceRoot, Console.Out) is int historyExitCode)

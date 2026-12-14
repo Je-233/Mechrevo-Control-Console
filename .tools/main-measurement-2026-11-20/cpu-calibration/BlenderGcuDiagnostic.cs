@@ -15,6 +15,10 @@ internal sealed record GcuCpuRequest(int SchemaVersion, Guid RunId, Guid Capture
     public string? DiagnosticKind { get; init; }
     [JsonIgnore]
     public GcuMonsterProbeKind? ProbeKind { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? MeasurementKind { get; init; }
+    [JsonIgnore]
+    public GcuFullCpuKind? FullKind { get; init; }
 }
 internal sealed record GcuCpuCapture(int ExitCode, BlenderOpenDataCaptureTrace? Trace, string? ManifestPath);
 
@@ -22,17 +26,53 @@ internal static class BlenderGcuDiagnostic
 {
     internal const string CaptureFlag = "--capture-gcu-gaming75";
     internal const string MonsterCaptureFlag = "--capture-gcu-monster-probe";
+    internal const string FullCaptureFlag = "--capture-gcu-full-cpu";
     internal static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
+    internal static async Task<int?> RunPairReportCommandAsync(string[] args, string workspace, TextWriter output)
+    {
+        const string flag = "--read-gcu-full-cpu-pair";
+        if (!args.Contains(flag, StringComparer.Ordinal)) return null;
+        try
+        {
+            if (args is not [flag, var run60, var sha60, var run75, var sha75, var conditionsPath]
+                || !Guid.TryParseExact(run60, "D", out var id60) || id60 == Guid.Empty
+                || !Guid.TryParseExact(run75, "D", out var id75) || id75 == Guid.Empty || id60 == id75
+                || !IsSha256(sha60) || !IsSha256(sha75))
+                throw new JsonException("需要60/75 W编号、包SHA及条件JSON路径。");
+            string path = BlenderPaths.Check(workspace, Path.GetFullPath(conditionsPath, workspace), BlenderPaths.IsLink);
+            byte[] bytes = await File.ReadAllBytesAsync(path).ConfigureAwait(false);
+            using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { AllowDuplicateProperties = false });
+            var conditions = document.RootElement.Deserialize<GcuFullCpuPairConditions>(JsonOptions)
+                ?? throw new JsonException("缺少配对条件。");
+            var report = await GcuFullCpuPairReport.ReadAsync(workspace, id60, sha60.ToUpperInvariant(), id75, sha75.ToUpperInvariant(),
+                conditions, CancellationToken.None).ConfigureAwait(false);
+            var files = report.Files.Concat(new[] { new GcuFileReference(Path.GetRelativePath(workspace, path).Replace('\\', '/'),
+                Convert.ToHexString(SHA256.HashData(bytes))) }).ToArray();
+            await output.WriteLineAsync(JsonSerializer.Serialize(report with { Files = files }, JsonOptions)).ConfigureAwait(false);
+            return 0;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException
+            or KeyNotFoundException or FormatException or ArgumentException or OverflowException)
+        {
+            await output.WriteLineAsync(JsonSerializer.Serialize(new { error = "配对报告输入未通过核验。" }, JsonOptions)).ConfigureAwait(false);
+            return 2;
+        }
+    }
     internal static int? RunManifestCommand(string[] args, string workspace, TextWriter output)
     {
         bool probe = args.Contains("--validate-gcu-monster-probe-manifest", StringComparer.Ordinal);
-        string flag = probe ? "--validate-gcu-monster-probe-manifest" : "--validate-gcu-cpu-manifest";
+        bool full = args.Contains("--validate-gcu-full-cpu-manifest", StringComparer.Ordinal);
+        string flag = full ? "--validate-gcu-full-cpu-manifest" : probe ? "--validate-gcu-monster-probe-manifest" : "--validate-gcu-cpu-manifest";
         if (!args.Any(arg => arg.StartsWith(flag, StringComparison.Ordinal))) return null;
         bool? identityMatched = null;
         bool complete = false;
         GcuMonsterProbeResult? diagnostic = null;
         var errors = new List<string>();
         var probeKind = GcuMonsterProbeKind.Gaming75;
+        GcuFullCpuIdentity? fullIdentity = null;
+        if (full && args is [_, _, _, _, _, _, _, "--measurement-kind", var fullKind]
+            && fullKind is "cpu_gaming60_4w3s_v1" or "cpu_gaming75_4w3s_v1")
+        { fullIdentity = GcuFullCpuContract.Identify(fullKind); args = args[..7]; }
         if (probe && args is [_, _, _, _, _, _, _, "--diagnostic-kind", GcuMonsterProbeManifest.Kind60])
         {
             probeKind = GcuMonsterProbeKind.Gaming60;
@@ -42,7 +82,7 @@ internal static class BlenderGcuDiagnostic
             || !Path.IsPathFullyQualified(path) || !IsSha256(hash) || !IsSha256(appliedHash)
             || !Guid.TryParse(runText, out var runId) || runId == Guid.Empty
             || !Guid.TryParse(captureText, out var captureId) || captureId == Guid.Empty || captureId == runId
-            || string.IsNullOrWhiteSpace(applied) || Path.IsPathRooted(applied))
+            || string.IsNullOrWhiteSpace(applied) || Path.IsPathRooted(applied) || full && fullIdentity is null)
         {
             output.WriteLine(JsonSerializer.Serialize(new { identityMatched, measurementCompleted = false, errors = new[] { "manifest:invalid_arguments" } }, JsonOptions));
             return 2;
@@ -69,7 +109,8 @@ internal static class BlenderGcuDiagnostic
                 if (probe) diagnostic = GcuMonsterProbeManifest.Read(document.RootElement, probeKind);
                 else
                 {
-                    complete = CpuStageManifestReader.Read(document.RootElement, path).Complete;
+                    complete = (full ? CpuStageManifestReader.ReadFull(document.RootElement, path, fullIdentity!.Kind)
+                        : CpuStageManifestReader.Read(document.RootElement, path)).Complete;
                     if (!complete) errors.Add("manifest:incomplete");
                 }
             }
@@ -128,7 +169,9 @@ internal static class BlenderGcuDiagnostic
             string? manifest = null;
             var source = new GcuDiagnosticSource("gcu_service_diagnostic", request.RunId, request.AppliedPath, request.AppliedSha256);
             void Completed(BlenderOpenDataCaptureTrace captured, string? path) { trace = captured; manifest = path; }
-            int exit = request.ProbeKind is { } kind
+            int exit = request.FullKind is { } fullKind
+                ? BlenderOpenDataCaptureEntry.RunGcuFullDiagnostic(request.RunId, request.CaptureId, source, fullKind, Completed, token)
+                : request.ProbeKind is { } kind
                 ? BlenderOpenDataCaptureEntry.RunGcuMonsterProbe(request.RunId, request.CaptureId, source, Completed, token, kind)
                 : BlenderOpenDataCaptureEntry.RunGcuGaming75Diagnostic(request.RunId, request.CaptureId, source, Completed, token);
             return new GcuCpuCapture(exit, trace, manifest);
@@ -139,10 +182,11 @@ internal static class BlenderGcuDiagnostic
         Func<int, string, Action, IDisposable> watch, bool allowSimulation = true)
     {
         bool probe = args.Contains(MonsterCaptureFlag, StringComparer.Ordinal);
-        if (!probe && !args.Contains(CaptureFlag, StringComparer.Ordinal)) return null;
+        bool full = args.Contains(FullCaptureFlag, StringComparer.Ordinal);
+        if (!probe && !full && !args.Contains(CaptureFlag, StringComparer.Ordinal)) return null;
         try
         {
-            if (args is not [var flag, var requestPath, var expectedHash] || flag != (probe ? MonsterCaptureFlag : CaptureFlag) || !IsSha256(expectedHash))
+            if (args is not [var flag, var requestPath, var expectedHash] || flag != (full ? FullCaptureFlag : probe ? MonsterCaptureFlag : CaptureFlag) || !IsSha256(expectedHash))
                 throw new InvalidDataException("Expected --capture-gcu-gaming75 <absolute cpu-request.json> <SHA256>.");
             string path = BlenderPaths.Check(workspace, requestPath, BlenderPaths.IsLink);
             byte[] bytes = File.ReadAllBytes(path);
@@ -152,12 +196,15 @@ internal static class BlenderGcuDiagnostic
             using var document = JsonDocument.Parse(bytes);
             string[] fields = ["schemaVersion", "runId", "captureId", "parentPid", "packageSha256", "appliedPath", "appliedSha256", "inputKind"];
             if (probe) fields = [.. fields, "diagnosticKind"];
+            if (full) fields = [.. fields, "measurementKind"];
             var names = document.RootElement.EnumerateObject().Select(property => property.Name).ToArray();
             if (names.Length != fields.Length || !names.ToHashSet(StringComparer.Ordinal).SetEquals(fields))
                 throw new InvalidDataException("CPU request fields are missing, duplicated or unknown.");
             var request = document.RootElement.Deserialize<GcuCpuRequest>(JsonOptions)!;
             if (probe) request = request with { ProbeKind = GcuMonsterProbeManifest.ParseKind(request.DiagnosticKind!) };
-            if (request.SchemaVersion != (probe ? 2 : 1) || request.RunId == Guid.Empty || request.CaptureId == Guid.Empty
+            GcuFullCpuIdentity? fullIdentity = full ? GcuFullCpuContract.Identify(request.MeasurementKind!) : null;
+            if (full) request = request with { FullKind = fullIdentity!.Kind };
+            if (request.SchemaVersion != (full ? 3 : probe ? 2 : 1) || request.RunId == Guid.Empty || request.CaptureId == Guid.Empty
                 || request.CaptureId == request.RunId || request.ParentPid <= 0 || !IsSha256(request.PackageSha256)
                 || !IsSha256(request.AppliedSha256) || string.IsNullOrWhiteSpace(request.AppliedPath)
                 || Path.IsPathRooted(request.AppliedPath)
@@ -175,6 +222,22 @@ internal static class BlenderGcuDiagnostic
             var evidence = appliedDocument.RootElement;
             if (evidence.GetProperty("runId").GetGuid() != request.RunId || evidence.GetProperty("stage").GetString() != "Applied")
                 throw new InvalidDataException("Applied evidence does not identify this run and stage.");
+            if (full)
+            {
+                string packagePath = BlenderPaths.Check(workspace, Path.Combine(workspace, ".tools/gcu-pl1-control/packages", request.RunId.ToString("N"), "package.json"), BlenderPaths.IsLink);
+                byte[] packageBytes = File.ReadAllBytes(packagePath);
+                if (!Convert.ToHexString(SHA256.HashData(packageBytes)).Equals(request.PackageSha256, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("Full CPU package SHA256 mismatch.");
+                using var packageDocument = JsonDocument.Parse(packageBytes);
+                if (GcuFullCpuContract.ReadPackage(packageDocument.RootElement, request.RunId) != fullIdentity)
+                    throw new InvalidDataException("Full CPU request kind differs from package.");
+                var value = evidence.GetProperty("value");
+                if (!value.GetProperty("valid").GetBoolean() || value.GetProperty("before").GetProperty("CPU_PL1").GetInt32() != fullIdentity!.Power
+                    || value.GetProperty("after").GetProperty("CPU_PL1").GetInt32() != fullIdentity.Power
+                    || value.GetProperty("snapshot").GetProperty("pl1").GetInt32() != fullIdentity.Power
+                    || !value.GetProperty("firmware").EnumerateArray().Select(v => v.GetInt32()).SequenceEqual(new[] { fullIdentity.Power, 80, 165 }))
+                    throw new InvalidDataException("Full CPU Applied power differs from package.");
+            }
             string resultPath = BlenderPaths.Check(workspace, Path.Combine(runDirectory, "cpu-worker-result.json"), BlenderPaths.IsLink);
             string captureDirectory = BlenderPaths.Check(workspace,
                 Path.Combine(workspace, ".tools/blender/results", $"blender-cpu-stage-{request.CaptureId:N}"), BlenderPaths.IsLink);
@@ -218,9 +281,15 @@ internal static class BlenderGcuDiagnostic
                         using var saved = JsonDocument.Parse(File.ReadAllBytes(manifest));
                         diagnostic = GcuMonsterProbeManifest.Read(saved.RootElement, request.ProbeKind!.Value);
                     }
+                    if (full)
+                    {
+                        using var saved = JsonDocument.Parse(File.ReadAllBytes(manifest));
+                        measurementCompleted &= CpuStageManifestReader.ReadFull(saved.RootElement, manifest, fullIdentity!.Kind).Complete;
+                    }
                 }
                 catch (Exception error) { errors.Add(error.ToString()); measurementCompleted = false; }
             }
+            if (full && manifestPath is null) measurementCompleted = false;
             using var output = new FileStream(resultPath, FileMode.CreateNew, FileAccess.Write, FileShare.Read);
             var record = JsonSerializer.SerializeToNode(new
             {
@@ -233,6 +302,7 @@ internal static class BlenderGcuDiagnostic
                 record["schemaVersion"] = 2; record["diagnosticKind"] = request.DiagnosticKind;
                 record["diagnosticUsable"] = diagnostic?.Usable ?? false; record["stopReason"] = diagnostic?.StopReason;
             }
+            if (full) { record["schemaVersion"] = 3; record["measurementKind"] = request.MeasurementKind; }
             JsonSerializer.Serialize(output, record, JsonOptions);
             output.Flush(true);
             return (probe ? diagnostic?.Usable == true : measurementCompleted) && cleanupErrors.Count == 0 ? 0 : 1;

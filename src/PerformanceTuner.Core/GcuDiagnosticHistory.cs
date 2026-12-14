@@ -7,6 +7,14 @@ namespace PerformanceTuner.Core;
 
 public static partial class GcuDiagnosticHistory
 {
+    public static async Task<GcuFullCpuReadResult> ReadFullCpuAsync(string root, Guid runId, string packageSha256,
+        GcuFullCpuKind expectedKind, CancellationToken token)
+    {
+        var identity = GcuFullCpuContract.ForPower(expectedKind switch
+        { GcuFullCpuKind.Gaming60 => 60, GcuFullCpuKind.Gaming75 => 75, _ => throw new ArgumentOutOfRangeException(nameof(expectedKind)) });
+        var read = await ReadCpuCoreAsync(root, runId, packageSha256, identity, token).ConfigureAwait(false);
+        return new(identity, read.Fingerprint, read.Cpu) { RunFacts = read.Facts };
+    }
     public static async Task<string?> CheckAsync(string workspaceRoot, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
@@ -82,13 +90,19 @@ public static partial class GcuDiagnosticHistory
         }
     }
 
-    private sealed record RunEvidence(JsonElement Result, Dictionary<string, (string Path, JsonElement Value)> Stages, CpuEvidence? Cpu);
+    private sealed record RunEvidence(JsonElement Result, Dictionary<string, (string Path, JsonElement Value)> Stages, CpuEvidence? Cpu,
+        DateTimeOffset? FinishedUtc);
     private sealed record CpuEvidence(JsonElement Summary, JsonElement Work, Guid? CaptureId, JsonElement Worker, JsonElement Manifest, string? ManifestPath);
     private sealed record RecoveryEvidence(bool Safe, Guid? CheckId, string? Reason);
-    private sealed record PackageControl(int Version, int ApplyPl1, GcuMonsterProbeKind? ProbeKind);
+    private sealed record PackageControl(int Version, int ApplyPl1, GcuMonsterProbeKind? ProbeKind, GcuFullCpuIdentity? Full = null);
 
     private static PackageControl CheckPackage(JsonElement package, Guid id, int version)
     {
+        if (version == 4)
+        {
+            var full = GcuFullCpuContract.ReadPackage(package, id);
+            return new(4, full.Power, null, full);
+        }
         Require(version is 1 or 2 or 3 && Id(package, "packageId") == id, "包版本或编号无效。");
         Require(Text(package, "status") == "prepared" && !Flag(package, "executed"), "包准备记录无效。");
         var scope = package.GetProperty("scope");
@@ -140,9 +154,9 @@ public static partial class GcuDiagnosticHistory
         if (applied) Require(Text(stages["BeforeApply"].Value, "PL1") == control.ApplyPl1.ToString(CultureInfo.InvariantCulture), "功耗请求原件与包不符。");
         if (restored) Require(Text(stages["BeforeRestoreRequest"].Value, "PL1") == "80", "80 W请求原件无效。");
         // 独立功耗恢复不能替代原CPU进程退出和资源清理证据。
-        var cpu = control.Version >= 2 ? await CheckCpu(root, directory, id, packagePath, result, stages, control.ProbeKind, token).ConfigureAwait(false) : null;
+        var cpu = control.Version >= 2 ? await CheckCpu(root, directory, id, packagePath, result, stages, control.ProbeKind, control.Full, token).ConfigureAwait(false) : null;
         if (control.Version == 1) Require(!result.TryGetProperty("work", out _), "无负载v1包不能包含CPU工作阶段。");
-        return new(result, stages, cpu);
+        return new(result, stages, cpu, FullCpuDate(completion, "recordedAtUtc"));
     }
 
     private static async Task<RecoveryEvidence> CheckRecovery(string root, string directory, Guid id, string packagePath,
@@ -244,14 +258,16 @@ public static partial class GcuDiagnosticHistory
     }
 
     private static async Task<CpuEvidence> CheckCpu(string root, string directory, Guid id, string packagePath, JsonElement result,
-        Dictionary<string, (string Path, JsonElement Value)> stages, GcuMonsterProbeKind? probeKind, CancellationToken token)
+        Dictionary<string, (string Path, JsonElement Value)> stages, GcuMonsterProbeKind? probeKind, GcuFullCpuIdentity? full, CancellationToken token)
     {
         bool probe = probeKind.HasValue;
+        int cpuVersion = full is not null ? 3 : probe ? 2 : 1;
         string? kind = probe ? GcuMonsterProbeManifest.Identity(probeKind!.Value).Kind : null;
         var summary = await Read(Within(directory, "cpu-diagnostic.json"), token).ConfigureAwait(false);
-        Require(Number(summary, "schemaVersion") == (probe ? 2 : 1) && Text(summary, "kind") == "gcu_cpu_diagnostic"
+        Require(Number(summary, "schemaVersion") == cpuVersion && Text(summary, "kind") == "gcu_cpu_diagnostic"
             && Id(summary, "runId") == id && Text(summary, "inputKind") == "field_diagnostic" && !Flag(summary, "formalEligible"), "CPU总结版本或来源无效。");
         await CheckHash(packagePath, Text(summary, "packageSha256"), token).ConfigureAwait(false);
+        if (full is not null) Require(Text(summary, "measurementKind") == full.KindName, "完整CPU总结类型不符。");
         foreach (string name in new[] { "status", "recovery", "closed", "evidenceComplete" })
             Require(JsonElement.DeepEquals(summary.GetProperty(name), result.GetProperty(name)), "CPU总结与控制终态不一致。");
         var listed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -291,9 +307,10 @@ public static partial class GcuDiagnosticHistory
         }
         var request = await Read(requestPath, token).ConfigureAwait(false);
         Guid capture = Id(request, "captureId");
-        Require(Number(request, "schemaVersion") == (probe ? 2 : 1) && Id(request, "runId") == id && capture != id
+        Require(Number(request, "schemaVersion") == cpuVersion && Id(request, "runId") == id && capture != id
             && Id(summary, "captureId") == capture && Text(request, "inputKind") == "field_diagnostic" && Number(request, "parentPid") > 0, "CPU请求编号或来源不一致。");
         if (probe) Require(Text(request, "diagnosticKind") == kind, "短诊断请求类型不符。");
+        if (full is not null) Require(Text(request, "measurementKind") == full.KindName, "完整CPU请求类型不符。");
         await CheckHash(packagePath, Text(request, "packageSha256"), token).ConfigureAwait(false);
         Require(stages.TryGetValue("Applied", out var applied) && SamePath(Within(root, Text(request, "appliedPath")), applied.Path), "CPU请求未绑定本轮Applied。");
         await CheckHash(applied.Path, Text(request, "appliedSha256"), token).ConfigureAwait(false);
@@ -305,9 +322,10 @@ public static partial class GcuDiagnosticHistory
         Require(SamePath(Within(root, Text(reference, "path")), workerPath), "CPU结果引用不属于本轮。");
         await CheckHash(workerPath, Text(reference, "sha256"), token).ConfigureAwait(false);
         var worker = await Read(workerPath, token).ConfigureAwait(false);
-        Require(Number(worker, "schemaVersion") == (probe ? 2 : 1) && Id(worker, "runId") == id && Id(worker, "captureId") == capture
+        Require(Number(worker, "schemaVersion") == cpuVersion && Id(worker, "runId") == id && Id(worker, "captureId") == capture
             && Text(worker, "inputKind") == "field_diagnostic" && Text(worker, "packageSha256") == Text(request, "packageSha256"), "CPU工作结果编号或来源不一致。");
         await CheckHash(requestPath, Text(worker, "requestSha256"), token).ConfigureAwait(false);
+        if (full is not null) Require(Text(worker, "measurementKind") == full.KindName, "完整CPU结果类型不符。");
         Require(Flag(worker, "cleanupConfirmed") && Strings(worker, "cleanupErrors").Length == 0, "CPU工作结果未证明清理完成。");
         Strings(worker, "errors");
         if (probe)
@@ -340,12 +358,17 @@ public static partial class GcuDiagnosticHistory
                 var diagnostic = GcuMonsterProbeManifest.Read(manifestDocument, probeKind!.Value);
                 Require(diagnostic.Usable == Flag(worker, "diagnosticUsable") && diagnostic.StopReason == worker.GetProperty("stopReason").GetString(), "短诊断清单与结果不符。");
             }
+            if (full is not null) _ = CpuStageManifestReader.ReadFull(manifestDocument, expected, full.Kind);
             return new(summary, work, capture, worker, manifestDocument, expected);
         }
         return new(summary, work, capture, worker, default, null);
     }
 
     public static async Task<GcuCpuReadResult> ReadCpuAsync(string workspaceRoot, Guid runId, string packageSha256, CancellationToken token)
+        => (await ReadCpuCoreAsync(workspaceRoot, runId, packageSha256, null, token).ConfigureAwait(false)).Cpu;
+
+    private static async Task<(GcuCpuReadResult Cpu, string Fingerprint, GcuFullCpuRunFacts? Facts)> ReadCpuCoreAsync(string workspaceRoot, Guid runId,
+        string packageSha256, GcuFullCpuIdentity? full, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         try
@@ -358,10 +381,29 @@ public static partial class GcuDiagnosticHistory
             var package = await Read(packagePath, token).ConfigureAwait(false);
             int version = Number(package, "schemaVersion");
             var control = CheckPackage(package, runId, version);
-            Require(version == 2, "共同后台CPU需要负载包。");
+            Require(full is null ? version == 2 : version == 4 && control.Full == full, "CPU读取入口与包类型不符。");
+            string fingerprint = "";
+            if (full is not null)
+            {
+                var inputs = new List<string[]>();
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var file in package.GetProperty("files").EnumerateArray())
+                {
+                    string path = Text(file, "path").Replace('\\', '/'), hash = Text(file, "sha256");
+                    Require(!Path.IsPathRooted(path) && !path.Contains(':') && !path.Split('/').Any(p => p is "" or "." or "..")
+                        && seen.Add(path) && hash.Length == 64 && hash.All(Uri.IsHexDigit), "完整CPU输入清单无效。");
+                    inputs.Add([path, hash.ToUpperInvariant()]);
+                }
+                Require(inputs.Count > 0, "完整CPU输入清单为空。");
+                var runtime = package.GetProperty("runtime");
+                string[] keys = ["framework", "powershellVersion", "processArchitecture"];
+                Require(runtime.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).SequenceEqual(keys), "完整CPU运行时字段无效。");
+                var values = keys.Select(k => new[] { k, Text(runtime, k) }).ToArray();
+                fingerprint = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new { inputs, runtime = values })));
+            }
             string marker = Within(packageDirectory, "launch.once");
             Require(DateTimeOffset.TryParse(await File.ReadAllTextAsync(marker, token).ConfigureAwait(false), CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind, out _), "包启动标记无效。");
+                DateTimeStyles.RoundtripKind, out var launchClaimedUtc), "包启动标记无效。");
             string launchPath = Within(packageDirectory, "launch-completion.json");
             var launch = await Read(launchPath, token).ConfigureAwait(false);
             string directory = Within(root, $".tools/gcu-pl1-control/results/{runId:N}");
@@ -392,9 +434,10 @@ public static partial class GcuDiagnosticHistory
             {
                 try
                 {
-                    var read = CpuStageManifestReader.Read(cpu.Manifest, manifestPath);
+                    var read = full is null ? CpuStageManifestReader.Read(cpu.Manifest, manifestPath)
+                        : CpuStageManifestReader.ReadFull(cpu.Manifest, manifestPath, full.Kind);
                     measurement = read.Measurement;
-                    manifestComplete = read.Complete && read.Mode == OperatingMode.Gaming && read.RequestedPowerLimitW == 75
+                    manifestComplete = read.Complete && read.Mode == OperatingMode.Gaming && read.RequestedPowerLimitW == (full?.Power ?? 75)
                         && read.CaptureId == cpu.CaptureId && CpuGpuMeasurement.MeasurementFailure(measurement) is null;
                     if (!manifestComplete) measurement = measurement with { MeanSamplesPerMinute = null };
                 }
@@ -445,14 +488,15 @@ public static partial class GcuDiagnosticHistory
                     baselineReason = $"CPU基线条件未通过：当次服务报告{name}，本次要求游戏模式 Profile-1。程序内的“游戏”只切换查看页。";
                 }
             }
-            return new(stageResult, new(complete, safety.Safe, safety.CheckId, safety.Reason ?? baselineReason ?? stageError)
-                { NoPowerWriteAttempted = noPowerWrite, BaselineRejectionReason = baselineReason });
+            return (new(stageResult, new(complete, safety.Safe, safety.CheckId, safety.Reason ?? baselineReason ?? stageError)
+                { NoPowerWriteAttempted = noPowerWrite, BaselineRejectionReason = baselineReason }), fingerprint,
+                full is null ? null : FullCpuFacts(cpu.Manifest, launchClaimedUtc, run.FinishedUtc));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException
             or KeyNotFoundException or FormatException or ArgumentException or OverflowException)
         {
             token.ThrowIfCancellationRequested();
-            return GcuCpuReadResult.Unverified(runId, packageSha256);
+            return (GcuCpuReadResult.Unverified(runId, packageSha256), "", null);
         }
     }
 

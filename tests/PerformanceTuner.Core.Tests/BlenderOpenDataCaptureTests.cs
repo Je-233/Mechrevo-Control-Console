@@ -2247,6 +2247,7 @@ internal static class BlenderOpenDataCaptureTests
         public Func<bool> OnAc { get; set; } = () => true;
         public string ConfirmedProfile { get; set; } = "Profile C";
         public bool Gaming75 { get; set; }
+        public bool FullCpu { get; set; }
         public ControlStatus EmiOpenStatus { get; set; } = ControlStatus.Success;
         public Func<int, CancellationToken, bool>? Wait { get; set; }
         public Func<uint> GetOsThreadId { get; set; } = () => 4242;
@@ -2298,7 +2299,11 @@ internal static class BlenderOpenDataCaptureTests
             Func<HardwareResult<EmiCpuPowerReader>> openPower = () => EmiOpenStatus == ControlStatus.Success
                 ? EmiCpuPowerReader.Open(EmiDevice, time)
                 : new(EmiOpenStatus, Reason: "Synthetic EMI initialization failure.");
-            if (Gaming75)
+            if (FullCpu)
+                await BlenderOpenDataCapture.ExecuteAsync(trace, reader, time, () => OnAc(), openPower,
+                    Process, Runtime, ConfirmedProfile, _root, ResultDirectory, token,
+                    BlenderCaptureMode.GcuFull, IsReparsePoint, Wait, GetOsThreadId);
+            else if (Gaming75)
                 await BlenderOpenDataCapture.ExecuteAsync(trace, reader, time, () => OnAc(), openPower,
                     Process, Runtime, ConfirmedProfile, _root, ResultDirectory, token,
                     BlenderCaptureMode.Gaming75, IsReparsePoint, Wait, GetOsThreadId);

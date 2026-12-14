@@ -185,18 +185,25 @@ Check 'production collection rejects changed Blender runtime before history laun
         '.build/pf/bin/PerformanceTuner.App/Release/net10.0-windows10.0.19041.0/win-x64/cpu-temperature/deps/IntelMSR.bin',
         '.build/cb/install/blender.shared/runtime.dll','.build/cb/install/5.2/python/lib/encodings/__init__.py',
         '.build/cb/install/5.2/scripts/modules/bpy/__init__.py','.build/cb/install/5.2/datafiles/colormanagement/config.ocio')
-    function Get-GcuCpuPackageFiles { & $script:productionCpuFiles }
+    $script:fullRuntimePaths=@(
+        '.tools/dotnet/host/fxr/10.0.15/hostfxr.dll',
+        '.tools/dotnet/shared/Microsoft.NETCore.App/10.0.15/System.Private.CoreLib.dll')
+    function Get-GcuCpuPackageFiles { param([switch]$FullMeasurement) & $script:productionCpuFiles -FullMeasurement:$FullMeasurement }
     function Get-GcuFieldPackageFiles {}
     function Get-GcuCpuCalibrationPath { Join-Path $script:GcuEvidenceWorkspace 'synthetic-calibration/calibration.dll' }
     function Get-Content { param($LiteralPath,[switch]$Raw)
         if($LiteralPath.EndsWith('asset-manifest.json')){return '{"files":[]}'}
         Microsoft.PowerShell.Management\Get-Content -LiteralPath $LiteralPath -Raw:$Raw
     }
-    function Get-ChildItem { param($LiteralPath,[switch]$File,[switch]$Force)
+    function Get-ChildItem { param($LiteralPath,[switch]$File,[switch]$Force,[switch]$Recurse)
         $relative=[IO.Path]::GetRelativePath($script:GcuEvidenceWorkspace,$LiteralPath).Replace('\','/')
-        foreach($entry in $script:runtimePaths){
+        foreach($entry in @($script:runtimePaths+$script:fullRuntimePaths)){
             if($entry.StartsWith($relative+'/',[StringComparison]::Ordinal)){
                 $suffix=$entry.Substring($relative.Length+1);$part=$suffix.Split('/')[0]
+                if($Recurse -and $File){
+                    [pscustomobject]@{FullName=(Join-Path $script:GcuEvidenceWorkspace $entry);Name=[IO.Path]::GetFileName($entry);Extension=[IO.Path]::GetExtension($entry);PSIsContainer=$false}
+                    continue
+                }
                 if($File -and $suffix.Contains('/')){continue}
                 [pscustomobject]@{FullName=(Join-Path $LiteralPath $part);Name=$part;Extension=[IO.Path]::GetExtension($part);PSIsContainer=$suffix.Contains('/')}
             }
@@ -211,9 +218,17 @@ Check 'production collection rejects changed Blender runtime before history laun
     }
     $listed=@(Get-GcuCpuPackageFiles).path.Replace('\','/')
     foreach($relative in $script:runtimePaths){if($listed -cnotcontains $relative){throw "Production list omits $relative"}}
+    $fullListed=@(Get-GcuCpuPackageFiles -FullMeasurement).path.Replace('\','/')
+    foreach($relative in @($script:runtimePaths+$script:fullRuntimePaths)){if($fullListed -cnotcontains $relative){throw "Full production list omits $relative"}}
+    foreach($relative in $script:fullRuntimePaths){if($listed -ccontains $relative){throw "Legacy production list unexpectedly includes $relative"}}
     foreach($relative in $script:runtimePaths){
         $script:changedRuntime=$null;$p=Test-Package;$script:changedRuntime=$relative;$script:events=@()
         Assert-Rejected {Invoke-GcuPreparedCpuPackage $p.packageId $p.sha256 -CheckHistory {$script:events+='history'} -Execute {$script:events+='execute'}}
+        Assert ($script:events.Count -eq 0 -and -not(Test-Path (Join-Path (Split-Path $p.path) 'launch.once')))
+    }
+    foreach($relative in @($script:runtimePaths+$script:fullRuntimePaths)){
+        $script:changedRuntime=$null;$p=New-GcuCpuPackage -FullMeasurement;$script:changedRuntime=$relative;$script:events=@()
+        Assert-Rejected {Invoke-GcuPreparedCpuPackage $p.packageId $p.sha256 -FullMeasurement -CheckHistory {$script:events+='history'} -Execute {$script:events+='execute'}}
         Assert ($script:events.Count -eq 0 -and -not(Test-Path (Join-Path (Split-Path $p.path) 'launch.once')))
     }
 }

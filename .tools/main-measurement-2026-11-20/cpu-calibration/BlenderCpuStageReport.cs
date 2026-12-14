@@ -51,12 +51,17 @@ internal static class BlenderCpuStageReport
 
     internal static string Format(JsonElement manifest, string path, string hash, out bool completeRecord)
     {
-        var read = CpuStageManifestReader.Read(manifest, path);
+        var rawContext = manifest.GetProperty("captureTrace").GetProperty("stageContext");
+        var fullIdentity = rawContext.TryGetProperty("measurementKind", out var measurementKind)
+            ? GcuFullCpuContract.Identify(measurementKind.GetString()!) : null;
+        var read = fullIdentity is not null
+            ? CpuStageManifestReader.ReadFull(manifest, path, fullIdentity.Kind)
+            : CpuStageManifestReader.Read(manifest, path);
         var trace = manifest.GetProperty("captureTrace");
         var context = new BlenderCpuStageContext(read.RunId, read.Mode, read.RequestedPowerLimitW,
             Enum.Parse<BlenderCpuStagePhase>(read.Stage, ignoreCase: true), read.MeasurementIndex)
         {
-            SettingsEvidence = read.SettingsEvidence, ScoreClock = read.ScoreClock,
+            SettingsEvidence = read.SettingsEvidence, ScoreClock = read.ScoreClock, FullIdentity = fullIdentity,
             DiagnosticSource = read.DiagnosticSource is { } source
                 ? new(source.Kind, source.RunId, source.EvidenceRelativePath, source.EvidenceSha256) : null
         };
@@ -93,13 +98,35 @@ internal static class BlenderCpuStageReport
         {
             text.AppendLine($"独立诊断来源：{diagnosticSource.Kind}；RunId={diagnosticSource.RunId:D}。");
             text.AppendLine($"Applied 证据：{Escape(diagnosticSource.EvidenceRelativePath)}；SHA-256={diagnosticSource.EvidenceSha256}。");
-            text.AppendLine("来源只用于关联，不证明服务缓存新鲜、全程保持75 W或官方窗口控制已验证。");
+            text.AppendLine($"来源只用于关联，不证明服务缓存新鲜、全程保持{F(context.RequestedPowerLimitW)} W或官方窗口控制已验证。");
         }
         if (context.DiagnosticSource is not null && trace.TryGetProperty("cleanup", out var cleanup) && cleanup.ValueKind != JsonValueKind.Null)
         {
             var savedTrace = trace.Deserialize<BlenderOpenDataCaptureTrace>(new JsonSerializerOptions(SettingsJsonOptions)
             {
-                PreferredObjectCreationHandling = System.Text.Json.Serialization.JsonObjectCreationHandling.Populate,
+                TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver
+                {
+                    Modifiers = { info =>
+                    {
+                        // Only cleanup facts are read again; optional measurement data was checked independently.
+                        foreach (var property in info.Properties.ToArray())
+                        {
+                            if (info.Type == typeof(BlenderOpenDataCaptureTrace))
+                            {
+                                if (property.Name is not ("cleanup" or "temperatureOpen" or "temperatureClose" or "emiCloseError"
+                                    or "renderTelemetry" or "monsterProbe" or "preparation" or "suites"))
+                                    info.Properties.Remove(property);
+                                else if (property.Name is "preparation" or "suites")
+                                    property.ObjectCreationHandling = System.Text.Json.Serialization.JsonObjectCreationHandling.Populate;
+                            }
+                            else if (info.Type == typeof(BlenderOpenDataSuiteTrace)
+                                && property.Name is not ("phase" or "index" or "workerJoined" or "renderPipeStartAttempted"
+                                    or "renderPipeClosed" or "cleanup" or "activeProcessCount")
+                                || info.Type == typeof(BlenderRenderCaptureTrace) && property.Name != "counters")
+                                info.Properties.Remove(property);
+                        }
+                    } }
+                },
                 Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
             }) ?? throw new JsonException("Invalid cleanup trace.");
             var cleanupErrors = BlenderGcuDiagnostic.CleanupErrors(savedTrace);
@@ -164,6 +191,10 @@ internal static class BlenderCpuStageReport
             foreach (var scene in round.Scenes)
             {
                 text.AppendLine($"- {round.Phase}/{round.Index} {scene.Scene}：ActualAverageClockMHz={scene.ActualAverageClockMHz?.ToString("G17", CultureInfo.InvariantCulture) ?? "null"}（MHz）。");
+                if (scene.ScoreEnergy is { } energy)
+                    text.AppendLine($"  独立计分窗功耗：{Escape(energy.Status)}；计分窗内已覆盖区间均功 {F(energy.AveragePackagePowerW)} W；" +
+                        $"候选/接受区间 {energy.CandidateIntervalCount}/{energy.AcceptedIntervalCount}；覆盖J {F(energy.EnergyJ)}；设备秒 {F(energy.DeviceSeconds)}；主机覆盖秒 {F(energy.CoveredHostSeconds)}；" +
+                        $"覆盖比例 {F(energy.CoverageRatio)}。{Escape(energy.Issue ?? "")}；EMI更新、缓存与设备时间映射未经硬件核证，未知不作整场功耗或能效结论。");
                 if (scene.ActualAverageClockMHz.HasValue && scene.ClockEvidence is { } evidence)
                     text.AppendLine($"  计分/时钟/能量窗口 QPC {evidence.Window.StartQpc} 至 {evidence.Window.EndQpc}，QPF {evidence.Window.QpcFrequency} Hz；同窗封装功耗 {F(scene.ScoreWindowAveragePackagePowerW)} W；" +
                         $"来源 {Escape(evidence.CounterSource)}，TSC {F(evidence.TscFrequencyMHz)} MHz；ΔMPERF 加权；验证依据 {Escape(evidence.VerificationEvidence)}。");

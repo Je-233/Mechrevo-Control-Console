@@ -5,9 +5,9 @@ $root = [IO.Path]::GetDirectoryName($PSScriptRoot)
 $literalRoot = [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($root)
 $templates = @{
     'gcu-pl1-control' = @(
-        'FileFirmwareBoundary', 'Invoke-GcuCpuDiagnostic', 
+        'FileFirmwareBoundary', 'Invoke-GcuCpuDiagnostic', 'Invoke-GcuFullCpuMeasurement',
         'Invoke-GcuIndependentRecovery', 'Invoke-GcuMonsterProbe', 'Invoke-GcuPl1Diagnostic',
-        'RecoveryPackage', 'RecoverySource',  'Start-GcuMonsterProbe', 'Verify'
+        'RecoveryPackage', 'RecoverySource', 'Start-GcuFullCpuMeasurement', 'Start-GcuMonsterProbe', 'Verify'
     )
     'gcu-readonly-state' = @('Invoke-GcuReadOnlyState', 'Verify')
 }
