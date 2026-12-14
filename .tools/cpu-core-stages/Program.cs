@@ -24,6 +24,8 @@ internal static class Program
             Console.WriteLine("PASS GuardedWork");
             WorkloadCalibrationTests.Run();
             Console.WriteLine("PASS WorkloadCalibration");
+            CalibrationFlowTests.Run();
+            Console.WriteLine("PASS CalibrationFlow");
             return 0;
         }
         if (args is ["--simulate"])
@@ -51,6 +53,24 @@ internal static class Program
             }, JsonSerializerOptions.Web));
             return 0;
         }
+        if (args is ["--simulate-calibration-flow", "60" or "75", var scenario])
+        {
+            try
+            {
+                var result = CalibrationFlow.Simulate(args[1] == "75" ? 75 : 60, scenario);
+                Console.OpenStandardOutput().Write(PhaseEvidenceJson.Bytes(new
+                {
+                    source = "simulation", formalEligible = false, hardwareVerified = false, recoveryConfirmed = false,
+                    scenario, result.Calibration, result.Flow, result.TransitionError, result.SafetyStop
+                }));
+                return 0;
+            }
+            catch (ArgumentOutOfRangeException error) when (error.ParamName == nameof(scenario))
+            {
+                Console.Error.WriteLine("Unknown calibration scenario. See the offline tool README for supported cases.");
+                return 2;
+            }
+        }
         if (args is ["--replay-simulation", "60" or "75"])
         {
             try
@@ -73,7 +93,7 @@ internal static class Program
                 return 1;
             }
         }
-        Console.WriteLine("Offline only: --self-test | --simulate | --simulate-evidence [60|75] | --simulate-calibration [60|75] | --replay-simulation 60|75");
+        Console.WriteLine("Offline only: --self-test | --simulate | --simulate-evidence [60|75] | --simulate-calibration [60|75] | --simulate-calibration-flow 60|75 scenario | --replay-simulation 60|75");
         return args.Length == 0 ? 0 : 2;
     }
 }
